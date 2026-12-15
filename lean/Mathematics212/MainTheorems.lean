@@ -42,6 +42,7 @@ abbrev markovInteriorDerivative := @Mathematics212.markov_interior_derivative_ab
 abbrev markovIterateInteriorBound := @Mathematics212.markov_iterate_derivative_interior_le
 abbrev markovInteriorIntervalTransfer := @Mathematics212.markov_interior_interval_transfer
 abbrev remezInequality := @Mathematics212.remez_inequality
+abbrev remezInequalityOfSubset := @Mathematics212.remez_inequality_of_subset
 abbrev remezExponentialInequality := @Mathematics212.remez_exponential_inequality
 abbrev remezMarkovInteriorBound := @Mathematics212.remez_markov_interior_derivative_bound
 abbrev chebyshevExteriorBound := @Mathematics212.chebyshev_exterior_eval_abs_le

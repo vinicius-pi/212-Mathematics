@@ -669,6 +669,43 @@ theorem remez_inequality (P : Polynomial ℝ) (n : ℕ) {a b B : ℝ}
     have hT_mono := chebyshev_T_mono_of_one_le n hY_right_ge hY_cmp
     exact le_trans hre (mul_le_mul_of_nonneg_right hT_mono hB)
 
+/-- **Remez inequality on arbitrary subsets.**
+Same conclusion as `remez_inequality`, with no measurability assumption on `E`.
+Here `volume.real E` is the Lebesgue outer measure of `E`, so this covers every
+Lebesgue-measurable `E ⊆ [a, b]`. Proof: `E` lies in the closed sublevel set
+`K = {t ∈ [a, b] | |P t| ≤ B}`, which is measurable and has at least the measure of `E`,
+and the Chebyshev factor decreases as the measure grows. -/
+theorem remez_inequality_of_subset (P : Polynomial ℝ) (n : ℕ) {a b B : ℝ}
+    (hab : a < b) (hB : 0 ≤ B) (hdeg : P.natDegree ≤ n)
+    {E : Set ℝ} (hEsub : E ⊆ Set.Icc a b)
+    (he_pos : 0 < volume.real E) (hEbnd : ∀ t ∈ E, |P.eval t| ≤ B)
+    {x : ℝ} (hx : x ∈ Set.Icc a b) :
+    |P.eval x| ≤
+      (Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B := by
+  let K : Set ℝ := {t : ℝ | t ∈ Set.Icc a b ∧ |P.eval t| ≤ B}
+  have hK_compact : IsCompact K :=
+    isCompact_Icc.inter_right (isClosed_le P.continuous.abs continuous_const)
+  have hKm : MeasurableSet K := hK_compact.measurableSet
+  have hKsub : K ⊆ Set.Icc a b := fun _ ht => ht.1
+  have hEK : E ⊆ K := fun t ht => ⟨hEsub ht, hEbnd t ht⟩
+  have hfinK : volume K ≠ ⊤ :=
+    ne_of_lt (lt_of_le_of_lt (measure_mono hKsub) (by simp))
+  have heK_le : volume.real E ≤ volume.real K := measureReal_mono hEK hfinK
+  have heK_pos : 0 < volume.real K := lt_of_lt_of_le he_pos heK_le
+  have heK_upper : volume.real K ≤ b - a := by
+    have hm := measureReal_mono hKsub (by simp : volume (Set.Icc a b) ≠ ⊤)
+    rwa [Real.volume_real_Icc_of_le hab.le] at hm
+  have hYK_ge : 1 ≤ 2 * (b - a) / volume.real K - 1 := by
+    have h2 : 2 ≤ 2 * (b - a) / volume.real K := (le_div_iff₀ heK_pos).mpr (by linarith)
+    linarith
+  have hY_mono : 2 * (b - a) / volume.real K - 1 ≤ 2 * (b - a) / volume.real E - 1 := by
+    have hdiv : 2 * (b - a) / volume.real K ≤ 2 * (b - a) / volume.real E :=
+      div_le_div_of_nonneg_left (by linarith) he_pos heK_le
+    linarith
+  have hT_mono := chebyshev_T_mono_of_one_le n hYK_ge hY_mono
+  have hK := remez_inequality P n hab hB hdeg hKm hKsub heK_pos (fun _ ht => ht.2) hx
+  exact le_trans hK (mul_le_mul_of_nonneg_right hT_mono hB)
+
 /-- **Exponential Remez Inequality on Measurable Subsets:**
 if `|P| ≤ B` on a measurable subset `E ⊆ [a, b]` with `(b - a) / (1 + 1 / L) ≤ volume.real E`
 (`0 < L`), then `∀ x ∈ [a, b], |P.eval x| ≤ Real.exp (2 * n / Real.sqrt L) * B`. -/
