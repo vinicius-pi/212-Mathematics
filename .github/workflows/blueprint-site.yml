@@ -1,0 +1,101 @@
+name: Publish Blueprint Site (Lightweight)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["blueprint/**"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blueprint-pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      - name: Install TeX Live bibtex and Graphviz
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq texlive-binaries texlive-latex-base texlive-bibtex-extra libgraphviz-dev pkg-config
+
+      - name: Build Blueprint HTML and dependency graph (no doc-gen4)
+        shell: bash
+        run: |
+          set -euo pipefail
+          SITE="$RUNNER_TEMP/blueprint-site"
+          mkdir -p "$SITE/blueprint"
+          python3 -m venv "$RUNNER_TEMP/blueprint-env"
+          "$RUNNER_TEMP/blueprint-env/bin/python" -m pip install \
+            leanblueprint==0.0.20 plasTeX==3.1 plastexdepgraph==0.0.5 pygraphviz==2.0.4
+          work="$RUNNER_TEMP/blueprint-source"
+          mkdir -p "$work"
+          git archive HEAD blueprint | tar -x -C "$work"
+          (
+            cd "$work/blueprint/src"
+            printf '%s\n' '\citation{*}' '\bibstyle{amsplain}' '\bibdata{references}' > web.aux
+            bibtex web
+            "$RUNNER_TEMP/blueprint-env/bin/plastex" --imager none --vector-imager none \
+              --plugins leanblueprint -c ../plastex.cfg --dir "$SITE/blueprint" web.tex
+          )
+          cp blueprint/src/print.pdf "$SITE/print.pdf"
+          cat > "$SITE/index.html" <<'EOF'
+          <!doctype html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>212-Mathematics Blueprint</title>
+            <style>
+              body { font-family: system-ui, sans-serif; max-width: 44rem; margin: 4rem auto; padding: 0 1.25rem; line-height: 1.6; color: #1f2328; }
+              h1 { margin-bottom: 0.25rem; }
+              ul { padding-left: 1.25rem; }
+            </style>
+          </head>
+          <body>
+            <h1>212-Mathematics</h1>
+            <p>Lean 4 proofs of polynomial extremal inequalities and Gevrey-1 expansions on reciprocal grids.</p>
+            <ul>
+              <li><a href="blueprint/index.html">HTML Blueprint &amp; Dependency Graph</a></li>
+              <li><a href="print.pdf">Blueprint PDF (print.pdf)</a></li>
+              <li><a href="https://github.com/vinicius-pi/212-Mathematics">GitHub Repository</a></li>
+            </ul>
+            <p><small>Built without doc-gen4 to stay within standard GitHub-hosted runner memory limits.</small></p>
+          </body>
+          </html>
+          EOF
+          printf '{"blueprint_source":"%s","doc_gen4":false}\n' "$(git rev-parse HEAD)" > "$SITE/build-info.json"
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: ${{ runner.temp }}/blueprint-site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy Blueprint site
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e

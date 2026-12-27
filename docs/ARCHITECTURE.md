@@ -56,5 +56,18 @@ See the [dependency map](RECIPROCAL_GEVREY_PROOF.md) for exact declarations.
 
 ## 4. Target Interfaces & Headline Index (2 modules)
 
-- `MainTheorems` — single-entry export table with 41 aliases and `#print axioms` checks.
+- `MainTheorems` — single-entry export table with **42 aliases** and **42 matching `#print axioms` checks** (enforced by `tests/test_lean_integrity.py`).
 - `TargetStatements` — self-contained Mathlib-type theorem signatures paired with explicit examples checking that their hypotheses hold simultaneously.
+
+## 5. Namespace Coverage & Planned `v2.0` Separation
+
+Eleven of the 49 modules currently declare a top-level namespace other than `Mathematics212` (`CoprimeMobius`, `CoprimeMobiusSigned`, `DensityCalibration`, `TentDensity`, `FixedDensityMellin`, `PowerKernelTransfer`, `PrimePowerMellin`, `PublishedEnergyBridge`, `TentMellin`, `TentMoment`, `TentMultiplier`). In `.github/workflows/verify.yml`, `lean-action`'s `axiom-audit-root` only accepts a single root (`Mathematics212`), while full-environment `leanchecker` covers all 49 modules and `tests/test_lean_integrity.py` locks this exact sibling set so no new stray namespace is added.
+
+To preserve pinned downstream references and avoid unverified module moves, all 49 module paths remain intact in `v1.0.0`. The planned `v2.0` cleanup moves the 24 mathematically independent companion modules (`Companion Part I` and `Companion Part II`) and `rocq/` into a separate archive or non-default `lean_lib Companions` target, leaving `defaultTargets = ["Mathematics212"]` focused solely on polynomial extremal inequalities and reciprocal-grid Gevrey-1 expansions.
+
+## 6. Written Notes & Lightweight Site Docs
+
+- [`TRIANGULAR_SAMPLING_SHARPNESS.md`](TRIANGULAR_SAMPLING_SHARPNESS.md) — sharp Lambert-`W` shrinking-disk radius loss and moving-node witness (**written proof; not Lean-certified**).
+- [`SMALL_DISK_AND_GRADED_REMARK.md`](SMALL_DISK_AND_GRADED_REMARK.md) — small-disk `75(4/n)^p p!` bound, graded Newton `e^(1/4)` norm, and `32 L / d^3` constant remark (**written proofs; not Lean-certified**).
+- [`FRACTIONAL_GOOD_SET_PATCH.md`](FRACTIONAL_GOOD_SET_PATCH.md) — staged patch to add `polynomial_fractional_good_measure` and `fractional_remez_discharged` to `FractionalGridBounds.lean`.
+- [`BLUEPRINT_SITE.md`](BLUEPRINT_SITE.md) — lightweight Blueprint-only Pages workflow replacing `doc-gen4` (Issue #7).

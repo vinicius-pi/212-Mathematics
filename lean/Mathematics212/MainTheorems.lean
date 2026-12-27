@@ -91,6 +91,7 @@ abbrev negMinorNotPosSemidef := @Mathematics212.not_posSemidef_of_neg_two_by_two
 #print axioms markovIterateInteriorBound
 #print axioms markovInteriorIntervalTransfer
 #print axioms remezInequality
+#print axioms remezInequalityOfSubset
 #print axioms remezExponentialInequality
 #print axioms remezMarkovInteriorBound
 #print axioms chebyshevExteriorBound
@@ -104,6 +105,7 @@ abbrev negMinorNotPosSemidef := @Mathematics212.not_posSemidef_of_neg_two_by_two
 #print axioms reciprocalProfilesHolomorphic
 #print axioms reciprocalTaylorRemainder
 #print axioms reciprocalAbsoluteRemainderSeries
+#print axioms reciprocalGevreyExpansion
 #print axioms cubicSharpnessBound
 #print axioms fractionalRemezEnvelope
 #print axioms sqrtSharpnessDerivative

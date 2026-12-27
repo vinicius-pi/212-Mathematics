@@ -1,0 +1,35 @@
+cff-version: 1.2.0
+message: "If you use this formalization or its companion blueprint, please cite it using the metadata below."
+type: software
+title: "212-Mathematics: Lean 4 proofs of polynomial extremal inequalities and Gevrey-1 expansions on reciprocal grids"
+version: 1.0.0
+date-released: 2026-12-27
+license: Apache-2.0
+repository-code: "https://github.com/vinicius-pi/212-Mathematics"
+authors:
+  - family-names: "Marques Pimenta"
+    given-names: "Vinícius"
+keywords:
+  - lean4
+  - mathlib
+  - formal-verification
+  - remez-inequality
+  - markov-inequality
+  - gevrey-asymptotics
+  - reciprocal-grids
+preferred-citation:
+  type: article
+  title: "A Gevrey-1 Expansion from Reciprocal Samples of Polynomial Families"
+  authors:
+    - family-names: "Marques Pimenta"
+      given-names: "Vinícius"
+  year: 2026
+  url: "https://aixiv.online/abs/2611.01893"
+references:
+  - type: article
+    title: "Reciprocal Gevrey-1 Asymptotics, Hybrid Majorants, and Newton Shift Structure for a Second-Difference Logarithmic Recurrence"
+    authors:
+      - family-names: "Marques Pimenta"
+        given-names: "Vinícius"
+    year: 2026
+    url: "https://aixiv.online/abs/2611.02366"
