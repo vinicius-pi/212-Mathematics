@@ -24,6 +24,31 @@ BANNED_LEAN_PATTERNS = [
     (r"\bLean\.ofReduceBool\b", "Lean.ofReduceBool"),
     (r"\bLean\.trustCompiler\b", "Lean.trustCompiler"),
     (r"(?m)^\s*axiom\s+", "custom axiom declaration"),
+    (r"\bunsafe\b", "unsafe declaration"),
+    (r"\bimplemented_by\b", "implemented_by attribute"),
+    (r"@\[extern\b", "extern attribute"),
+    (r"\btsum_eq_zero_of_not_summable\b", "vacuous tsum_eq_zero_of_not_summable fallback"),
+]
+
+ALLOWED_SIBLING_NAMESPACES = {
+    "CoprimeMobius",
+    "CoprimeMobiusSigned",
+    "DensityCalibration",
+    "TentDensity",
+    "FixedDensityMellin",
+    "PowerKernelTransfer",
+    "PrimePowerMellin",
+    "PublishedEnergyBridge",
+    "TentMellin",
+    "TentMoment",
+    "TentMultiplier",
+}
+
+NEW_DOCS = [
+    "TRIANGULAR_SAMPLING_SHARPNESS.md",
+    "SMALL_DISK_AND_GRADED_REMARK.md",
+    "FRACTIONAL_GOOD_SET_PATCH.md",
+    "BLUEPRINT_SITE.md",
 ]
 
 STYLE_BANNED_PHRASES = [
@@ -160,7 +185,8 @@ class LeanIntegrityTests(unittest.TestCase):
         self.assertEqual(missing_in_pdf, [], f"Blueprint \\lean tags out of sync with print.pdf: {missing_in_pdf}")
 
     def test_public_docs_style(self):
-        for doc in (README_MD, ARCH_MD):
+        new_doc_paths = [ROOT / "docs" / name for name in NEW_DOCS]
+        for doc in (README_MD, ARCH_MD, *new_doc_paths):
             content = doc.read_text(encoding="utf-8")
             for pattern in STYLE_BANNED_PHRASES:
                 self.assertIsNone(
@@ -169,18 +195,21 @@ class LeanIntegrityTests(unittest.TestCase):
                 )
 
     def test_no_legacy_naming_or_operatorname_in_docs(self):
+        new_doc_paths = [ROOT / "docs" / name for name in NEW_DOCS]
         text_files = [
             ROOT_LEAN,
             *sorted(SRC_DIR.glob("*.lean")),
             LEAN_DIR / "lakefile.toml",
             LEAN_DIR / "lake-manifest.json",
             ROOT / ".github" / "workflows" / "verify.yml",
+            ROOT / ".github" / "workflows" / "blueprint-site.yml",
             BLUEPRINT_TEX,
             ROOT / "blueprint" / "src" / "print.tex",
             ROOT / "blueprint" / "src" / "web.tex",
             README_MD,
             ARCH_MD,
             ROOT / "docs" / "RECIPROCAL_GEVREY_PROOF.md",
+            *new_doc_paths,
             *sorted((ROOT / "tests").glob("test_*.py")),
         ]
         legacy_pkg = "RhAstra" + "Synthesis"
@@ -196,7 +225,7 @@ class LeanIntegrityTests(unittest.TestCase):
                 legacy_repo_re.search(content),
                 f"Legacy repo name found in {path.relative_to(ROOT)}",
             )
-        for md in (README_MD, ARCH_MD, ROOT / "docs" / "RECIPROCAL_GEVREY_PROOF.md"):
+        for md in (README_MD, ARCH_MD, ROOT / "docs" / "RECIPROCAL_GEVREY_PROOF.md", *new_doc_paths):
             self.assertNotIn(
                 "\\operatorname",
                 md.read_text(encoding="utf-8"),
@@ -204,7 +233,8 @@ class LeanIntegrityTests(unittest.TestCase):
             )
 
     def test_markdown_relative_links_resolve(self):
-        for md in (README_MD, ARCH_MD, ROOT / "docs" / "RECIPROCAL_GEVREY_PROOF.md"):
+        new_doc_paths = [ROOT / "docs" / name for name in NEW_DOCS]
+        for md in (README_MD, ARCH_MD, ROOT / "docs" / "RECIPROCAL_GEVREY_PROOF.md", *new_doc_paths):
             content = md.read_text(encoding="utf-8")
             for target in re.findall(r"\[[^\]]+\]\(([^)\s]+)\)", content):
                 if target.startswith(("http://", "https://", "#")):
@@ -240,6 +270,54 @@ class LeanIntegrityTests(unittest.TestCase):
                         re.search(rf"\b(?:abbrev|theorem|lemma|def)\s+{re.escape(decl)}\b", main_src),
                         f"README declaration `{decl}` missing from MainTheorems.lean",
                     )
+
+    def test_main_theorems_axiom_audit_complete(self):
+        main_src = strip_lean_comments((SRC_DIR / "MainTheorems.lean").read_text(encoding="utf-8"))
+        abbrevs = re.findall(r"(?m)^abbrev\s+([A-Za-z0-9_]+)\b", main_src)
+        prints = re.findall(r"(?m)^#print\s+axioms\s+([A-Za-z0-9_]+)\b", main_src)
+        self.assertEqual(len(abbrevs), len(set(abbrevs)), "Duplicate abbrev in MainTheorems.lean")
+        self.assertEqual(len(prints), len(set(prints)), "Duplicate #print axioms in MainTheorems.lean")
+        missing = [name for name in abbrevs if name not in prints]
+        extra = [name for name in prints if name not in abbrevs]
+        self.assertEqual(missing, [], f"MainTheorems abbrevs missing #print axioms: {missing}")
+        self.assertEqual(extra, [], f"MainTheorems #print axioms without matching abbrev: {extra}")
+        arch = ARCH_MD.read_text(encoding="utf-8")
+        self.assertIn(f"**{len(abbrevs)} aliases**", arch)
+        self.assertIn(f"**{len(prints)} matching `#print axioms` checks**", arch)
+
+    def test_architecture_and_readme_module_counts_match_disk(self):
+        disk_count = len(list(SRC_DIR.glob("*.lean")))
+        arch = ARCH_MD.read_text(encoding="utf-8")
+        m_arch = re.search(r"imports\s+(\d+)\s+submodules", arch)
+        self.assertIsNotNone(m_arch, "Could not find submodule count in docs/ARCHITECTURE.md")
+        self.assertEqual(int(m_arch.group(1)), disk_count)
+        readme = README_MD.read_text(encoding="utf-8")
+        m_readme = re.search(r"All\s+(\d+)\s+Lean\s+submodules", readme)
+        self.assertIsNotNone(m_readme, "Could not find submodule count in README.md")
+        self.assertEqual(int(m_readme.group(1)), disk_count)
+
+    def test_no_stray_rh_branding_in_lean(self):
+        stray_re = re.compile(r"\b(?:RH_ASTRA|QuasiRH|RHAstra|Audit103|TodaGevrey)\b")
+        for path in [ROOT_LEAN, *sorted(SRC_DIR.glob("*.lean"))]:
+            content = path.read_text(encoding="utf-8")
+            self.assertIsNone(
+                stray_re.search(content),
+                f"Stray branding leak found in {path.relative_to(ROOT)}",
+            )
+
+    def test_non_root_namespaces_tracked(self):
+        found_siblings: set[str] = set()
+        for path in sorted(SRC_DIR.glob("*.lean")):
+            code = strip_lean_comments(path.read_text(encoding="utf-8"))
+            for ns in re.findall(r"(?m)^namespace\s+([A-Za-z0-9_.]+)\s*$", code):
+                root_ns = ns.split(".", 1)[0]
+                if root_ns != "Mathematics212":
+                    found_siblings.add(root_ns)
+        self.assertEqual(
+            found_siblings,
+            ALLOWED_SIBLING_NAMESPACES,
+            f"Sibling top-level namespaces drifted: {sorted(found_siblings)}",
+        )
 
 
 if __name__ == "__main__":

@@ -1,7 +1,11 @@
 import Mathematics212.ChebyshevExponentialEnvelope
+import Mathematics212.OccupiedGap
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
+import Mathlib.MeasureTheory.Measure.Real
+import Mathlib.Algebra.Order.Floor.Semiring
 
 /-!
 # Fractional-Power Grid Sampling, Chebyshev Envelope, and √n Sharpness Witness
@@ -359,5 +363,335 @@ theorem sqrtSharpnessWitness_derivative_at_zero (m : ℕ) (hm : 1 ≤ m) :
     have h2 : 2 * (m : ℝ) ^ 2 ≤ 2 * ((m : ℝ) ^ 2 * Real.sqrt m) := by nlinarith
     linarith [hge_witness, hrpow_eq]
   exact ⟨habs, hge_witness, hgt_sq⟩
+
+
+/-! ## Fractional-Grid Good-Set Measure & Remez Discharge -/
+
+section FractionalGoodSet
+
+open Set MeasureTheory Filter
+open scoped Topology
+
+/-- Exact telescoping identity on `Finset.range m` for `fractionalGap α`. -/
+theorem fractional_gap_range_telescope (α : ℝ) (k m : ℕ) :
+    ∑ i ∈ Finset.range m, fractionalGap α (k + i) =
+      (k : ℝ) ^ (-α) - (↑(k + m) : ℝ) ^ (-α) := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [Finset.sum_range_succ, ih]
+    dsimp [fractionalGap]
+    simp only [Nat.add_assoc]
+    ring
+
+theorem fractional_selected_gaps_sum_le_initial
+    {α : ℝ} (hα : 0 < α) (S : Finset ℕ) :
+    ∀ k : ℕ, 0 < k → (∀ j ∈ S, k ≤ j) →
+      ∑ j ∈ S, fractionalGap α j ≤
+        ∑ i ∈ Finset.range S.card, fractionalGap α (k + i) := by
+  induction S using Finset.induction_on_min with
+  | empty => simp
+  | insert a S hmin ih =>
+    intro k hk hbound
+    have ha : k ≤ a := hbound a (by simp)
+    have hnot : a ∉ S := fun h => lt_irrefl a (hmin a h)
+    have htail : ∀ j ∈ S, k + 1 ≤ j := fun j hj => by have h := hmin j hj; omega
+    calc
+      ∑ j ∈ insert a S, fractionalGap α j =
+          fractionalGap α a + ∑ j ∈ S, fractionalGap α j :=
+        Finset.sum_insert hnot
+      _ ≤ fractionalGap α k +
+          ∑ i ∈ Finset.range S.card, fractionalGap α (k + 1 + i) :=
+        add_le_add (fractional_gap_antitone hα hk ha) (ih (k + 1) (by omega) htail)
+      _ = ∑ i ∈ Finset.range (insert a S).card, fractionalGap α (k + i) := by
+        rw [Finset.card_insert_of_notMem hnot, Finset.sum_range_succ']
+        simp only [Nat.add_zero]
+        rw [add_comm]
+        congr 1
+        refine Finset.sum_congr rfl fun i _ => ?_
+        congr 1
+        omega
+
+theorem fractional_selected_gaps_sum_le_first_m
+    {α : ℝ} (hα : 0 < α) (S : Finset ℕ) (k m : ℕ) (hk : 0 < k)
+    (hbound : ∀ j ∈ S, k ≤ j) (hcard : S.card ≤ m) :
+    ∑ j ∈ S, fractionalGap α j ≤
+      ∑ i ∈ Finset.range m, fractionalGap α (k + i) := by
+  apply (fractional_selected_gaps_sum_le_initial hα S k hk hbound).trans
+  exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hcard) fun i _ _ =>
+    (fractional_gap_pos hα (by omega : 1 ≤ k + i)).le
+
+theorem fractional_occupied_gap_has_derivative_root
+    {α : ℝ} (P : Polynomial ℝ) (B : ℝ) (j : ℕ) (hB : 0 < B)
+    (ha : |P.eval ((↑(j + 1) : ℝ) ^ (-α))| ≤ B)
+    (hb : |P.eval ((j : ℝ) ^ (-α))| ≤ B)
+    (hbad : ∃ t ∈ Ioo ((↑(j + 1) : ℝ) ^ (-α)) ((j : ℝ) ^ (-α)), B < |P.eval t|) :
+    ∃ c ∈ Ioo ((↑(j + 1) : ℝ) ^ (-α)) ((j : ℝ) ^ (-α)), P.derivative.eval c = 0 := by
+  obtain ⟨t, ht, htB⟩ := hbad
+  exact interval_overshoot_has_derivative_root P _ _ B t hB ht ha hb htB
+
+theorem fractional_gap_index_unique
+    {α : ℝ} (hα : 0 < α) (i j : ℕ) (_hi : 0 < i) (_hj : 0 < j) (x : ℝ)
+    (hxi : x ∈ Ioo ((↑(i + 1) : ℝ) ^ (-α)) ((i : ℝ) ^ (-α)))
+    (hxj : x ∈ Ioo ((↑(j + 1) : ℝ) ^ (-α)) ((j : ℝ) ^ (-α))) :
+    i = j := by
+  have ordered (u v : ℕ) (huv : u < v) :
+      (v : ℝ) ^ (-α) ≤ (↑(u + 1) : ℝ) ^ (-α) := by
+    apply Real.rpow_le_rpow_of_nonpos (by positivity)
+    · exact_mod_cast (Nat.succ_le_iff.mpr huv)
+    · linarith
+  rcases lt_trichotomy i j with hij | hij | hji
+  · have := ordered i j hij
+    linarith [hxi.1, hxj.2]
+  · exact hij
+  · have := ordered j i hji
+    linarith [hxj.1, hxi.2]
+
+theorem fractional_occupied_gaps_finset_card_le
+    {α : ℝ} (hα : 0 < α) (P : Polynomial ℝ) (B : ℝ) (hB : 0 < B)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval ((n : ℝ) ^ (-α))| ≤ B)
+    (S : Finset ℕ)
+    (hS : ∀ j ∈ S, 0 < j ∧
+      ∃ t ∈ Ioo ((↑(j + 1) : ℝ) ^ (-α)) ((j : ℝ) ^ (-α)), B < |P.eval t|) :
+    S.card ≤ P.natDegree - 1 := by
+  classical
+  by_cases hp : P.derivative = 0
+  · have hconst := Polynomial.eq_C_of_derivative_eq_zero hp
+    have heval (x : ℝ) : P.eval x = P.coeff 0 := by
+      have h := congrArg (fun Q : Polynomial ℝ => Q.eval x) hconst
+      simpa only [Polynomial.eval_C] using h
+    have hbound : |P.coeff 0| ≤ B := by
+      simpa only [heval] using hsample 1 (by omega)
+    have hempty : S = ∅ := by
+      refine Finset.eq_empty_iff_forall_notMem.mpr fun j hj => ?_
+      obtain ⟨_, t, _, ht⟩ := hS j hj
+      have : B < |P.coeff 0| := by simpa only [heval] using ht
+      linarith
+    simp [hempty]
+  · have hex (j : ℕ) (hj : j ∈ S) :
+        ∃ c ∈ Ioo ((↑(j + 1) : ℝ) ^ (-α)) ((j : ℝ) ^ (-α)), P.derivative.eval c = 0 :=
+      fractional_occupied_gap_has_derivative_root P B j hB
+        (hsample (j + 1) (by omega)) (hsample j (hS j hj).1) (hS j hj).2
+    let c : ℕ → ℝ := fun j => if hj : j ∈ S then Classical.choose (hex j hj) else 0
+    have hc (j : ℕ) (hj : j ∈ S) :
+        c j ∈ Ioo ((↑(j + 1) : ℝ) ^ (-α)) ((j : ℝ) ^ (-α)) ∧ P.derivative.eval (c j) = 0 := by
+      have hdif : c j = Classical.choose (hex j hj) := dite_eq_left hj
+      rw [hdif]
+      exact Classical.choose_spec (hex j hj)
+    have hcard : S.card ≤ P.derivative.roots.toFinset.card := by
+      refine Finset.card_le_card_of_injOn c ?_ ?_
+      · intro j hj
+        exact Multiset.mem_toFinset.mpr ((Polynomial.mem_roots hp).mpr (hc j hj).2)
+      · intro i hi j hj heq
+        refine fractional_gap_index_unique hα i j (hS i hi).1 (hS j hj).1 (c i) (hc i hi).1 ?_
+        rw [heq]
+        exact (hc j hj).1
+    exact hcard.trans
+      ((Multiset.toFinset_card_le _).trans
+        ((Polynomial.card_roots' _).trans (Polynomial.natDegree_derivative_le P)))
+
+theorem fractional_occupied_gaps_finite_card_le
+    {α : ℝ} (hα : 0 < α) (P : Polynomial ℝ) (B : ℝ) (hB : 0 < B)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval ((n : ℝ) ^ (-α))| ≤ B) :
+    ∃ S : Finset ℕ,
+      (∀ j, j ∈ S ↔ 0 < j ∧
+        ∃ t ∈ Ioo ((↑(j + 1) : ℝ) ^ (-α)) ((j : ℝ) ^ (-α)), B < |P.eval t|) ∧
+      S.card ≤ P.natDegree - 1 := by
+  classical
+  let A : Set ℕ := {j | 0 < j ∧
+    ∃ t ∈ Ioo ((↑(j + 1) : ℝ) ^ (-α)) ((j : ℝ) ^ (-α)), B < |P.eval t|}
+  have hfinite : A.Finite := by
+    by_contra hinfinite
+    obtain ⟨S, hSA, hcard⟩ :=
+      Set.Infinite.exists_subset_card_eq hinfinite (P.natDegree - 1 + 1)
+    have hbound := fractional_occupied_gaps_finset_card_le hα P B hB hsample S hSA
+    omega
+  refine ⟨hfinite.toFinset, ?_, ?_⟩
+  · intro j
+    exact Set.Finite.mem_toFinset hfinite
+  · exact fractional_occupied_gaps_finset_card_le hα P B hB hsample _
+      fun j hj => (Set.Finite.mem_toFinset hfinite).mp hj
+
+theorem fractional_node_good_zero
+    {α : ℝ} (hα : 0 < α) (P : Polynomial ℝ) (B : ℝ)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval ((n : ℝ) ^ (-α))| ≤ B) :
+    |P.eval 0| ≤ B := by
+  have hneg : Tendsto (fun x : ℝ => x ^ (-α)) atTop (𝓝 0) :=
+    tendsto_rpow_neg_atTop hα
+  have hnat : Tendsto (fun n : ℕ => (n : ℝ) ^ (-α)) atTop (𝓝 0) :=
+    hneg.comp tendsto_natCast_atTop_atTop
+  have ht : Tendsto (fun n : ℕ => |P.eval ((n : ℝ) ^ (-α))|) atTop (𝓝 |P.eval 0|) :=
+    (P.continuous.abs.tendsto 0).comp hnat
+  exact le_of_tendsto ht (eventually_atTop.mpr ⟨1, fun n hn => hsample n hn⟩)
+
+theorem bad_point_mem_fractional_gap
+    {α : ℝ} (hα : 0 < α) (P : Polynomial ℝ) (B : ℝ) (k : ℕ) (hk : 0 < k)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval ((n : ℝ) ^ (-α))| ≤ B)
+    (t : ℝ) (ht : t ∈ Icc 0 ((k : ℝ) ^ (-α))) (hbad : B < |P.eval t|) :
+    ∃ j : ℕ, k ≤ j ∧ t ∈ Ioo ((↑(j + 1) : ℝ) ^ (-α)) ((j : ℝ) ^ (-α)) := by
+  have htpos : 0 < t := by
+    by_contra h
+    have hz : t = 0 := le_antisymm (le_of_not_gt h) ht.1
+    rw [hz] at hbad
+    exact not_lt_of_ge (fractional_node_good_zero hα P B hsample) hbad
+  let invα : ℝ := 1 / α
+  let j : ℕ := ⌊t ^ (-invα)⌋₊
+  have hkR : (0 : ℝ) < k := by exact_mod_cast hk
+  have hkt : (k : ℝ) ≤ t ^ (-invα) := by
+    have hpow := Real.rpow_le_rpow_of_nonpos htpos ht.2
+      (by have : 0 < invα := one_div_pos.mpr hα; linarith : -invα ≤ 0)
+    have hsimp : ((k : ℝ) ^ (-α)) ^ (-invα) = (k : ℝ) := by
+      rw [← Real.rpow_mul hkR.le]
+      have hmul : -α * -invα = 1 := by
+        dsimp [invα]
+        field_simp [hα.ne']
+      rw [hmul, Real.rpow_one]
+    rwa [hsimp] at hpow
+  have hkj : k ≤ j := (Nat.le_floor_iff (by positivity : 0 ≤ t ^ (-invα))).2 hkt
+  have hj : 0 < j := lt_of_lt_of_le hk hkj
+  have hfloor : (j : ℝ) ≤ t ^ (-invα) := Nat.floor_le (by positivity)
+  have hfloor_lt : t ^ (-invα) < (j : ℝ) + 1 := Nat.lt_floor_add_one (t ^ (-invα))
+  have ht_id : (t ^ (-invα)) ^ (-α) = t := by
+    rw [← Real.rpow_mul htpos.le]
+    have hmul : -invα * -α = 1 := by
+      dsimp [invα]
+      field_simp [hα.ne']
+    rw [hmul, Real.rpow_one]
+  have hlow : (↑(j + 1) : ℝ) ^ (-α) < t := by
+    rw [← ht_id]
+    have hj1 : (t ^ (-invα)) < (↑(j + 1) : ℝ) := by
+      simpa only [Nat.cast_add, Nat.cast_one] using hfloor_lt
+    exact Real.rpow_lt_rpow_of_neg (by positivity) hj1 (by linarith)
+  have hupper : t ≤ (j : ℝ) ^ (-α) := by
+    rw [← ht_id]
+    exact Real.rpow_le_rpow_of_nonpos (by positivity) hfloor (by linarith)
+  have hstrict : t < (j : ℝ) ^ (-α) := by
+    by_contra h
+    have heq : t = (j : ℝ) ^ (-α) := le_antisymm hupper (le_of_not_gt h)
+    rw [heq] at hbad
+    exact not_lt_of_ge (hsample j hj) hbad
+  exact ⟨j, hkj, hlow, hstrict⟩
+
+theorem polynomial_fractional_bad_set_measure_le_gap_sum
+    {α : ℝ} (hα : 0 < α) (P : Polynomial ℝ) (B : ℝ) (k m : ℕ)
+    (hB : 0 < B) (hk : 0 < k) (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval ((n : ℝ) ^ (-α))| ≤ B) :
+    volume.real {t : ℝ | t ∈ Icc 0 ((k : ℝ) ^ (-α)) ∧ B < |P.eval t|} ≤
+      ∑ i ∈ Finset.range m, fractionalGap α (k + i) := by
+  classical
+  obtain ⟨S, hS, hcard⟩ := fractional_occupied_gaps_finite_card_le hα P B hB hsample
+  let T := S.filter (fun j => k ≤ j)
+  let J : ℕ → Set ℝ := fun j => Ioo ((↑(j + 1) : ℝ) ^ (-α)) ((j : ℝ) ^ (-α))
+  have hT (j : ℕ) (hj : j ∈ T) : k ≤ j := (Finset.mem_filter.mp hj).2
+  have hcover :
+      {t : ℝ | t ∈ Icc 0 ((k : ℝ) ^ (-α)) ∧ B < |P.eval t|} ⊆ ⋃ j ∈ T, J j := by
+    intro t ht
+    obtain ⟨j, hkj, htj⟩ := bad_point_mem_fractional_gap hα P B k hk hsample t ht.1 ht.2
+    have hjS : j ∈ S := (hS j).2 ⟨lt_of_lt_of_le hk hkj, t, htj, ht.2⟩
+    exact mem_iUnion.mpr ⟨j, mem_iUnion.mpr ⟨Finset.mem_filter.mpr ⟨hjS, hkj⟩, htj⟩⟩
+  have hbounded : (⋃ j ∈ T, J j) ⊆ Icc (0 : ℝ) ((k : ℝ) ^ (-α)) := by
+    intro t ht
+    obtain ⟨j, hjt⟩ := mem_iUnion.mp ht
+    obtain ⟨hj, htj⟩ := mem_iUnion.mp hjt
+    have hkj := hT j hj
+    have hupper : (j : ℝ) ^ (-α) ≤ (k : ℝ) ^ (-α) :=
+      Real.rpow_le_rpow_of_nonpos (by exact_mod_cast hk) (by exact_mod_cast hkj) (by linarith)
+    exact ⟨(show (0 : ℝ) ≤ (↑(j + 1) : ℝ) ^ (-α) by positivity).trans htj.1.le,
+      htj.2.le.trans hupper⟩
+  have hlength (j : ℕ) (hj : j ∈ T) :
+      volume.real (J j) = fractionalGap α j := by
+    have hjpos : 0 < j := lt_of_lt_of_le hk (hT j hj)
+    have hle : (↑(j + 1) : ℝ) ^ (-α) ≤ (j : ℝ) ^ (-α) :=
+      Real.rpow_le_rpow_of_nonpos (by exact_mod_cast hjpos)
+        (by exact_mod_cast Nat.le_succ j) (by linarith)
+    simpa only [J, fractionalGap] using Real.volume_real_Ioo_of_le hle
+  have hTcard : T.card ≤ m :=
+    (Finset.card_filter_le _ _).trans (hcard.trans ((Nat.sub_le _ _).trans hdegree))
+  calc
+    volume.real {t : ℝ | t ∈ Icc 0 ((k : ℝ) ^ (-α)) ∧ B < |P.eval t|} ≤
+        volume.real (⋃ j ∈ T, J j) :=
+      measureReal_mono hcover (measure_ne_top_of_subset hbounded (by simp))
+    _ ≤ ∑ j ∈ T, volume.real (J j) := measureReal_biUnion_finset_le T J
+    _ = ∑ j ∈ T, fractionalGap α j := Finset.sum_congr rfl hlength
+    _ ≤ ∑ i ∈ Finset.range m, fractionalGap α (k + i) :=
+      fractional_selected_gaps_sum_le_first_m hα T k m hk hT hTcard
+
+/-- Unconditional good-set Lebesgue measure lower bound on `[0, k^(-α)]`, discharging
+`he_low` of `fractional_remez_chebyshev_envelope`. -/
+theorem polynomial_fractional_good_measure
+    {α : ℝ} (hα : 0 < α) (P : Polynomial ℝ) (B : ℝ) (k m : ℕ)
+    (hB : 0 < B) (hk : 0 < k) (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval ((n : ℝ) ^ (-α))| ≤ B) :
+    (↑(k + m) : ℝ) ^ (-α) ≤
+      volume.real {t : ℝ | t ∈ Icc 0 ((k : ℝ) ^ (-α)) ∧ |P.eval t| ≤ B} := by
+  let I : Set ℝ := Icc 0 ((k : ℝ) ^ (-α))
+  let E : Set ℝ := {t : ℝ | t ∈ I ∧ |P.eval t| ≤ B}
+  have hE : MeasurableSet E :=
+    measurableSet_Icc.inter (isClosed_le P.continuous.abs continuous_const).measurableSet
+  have hIle : 0 ≤ (k : ℝ) ^ (-α) := by positivity
+  have hfinite : volume I ≠ ⊤ := by
+    dsimp [I]
+    simp
+  have hpartition : volume.real E + volume.real (I \ E) = (k : ℝ) ^ (-α) := by
+    have h := measureReal_inter_add_sdiff (μ := volume) (s := I) (t := E) hE hfinite
+    have hint : I ∩ E = E := Set.inter_eq_right.mpr fun _ ht => ht.1
+    rw [hint] at h
+    rw [Real.volume_real_Icc_of_le hIle] at h
+    simpa [I] using h
+  have heq : I \ E = {t : ℝ | t ∈ I ∧ B < |P.eval t|} := by
+    ext t
+    simp only [I, E, Set.mem_sdiff, Set.mem_ofPred_eq, not_and, not_le]
+    constructor
+    · rintro ⟨ht, hn⟩
+      exact ⟨ht, hn ht⟩
+    · rintro ⟨ht, hp⟩
+      exact ⟨ht, fun _ => hp⟩
+  have hbad : volume.real (I \ E) ≤ (k : ℝ) ^ (-α) - (↑(k + m) : ℝ) ^ (-α) := by
+    rw [heq, ← fractional_gap_range_telescope α k m]
+    exact polynomial_fractional_bad_set_measure_le_gap_sum hα P B k m hB hk hdegree hsample
+  linarith
+
+/-- Discharges BOTH `he_low` and `he_high` of `fractional_remez_chebyshev_envelope`
+at `k = L * m` directly from degree and fractional-grid sample bounds. -/
+theorem fractional_remez_discharged
+    (m L : ℕ) {α B : ℝ} (P : Polynomial ℝ)
+    (hm : 0 < m) (hL : 0 < L) (hα0 : 0 < α) (hα1 : α ≤ 1)
+    (hB : 0 < B) (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval ((n : ℝ) ^ (-α))| ≤ B) :
+    Polynomial.eval
+        (2 * ((L : ℝ) * m) ^ (-α) /
+          volume.real {t : ℝ | t ∈ Icc 0 (((L : ℝ) * m) ^ (-α)) ∧ |P.eval t| ≤ B} - 1)
+        (Polynomial.Chebyshev.T ℝ m) ≤
+      Real.exp (2 * m * √(α / L)) := by
+  let k := L * m
+  have hk : 0 < k := Nat.mul_pos hL hm
+  have hlow_nat := polynomial_fractional_good_measure hα0 P B k m hB hk hdegree hsample
+  dsimp [k] at hlow_nat
+  rw [Nat.cast_add, Nat.cast_mul] at hlow_nat
+  have hhigh :
+      volume.real {t : ℝ | t ∈ Icc 0 (((L : ℝ) * m) ^ (-α)) ∧ |P.eval t| ≤ B} ≤
+        ((L : ℝ) * m) ^ (-α) := by
+    calc
+      volume.real {t : ℝ | t ∈ Icc 0 (((L : ℝ) * m) ^ (-α)) ∧ |P.eval t| ≤ B} ≤
+          volume.real (Icc (0 : ℝ) (((L : ℝ) * m) ^ (-α))) :=
+        measureReal_mono (fun _ ht => ht.1) (by simp)
+      _ = ((L : ℝ) * m) ^ (-α) := by
+        rw [Real.volume_real_Icc_of_le (by positivity : (0 : ℝ) ≤ ((L : ℝ) * m) ^ (-α)), sub_zero]
+  have hm_pos : (0 : ℝ) < m := by exact_mod_cast hm
+  have hL_pos : (0 : ℝ) < L := by exact_mod_cast hL
+  exact fractional_remez_chebyshev_envelope m hm_pos hα0 hα1 hL_pos hlow_nat hhigh
+
+/-- Derivative-scaling seam: combining Markov's quadratic factor `m^(2s)` with inverse good-set
+scale `(m^(-α))^(-s)` yields exponent `(2 + α) * s` (`= 3 * s` at `α = 1`, where
+`factorial_three_div_two_le_eight_factorial` closes Gevrey-1). -/
+theorem fractional_markov_scaling_identity
+    {m : ℝ} (hm : 0 < m) (α s : ℝ) :
+    (m ^ 2) ^ s / (m ^ (-α)) ^ s = m ^ ((2 + α) * s) := by
+  rw [← Real.rpow_natCast m 2, ← Real.rpow_mul hm.le, ← Real.rpow_mul hm.le]
+  rw [← Real.rpow_sub hm]
+  congr 1
+  ring
+
+end FractionalGoodSet
 
 end Mathematics212

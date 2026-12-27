@@ -59,6 +59,8 @@ abbrev reciprocalAbsoluteRemainderSeries := @Mathematics212.polynomial_reciproca
 abbrev reciprocalGevreyExpansion := @Mathematics212.polynomial_reciprocal_gevrey_expansion
 abbrev cubicSharpnessBound := @Mathematics212.reciprocalSharpnessWitness_cubic_lower_bound
 abbrev fractionalRemezEnvelope := @Mathematics212.fractional_remez_chebyshev_envelope
+abbrev fractionalGoodMeasure := @Mathematics212.polynomial_fractional_good_measure
+abbrev fractionalRemezDischarged := @Mathematics212.fractional_remez_discharged
 abbrev sqrtSharpnessDerivative := @Mathematics212.sqrtSharpnessWitness_derivative_at_zero
 
 -- §2. Multiplicative Convolutions, Euler Products & Arithmetic Identities
@@ -91,6 +93,7 @@ abbrev negMinorNotPosSemidef := @Mathematics212.not_posSemidef_of_neg_two_by_two
 #print axioms markovIterateInteriorBound
 #print axioms markovInteriorIntervalTransfer
 #print axioms remezInequality
+#print axioms remezInequalityOfSubset
 #print axioms remezExponentialInequality
 #print axioms remezMarkovInteriorBound
 #print axioms chebyshevExteriorBound
@@ -104,8 +107,11 @@ abbrev negMinorNotPosSemidef := @Mathematics212.not_posSemidef_of_neg_two_by_two
 #print axioms reciprocalProfilesHolomorphic
 #print axioms reciprocalTaylorRemainder
 #print axioms reciprocalAbsoluteRemainderSeries
+#print axioms reciprocalGevreyExpansion
 #print axioms cubicSharpnessBound
 #print axioms fractionalRemezEnvelope
+#print axioms fractionalGoodMeasure
+#print axioms fractionalRemezDischarged
 #print axioms sqrtSharpnessDerivative
 #print axioms coprimeMobiusFactorization
 #print axioms coprimeKernelEulerProduct
