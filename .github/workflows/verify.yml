@@ -66,9 +66,9 @@ jobs:
           use-mathlib-cache: "true"
           use-github-cache: "false"
           axiom-audit: "true"
-          # Note: axiom-audit-root accepts a single namespace. The 11 sibling
-          # namespaces listed in docs/ARCHITECTURE.md are covered by full-env
-          # leanchecker below and locked by tests/test_lean_integrity.py.
+          # axiom-audit v0.1.2 filters by module prefix (Mathematics212.*), so
+          # auditing root "Mathematics212" covers every declaration across all
+          # 49 submodules (including the 11 sibling namespaces tracked in tests).
           axiom-audit-root: "Mathematics212"
           axiom-audit-allow: "propext,Classical.choice,Quot.sound"
           leanchecker: "true"

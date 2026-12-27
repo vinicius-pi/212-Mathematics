@@ -43,7 +43,7 @@ Taking `n = m + 1` and letting `j_m` be the integer nearest `n / (1 + w)`, set `
 
 Reciprocal-grid extrapolation and exponential blow-up of finite-sample polynomial interpolation are classical:
 
-- J. Wimp, *Sequence Transformations and Their Applications*, Academic Press (1981), and H. E. Salzer's extrapolation formulas (see also J. Abate, G. L. Choudhury, D. M. Lucantoni, and W. Whitt, *Asymptotic Analysis of Tail Probabilities Based on the Computation of Moments*, eqs. (1.13)–(1.14), Wimp–Salzer extrapolation).
+- J. Wimp, *Sequence Transformations and Their Applications*, Academic Press (1981), and H. E. Salzer's extrapolation formulas (see also J. Abate, G. L. Choudhury, D. M. Lucantoni, and W. Whitt, *Asymptotic Analysis of Tail Probabilities Based on the Computation of Moments*, Ann. Appl. Probab. 5(4) (1995), 983–1007, eqs. (1.13)–(1.14), Wimp–Salzer extrapolation).
 - R. B. Platte, L. N. Trefethen, and A. B. J. Kuijlaars, *Impossibility of fast stable approximation of analytic functions from equispaced samples*, SIAM Rev. 53 (2011), 308–318.
 - B. Adcock, R. B. Platte, and A. Shadrin, *Optimal sampling rates for approximating analytic functions from pointwise samples*, IMA J. Numer. Anal. 39 (2019), 1360–1390.
 

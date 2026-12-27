@@ -8,7 +8,7 @@ Lean 4 formalization (`leanprover/lean4:v4.34.0`, `mathlib@5ed2965256430c3649e86
                                   <= exp(2n / sqrt(L))     Markov (1889)         on every |u| <= r < R
 ```
 
-All 49 Lean submodules build without `sorry`, custom axioms, `native_decide`, or `Lean.ofReduceBool` under `lake build` and `leanchecker`, using only `[propext, Classical.choice, Quot.sound]`. Self-contained signatures live in [`TargetStatements.lean`](lean/Mathematics212/TargetStatements.lean); the full proof index lives in [`MainTheorems.lean`](lean/Mathematics212/MainTheorems.lean) (42 aliases, 42 `#print axioms` checks); the manuscript and blueprint live in [`blueprint/src/print.pdf`](blueprint/src/print.pdf) ([`content.tex`](blueprint/src/content.tex)).
+All 49 Lean submodules build without `sorry`, custom axioms, `native_decide`, or `Lean.ofReduceBool` under `lake build` and `leanchecker`, using only `[propext, Classical.choice, Quot.sound]`. Self-contained signatures live in [`TargetStatements.lean`](lean/Mathematics212/TargetStatements.lean); the full proof index lives in [`MainTheorems.lean`](lean/Mathematics212/MainTheorems.lean) (44 aliases, 44 `#print axioms` checks); the manuscript and blueprint live in [`blueprint/src/print.pdf`](blueprint/src/print.pdf) ([`content.tex`](blueprint/src/content.tex)).
 
 ## Theorem 1 (Reciprocal Gevrey-1 Expansion)
 
@@ -38,7 +38,7 @@ The polynomial extremal ingredients are classical, and the discrete-to-analytic 
 - A. A. Markov (1889), J. G. van der Corput & G. Schaake (1935–1936), E. J. Remez (1936), and B. Bojanov (1993) — Markov, Bernstein, and elementary equioscillation Remez proofs.
 - Y. Yomdin (2009), *Remez-type inequality for discrete sets* (`arXiv:0911.1937v1`) — discrete Remez inequalities.
 - J. Wimp (1981) and H. E. Salzer (Wimp–Salzer extrapolation); R. B. Platte, L. N. Trefethen & A. B. J. Kuijlaars (2011); B. Adcock, R. B. Platte & A. Shadrin (2019) — stability limits of finite-sample polynomial approximation.
-- Related Lean 4 ecosystem: `TauCetiProject/TauCeti` independently formalizes `Vaughan.lean` and an interior Markov derivative bound (without `van_der_corput_schaake`).
+- Related Lean 4 ecosystem: `josefgreilhuber/DiscretePhaseRetrieval` (`arXiv:2609.28341`, Lean `v4.31.0-rc2`) already formalizes 1D measurable Remez (Bojanov 1993) and multivariate Brudnyi–Ganzburg Remez; `TauCetiProject/TauCeti` independently formalizes `Vaughan.lean` and an interior Markov derivative bound (without `van_der_corput_schaake`). This repository's distinct Lean 4 contributions are the `leanchecker`-verified reciprocal-grid Gevrey-1 expansion, `van_der_corput_schaake`, and the unconditional fractional-grid good-set discharge (`fractional_remez_discharged`).
 
 ## Publications & Companion Notes
 
@@ -64,7 +64,7 @@ The polynomial extremal ingredients are classical, and the discrete-to-analytic 
 | Measurable equioscillation Remez & Markov derivative | `remezInequality`, `remezInequalityOfSubset`, `remezExponentialInequality`, `remezMarkovInteriorBound` | $E \subseteq [a,b]$ Borel or arbitrary (outer measure): $\lvert P(x)\rvert \le T_n(2(b-a)/\lvert E\rvert - 1) B$; iterated Markov bound |
 | Affine Markov scaling & Gevrey factorial | `markovAffineTransfer`, `gevreyFactorialBound` | Factor $(2k)^s$ on $[0, 1/k]$; $(3k)!/(2k)! \le 8^k k!$ |
 | Cubic witness against quadratic degree bounds on $\{1/n\}$ | `cubicSharpnessBound` | $\deg P_{m,m} \le 2m$, $\lvert P_{m,m}(1/n)\rvert \le 1$, $\lvert P_{m,m}'(0)\rvert \ge 2m^3$ |
-| Fractional $\{n^{-\alpha}\}$ envelope & $n^{-1/2}$ witness | `fractionalRemezEnvelope`, `sqrtSharpnessDerivative` | $0 < \alpha \le 1,\; (Lm+m)^{-\alpha} \le e \le (Lm)^{-\alpha} \implies T_m(2(Lm)^{-\alpha}/e - 1) \le \exp(2m\sqrt{\alpha/L})$; $\lvert Q_{m,m}'(0)\rvert \ge 2m^{5/2}$ |
+| Fractional $\{n^{-\alpha}\}$ envelope, good-set discharge & $n^{-1/2}$ witness | `fractionalRemezEnvelope`, `fractionalGoodMeasure`, `fractionalRemezDischarged`, `sqrtSharpnessDerivative` | $0 < \alpha \le 1,\; (Lm+m)^{-\alpha} \le e \le (Lm)^{-\alpha} \implies T_m(2(Lm)^{-\alpha}/e - 1) \le \exp(2m\sqrt{\alpha/L})$; $\lvert Q_{m,m}'(0)\rvert \ge 2m^{5/2}$ |
 
 ### 2. Companion Part I: Multiplicative Convolutions, Euler Products & Arithmetic Identities
 

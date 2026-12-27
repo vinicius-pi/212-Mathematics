@@ -1,10 +1,10 @@
-# Planned Lean Integration: Fractional-Grid Good-Set Discharge
+# Fractional-Grid Good-Set Discharge (Integrated)
 
-This note records a verified, self-contained extension to `lean/Mathematics212/FractionalGridBounds.lean` that has **not** yet been merged into the compiled Lean package because it must be built and checked under `leanchecker` in CI (or with a local Mathlib cache).
+This note records the provenance of the fractional-grid good-set measure theorems integrated into `lean/Mathematics212/FractionalGridBounds.lean` and exported via `Mathematics212.MainTheorems` (`fractionalGoodMeasure`, `fractionalRemezDischarged`).
 
 ## Source
 
-From companion repository `411-Mathematics` (`research/gevrey1-toda-bridge`, commit `b0376330`, `IchigoCoherenceBridges.lean`, lines `836–1143`, 0 `sorry`, 0 custom axioms):
+Extracted from companion repository `411-Mathematics` (`research/gevrey1-toda-bridge`, commit `b0376330`, `IchigoCoherenceBridges.lean`, lines `836–1153`, 0 `sorry`, 0 custom axioms):
 
 - `fractional_gap_range_telescope` (`:836`)
 - `fractional_selected_gaps_sum_le_initial` (`:847`)
@@ -20,12 +20,4 @@ From companion repository `411-Mathematics` (`research/gevrey1-toda-bridge`, com
 - `fractional_remez_discharged` (`:1116`) — discharges **both** `he_low` and `he_high` at `k = L * m` directly from `P.natDegree ≤ m` and `∀ n > 0, |P(n^(-α))| ≤ B`
 - `fractional_markov_scaling_identity` (`:1147`) — `(m^2)^s / (m^(-α))^s = m^((2+α)*s)`
 
-## Why It Belongs Here
-
-Unlike the rest of `IchigoCoherenceBridges.lean` (which bridges unrelated arithmetic-convolution and tent-ramp files), lines `836–1143` depend only on `Mathematics212.FractionalGridBounds`, `OccupiedGap`, `GevreyMomentFactorial`, and Mathlib `MeasureTheory`. Integrating them directly into `FractionalGridBounds.lean` closes the fractional-grid analogue of `polynomial_reciprocal_remez_argument` with zero new dependencies.
-
-## Integration Checklist
-
-1. Append lines `836–1158` of `IchigoCoherenceBridges.lean` into `lean/Mathematics212/FractionalGridBounds.lean` under `namespace Mathematics212` (dropping the `Mathematics212.` prefix on local names).
-2. Export `polynomial_fractional_good_measure` and `fractional_remez_discharged` from `MainTheorems.lean` with matching `#print axioms` lines.
-3. Verify locally (`lake build Mathematics212 && lake env leanchecker Mathematics212`) and in GitHub Actions `verify.yml`.
+Unlike the rest of `IchigoCoherenceBridges.lean` (which bridges unrelated arithmetic-convolution and tent-ramp modules), these declarations depend only on `Mathematics212.FractionalGridBounds`, `Mathematics212.OccupiedGap`, and Mathlib `MeasureTheory`.
