@@ -1,4 +1,4 @@
-# Blueprint Website Deployment (Resolving Issue #7)
+# Blueprint Website Deployment (Resolving PR #7)
 
 The earlier `docs/formalization-site` workflow attempted to run `doc-gen4` on full Mathlib dependency source links on a standard GitHub-hosted runner, which failed twice with `ENOMEM` (runs `44955840638` and `44956743678`).
 

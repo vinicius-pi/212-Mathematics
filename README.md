@@ -38,14 +38,14 @@ The polynomial extremal ingredients are classical, and the discrete-to-analytic 
 - A. A. Markov (1889), J. G. van der Corput & G. Schaake (1935–1936), E. J. Remez (1936), and B. Bojanov (1993) — Markov, Bernstein, and elementary equioscillation Remez proofs.
 - Y. Yomdin (2009), *Remez-type inequality for discrete sets* (`arXiv:0911.1937v1`) — discrete Remez inequalities.
 - J. Wimp (1981) and H. E. Salzer (Wimp–Salzer extrapolation); R. B. Platte, L. N. Trefethen & A. B. J. Kuijlaars (2011); B. Adcock, R. B. Platte & A. Shadrin (2019) — stability limits of finite-sample polynomial approximation.
-- Related Lean 4 ecosystem: `josefgreilhuber/DiscretePhaseRetrieval` (`arXiv:2609.28341`, Lean `v4.31.0-rc2`) already formalizes 1D measurable Remez (Bojanov 1993) and multivariate Brudnyi–Ganzburg Remez; `TauCetiProject/TauCeti` independently formalizes `Vaughan.lean` and an interior Markov derivative bound (without `van_der_corput_schaake`). This repository's distinct Lean 4 contributions are the `leanchecker`-verified reciprocal-grid Gevrey-1 expansion, `van_der_corput_schaake`, and the unconditional fractional-grid good-set discharge (`fractional_remez_discharged`).
+- Related Lean 4 ecosystem: `josefgreilhuber/DiscretePhaseRetrieval` (`arXiv:2609.28341`, Lean `v4.31.0-rc2`) already formalizes 1D measurable Remez (Bojanov 1993) and multivariate Brudnyi–Ganzburg Remez; `TauCetiProject/TauCeti` independently formalizes `Vaughan.lean`, `Moebius/Basic.lean` & `Moebius/GramTao.lean` (Meissel's identity and Gram–Tao `|m_S(x)| ≤ 1`), and an interior Markov derivative bound (without `van_der_corput_schaake`). This repository's distinct Lean 4 contributions are the `leanchecker`-verified reciprocal-grid Gevrey-1 expansion, `van_der_corput_schaake`, and the unconditional fractional-grid good-set discharge (`fractional_remez_discharged`).
 
 ## Publications & Companion Notes
 
 - **Primary paper:** Vinícius Marques Pimenta, *A Gevrey-1 Expansion from Reciprocal Samples of Polynomial Families*, [`aiXiv:2611.01893`](https://aixiv.online/abs/2611.01893) ([Blueprint PDF](blueprint/src/print.pdf)).
 - **Applied companion:** Vinícius Marques Pimenta, *Reciprocal Gevrey-1 Asymptotics, Hybrid Majorants, and Newton Shift Structure for a Second-Difference Logarithmic Recurrence*, [`aiXiv:2611.02366`](https://aixiv.online/abs/2611.02366). The recurrence-specific Lean modules remain outside this core repository.
 - **Written notes (not Lean-certified):** [`TRIANGULAR_SAMPLING_SHARPNESS.md`](docs/TRIANGULAR_SAMPLING_SHARPNESS.md) (sharp Lambert-`W` shrinking-disk radius loss and moving-node witness), [`SMALL_DISK_AND_GRADED_REMARK.md`](docs/SMALL_DISK_AND_GRADED_REMARK.md) (`75(4/n)^p p!` on `|u| ≤ 1/40`, graded Newton `e^(1/4)` norm, and `32L/d^3` constant remark).
-- **Staged updates:** [`FRACTIONAL_GOOD_SET_PATCH.md`](docs/FRACTIONAL_GOOD_SET_PATCH.md) and [`BLUEPRINT_SITE.md`](docs/BLUEPRINT_SITE.md).
+- **Implementation & deployment notes:** [`FRACTIONAL_GOOD_SET_PATCH.md`](docs/FRACTIONAL_GOOD_SET_PATCH.md) and [`BLUEPRINT_SITE.md`](docs/BLUEPRINT_SITE.md).
 
 ## Headline Theorems
 
@@ -96,7 +96,7 @@ The polynomial extremal ingredients are classical, and the discrete-to-analytic 
 ## Repository Layout
 
 - [`lean/Mathematics212.lean`](lean/Mathematics212.lean) — Root module (49 submodules).
-- [`lean/Mathematics212/MainTheorems.lean`](lean/Mathematics212/MainTheorems.lean) — 42 headline aliases with 42 `#print axioms` checks.
+- [`lean/Mathematics212/MainTheorems.lean`](lean/Mathematics212/MainTheorems.lean) — 44 headline aliases with 44 `#print axioms` checks.
 - [`lean/Mathematics212/TargetStatements.lean`](lean/Mathematics212/TargetStatements.lean) — Self-contained signatures and explicit examples.
 - [`rocq/`](rocq/) — Separate Rocq `9.0` finite rational signed-square envelope (`rocqchk`).
 - [`blueprint/src/content.tex`](blueprint/src/content.tex) — Manuscript & LaTeX blueprint ([PDF](blueprint/src/print.pdf)).
