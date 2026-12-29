@@ -1,9 +1,7 @@
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathematics212.MarkovChebyshevEndpoint
 import Mathematics212.RemezNormalization
-import Mathematics212.ReciprocalSharpnessWitness
 
 /-!
 # Chebyshev hyperbolic monotonicity and exponential Remez envelope
@@ -34,19 +32,19 @@ theorem cosh_le_exp_of_nonneg {x : ℝ} (hx : 0 ≤ x) :
 
 /-- Evaluation of `T_m` at `cosh x` with natural-number degree cast. -/
 theorem chebyshev_T_eval_cosh (m : ℕ) (x : ℝ) :
-    (Polynomial.Chebyshev.T ℝ (m : ℤ)).eval (Real.cosh x) = Real.cosh ((m : ℝ) * x) := by
+    (Polynomial.Chebyshev.T ℝ m).eval (Real.cosh x) = Real.cosh ((m : ℝ) * x) := by
   simpa only [Int.cast_natCast] using Polynomial.Chebyshev.T_real_cosh x (m : ℤ)
 
 /-- For `x ≥ 0`, `T_m(cosh x) = cosh(m * x) ≤ exp(m * x)`. -/
 theorem chebyshev_T_cosh_le_exp (m : ℕ) {x : ℝ} (hx : 0 ≤ x) :
-    (Polynomial.Chebyshev.T ℝ (m : ℤ)).eval (Real.cosh x) ≤ Real.exp ((m : ℝ) * x) := by
+    (Polynomial.Chebyshev.T ℝ m).eval (Real.cosh x) ≤ Real.exp ((m : ℝ) * x) := by
   rw [chebyshev_T_eval_cosh]
   exact cosh_le_exp_of_nonneg (mul_nonneg (Nat.cast_nonneg m) hx)
 
 /-- Monotonicity of `T_m` on `[1, ∞)` via the hyperbolic inverse `Real.arcosh`. -/
 theorem chebyshev_T_mono_of_one_le (m : ℕ) {x y : ℝ} (hx : 1 ≤ x) (hxy : x ≤ y) :
-    (Polynomial.Chebyshev.T ℝ (m : ℤ)).eval x ≤
-      (Polynomial.Chebyshev.T ℝ (m : ℤ)).eval y := by
+    (Polynomial.Chebyshev.T ℝ m).eval x ≤
+      (Polynomial.Chebyshev.T ℝ m).eval y := by
   have hy : 1 ≤ y := hx.trans hxy
   have hx_eq : x = Real.cosh (Real.arcosh x) := (Real.cosh_arcosh hx).symm
   have hy_eq : y = Real.cosh (Real.arcosh y) := (Real.cosh_arcosh hy).symm
@@ -100,7 +98,7 @@ theorem one_add_two_div_le_cosh_two_div_sqrt {L : ℝ} (hL : 0 < L) :
 
 /-- Exponential Chebyshev envelope: `T_m(1 + 2 / L) ≤ exp(2 * m / √L)` for `L > 0`. -/
 theorem chebyshev_T_one_add_two_div_le_exp (m : ℕ) {L : ℝ} (hL : 0 < L) :
-    (Polynomial.Chebyshev.T ℝ (m : ℤ)).eval (1 + 2 / L) ≤
+    (Polynomial.Chebyshev.T ℝ m).eval (1 + 2 / L) ≤
       Real.exp (2 * (m : ℝ) / Real.sqrt L) := by
   have h1 : 1 ≤ 1 + 2 / L := by
     have : (0 : ℝ) < 2 / L := by positivity
@@ -110,8 +108,8 @@ theorem chebyshev_T_one_add_two_div_le_exp (m : ℕ) {L : ℝ} (hL : 0 < L) :
   have hexp := chebyshev_T_cosh_le_exp m (show (0 : ℝ) ≤ 2 / Real.sqrt L by positivity)
   have hscale : (m : ℝ) * (2 / Real.sqrt L) = 2 * (m : ℝ) / Real.sqrt L := by ring
   calc
-    (Polynomial.Chebyshev.T ℝ (m : ℤ)).eval (1 + 2 / L)
-        ≤ (Polynomial.Chebyshev.T ℝ (m : ℤ)).eval (Real.cosh (2 / Real.sqrt L)) := hmono
+    (Polynomial.Chebyshev.T ℝ m).eval (1 + 2 / L)
+        ≤ (Polynomial.Chebyshev.T ℝ m).eval (Real.cosh (2 / Real.sqrt L)) := hmono
     _ ≤ Real.exp ((m : ℝ) * (2 / Real.sqrt L)) := hexp
     _ = Real.exp (2 * (m : ℝ) / Real.sqrt L) := by rw [hscale]
 
@@ -121,7 +119,7 @@ theorem remez_chebyshev_T_le_exp (m : ℕ) {L e : ℝ}
     (hL : 0 < L) (hm : 0 < (m : ℝ))
     (hmeas_low : 1 / (L * (m : ℝ) + (m : ℝ)) ≤ e)
     (hmeas_high : e ≤ 1 / (L * (m : ℝ))) :
-    (Polynomial.Chebyshev.T ℝ (m : ℤ)).eval (2 * (1 / (L * (m : ℝ))) / e - 1) ≤
+    (Polynomial.Chebyshev.T ℝ m).eval (2 * (1 / (L * (m : ℝ))) / e - 1) ≤
       Real.exp (2 * (m : ℝ) / Real.sqrt L) := by
   have hp : 0 < L * (m : ℝ) := mul_pos hL hm
   have hsum : 0 < L * (m : ℝ) + (m : ℝ) := add_pos hp hm

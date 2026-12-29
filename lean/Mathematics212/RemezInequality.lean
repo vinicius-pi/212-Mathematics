@@ -7,27 +7,31 @@ import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.MeasureTheory.Measure.Real
 
 /-!
-# Full Measurable Equioscillation Remez Inequality
+# Outer-Measure Remez Inequality, Exterior Remez, and Sharpness
 
-Formalizes the classical measurable Remez inequality on arbitrary compact intervals
-`[a, b]` (`a < b`) and its exponential / Markov–interior corollaries:
+Formalizes the classical Remez inequality on arbitrary compact intervals `[a, b]` (`a < b`)
+without any measurability hypothesis on the good subset `E ⊆ [a, b]` (using Lebesgue outer
+measure `volume.real E` directly), together with its exterior form, exact sharpness witness,
+and exponential / Markov corollaries:
 
-* `remez_inequality`: if `P : Polynomial ℝ` satisfies `P.natDegree ≤ n`, `0 ≤ B`,
-  `E ⊆ Set.Icc a b` is measurable with `0 < volume.real E`, and `∀ t ∈ E, |P.eval t| ≤ B`,
-  then for every `x ∈ Set.Icc a b`,
+* `remez_exterior_inequality`: for `E ⊆ [a, b]` with `0 < volume.real E` and any `x ≥ b`,
+  `|P.eval x| ≤ (Polynomial.Chebyshev.T ℝ n).eval (2 * (x - a) / volume.real E - 1) * B`.
+* `remez_inequality`: for `E ⊆ [a, b]` with `0 < volume.real E` and any `x ∈ [a, b]`,
   `|P.eval x| ≤ (Polynomial.Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B`.
+* `remez_inequality_sharp`: exact equality at `x = b` for `P(t) = B * T_n(2(t - a)/μ - 1)`
+  on `E = [a, a + μ] ⊆ [a, b]`.
 * `remez_exponential_inequality`: if `(b - a) / (1 + 1 / L) ≤ volume.real E` (`L > 0`),
   then `|P.eval x| ≤ Real.exp (2 * (n : ℝ) / Real.sqrt L) * B` for all `x ∈ [a, b]`.
 * `remez_markov_interior_derivative_bound`: combines `remez_inequality` with
-  `markov_iterate_derivative_interior_le` to control all `s`-th derivatives on `[a, b]`
-  from bounds on an arbitrary measurable subset `E ⊆ [a, b]`.
+  `markov_iterate_derivative_interior_le` on arbitrary subsets `E ⊆ [a, b]`.
+* `polynomial_reciprocal_remez_exponential_bound`, `polynomial_reciprocal_endpoint_factorial_bound`,
+  and `polynomial_reciprocal_sample_factorial_bound`: reciprocal-grid specializations.
 
-The proof follows Bojanov's elementary Lagrange–Chebyshev construction:
-passing from `E` to the compact sublevel `K = {t ∈ [a, b] | |P(t)| ≤ B}`,
-extracting `n + 1` nodes `x_k ∈ K` whose sublevel measures match the Chebyshev
-nodes `(1 - cos (k π / n)) / 2 * μ(K)`, comparing Lagrange ratios at the right
-endpoint via `1`-Lipschitzness of `x ↦ μ(K ∩ [a, x])`, and reducing interior
-points `x ∈ [a, b]` to right endpoints via left/right measure splitting.
+The proof follows Bojanov's elementary Lagrange–Chebyshev construction: passing immediately
+from `E` to the compact sublevel `K = {t ∈ [a, b] | |P(t)| ≤ B}`, extracting `n + 1` nodes
+`x_k ∈ K` whose sublevel measures match the Chebyshev nodes `(1 - cos (k π / n)) / 2 * μ(K)`,
+comparing Lagrange ratios at `x ≥ b` via `1`-Lipschitzness of `t ↦ μ(K ∩ [a, t])`, and
+reducing interior points `x ∈ [a, b]` to right endpoints via left/right measure splitting on `K`.
 -/
 
 namespace Mathematics212
@@ -36,16 +40,16 @@ open Polynomial Real MeasureTheory Set
 
 section MeasurePreimageLevel
 
-private lemma volume_real_Ioc_le_sub (x y : ℝ) (hxy : x ≤ y) :
-    volume.real (Set.Ioc x y) = y - x := by
-  rw [Measure.real, Real.volume_Ioc, ENNReal.toReal_ofReal (sub_nonneg.mpr hxy)]
+private lemma remez_arg_ge_one {len e : ℝ} (he_pos : 0 < e) (he_le : e ≤ len) :
+    1 ≤ 2 * len / e - 1 := by
+  have h2 : 2 ≤ 2 * len / e := (le_div_iff₀ he_pos).mpr (by linarith)
+  linarith
 
 private lemma volume_real_Icc_inter_mono {a b x y : ℝ} (K : Set ℝ)
     (hKsub : K ⊆ Set.Icc a b) (hxy : x ≤ y) :
     volume.real (K ∩ Set.Icc a x) ≤ volume.real (K ∩ Set.Icc a y) := by
   refine measureReal_mono (fun t ⟨htK, hta, htx⟩ => ⟨htK, hta, htx.trans hxy⟩) ?_
-  have hsub : K ∩ Set.Icc a y ⊆ Set.Icc a b := Set.inter_subset_left.trans hKsub
-  exact ne_of_lt (lt_of_le_of_lt (measure_mono hsub) (by simp))
+  exact ne_of_lt (lt_of_le_of_lt (measure_mono (Set.inter_subset_left.trans hKsub)) (by simp))
 
 private lemma volume_real_Icc_inter_lip {a b : ℝ} {K : Set ℝ}
     (hKm : MeasurableSet K) (hKsub : K ⊆ Set.Icc a b) {x y : ℝ} (hxy : x ≤ y) :
@@ -57,163 +61,85 @@ private lemma volume_real_Icc_inter_lip {a b : ℝ} {K : Set ℝ}
   have hsdiff := measureReal_sdiff (μ := volume) hsub (hKm.inter measurableSet_Icc) hfin
   have hsubset : (K ∩ Set.Icc a y) \ (K ∩ Set.Icc a x) ⊆ Set.Ioc x y := by
     rintro t ⟨⟨htK, hta, hty⟩, hnot⟩
-    refine ⟨lt_of_not_ge fun hle => hnot ⟨htK, hta, hle⟩, hty⟩
+    exact ⟨lt_of_not_ge fun hle => hnot ⟨htK, hta, hle⟩, hty⟩
   have hmono : volume.real ((K ∩ Set.Icc a y) \ (K ∩ Set.Icc a x)) ≤ volume.real (Set.Ioc x y) :=
     measureReal_mono hsubset (by simp)
-  rw [hsdiff, volume_real_Ioc_le_sub x y hxy] at hmono
+  rw [hsdiff, Real.volume_real_Ioc_of_le hxy] at hmono
   exact hmono
 
 private lemma continuous_volume_real_Icc_inter (a : ℝ) {b : ℝ} {K : Set ℝ}
     (hKm : MeasurableSet K) (hKsub : K ⊆ Set.Icc a b) :
     Continuous (fun x : ℝ => volume.real (K ∩ Set.Icc a x)) := by
-  rw [Metric.continuous_iff]
-  intro x ε hε
-  refine ⟨ε, hε, fun t ht => ?_⟩
-  rw [Real.dist_eq] at ht ⊢
-  rcases le_total t x with htx | hxt
-  · have h0 : 0 ≤ volume.real (K ∩ Set.Icc a x) - volume.real (K ∩ Set.Icc a t) :=
-      sub_nonneg.mpr (volume_real_Icc_inter_mono K hKsub htx)
-    have h1 := volume_real_Icc_inter_lip hKm hKsub htx
-    have hxt_lt : x - t < ε := by
-      rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr htx)] at ht
-      exact ht
-    rw [abs_sub_comm, abs_of_nonneg h0]
-    linarith
-  · have h0 : 0 ≤ volume.real (K ∩ Set.Icc a t) - volume.real (K ∩ Set.Icc a x) :=
-      sub_nonneg.mpr (volume_real_Icc_inter_mono K hKsub hxt)
-    have h1 := volume_real_Icc_inter_lip hKm hKsub hxt
-    have htx_lt : t - x < ε := by
-      rw [abs_of_nonneg (sub_nonneg.mpr hxt)] at ht
-      exact ht
-    rw [abs_of_nonneg h0]
-    linarith
+  refine (LipschitzWith.of_dist_le_mul (K := 1) fun x y => ?_).continuous
+  simp only [NNReal.coe_one, one_mul, Real.dist_eq]
+  rcases le_total x y with hxy | hyx
+  · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr (volume_real_Icc_inter_mono K hKsub hxy)),
+      abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hxy)]
+    exact volume_real_Icc_inter_lip hKm hKsub hxy
+  · rw [abs_of_nonneg (sub_nonneg.mpr (volume_real_Icc_inter_mono K hKsub hyx)),
+      abs_of_nonneg (sub_nonneg.mpr hyx)]
+    exact volume_real_Icc_inter_lip hKm hKsub hyx
 
-private lemma exists_mem_compact_measure_eq {a b e y : ℝ} (_hab : a ≤ b) {K : Set ℝ}
+private lemma exists_mem_compact_measure_eq {a b e y : ℝ} {K : Set ℝ}
     (hK : IsCompact K) (hKsub : K ⊆ Set.Icc a b) (he : volume.real K = e)
     (he_pos : 0 < e) (hy0 : 0 ≤ y) (hye : y ≤ e) :
     ∃ x ∈ K, volume.real (K ∩ Set.Icc a x) = y := by
   let φ : ℝ → ℝ := fun x => volume.real (K ∩ Set.Icc a x)
-  have hKm : MeasurableSet K := hK.measurableSet
-  have hφ_cont : Continuous φ := continuous_volume_real_Icc_inter a hKm hKsub
+  have hφ_cont : Continuous φ := continuous_volume_real_Icc_inter a hK.measurableSet hKsub
   have hK_ne : K.Nonempty := by
     by_contra hEmp
     rw [Set.not_nonempty_iff_eq_empty] at hEmp
     simp [hEmp] at he
     linarith
-  let A : Set ℝ := {x ∈ K | φ x ≤ y}
-  have hA_closed : IsClosed A := hK.isClosed.inter (isClosed_Iic.preimage hφ_cont)
-  have hA_compact : IsCompact A := hK.of_isClosed_subset hA_closed (fun _ hx => hx.1)
-  let xmin : ℝ := sInf K
-  have hxmin_mem : xmin ∈ K := hK.isClosed.csInf_mem hK_ne hK.bddBelow
-  have hxmin_sub : K ∩ Set.Icc a xmin ⊆ ({xmin} : Set ℝ) := by
-    intro z ⟨hzK, _, hzle⟩
-    have hge : xmin ≤ z := csInf_le hK.bddBelow hzK
-    simp [le_antisymm hzle hge]
-  have hφ_xmin : φ xmin ≤ 0 := by
-    dsimp [φ]
-    have h0 := measureReal_mono hxmin_sub (by simp : volume ({xmin} : Set ℝ) ≠ ⊤)
+  have hab : a ≤ b := by
+    obtain ⟨t, ht⟩ := hK_ne
+    exact (hKsub ht).1.trans (hKsub ht).2
+  rcases eq_or_lt_of_le hy0 with rfl | hy_pos
+  · let xmin : ℝ := sInf K
+    refine ⟨xmin, hK.isClosed.csInf_mem hK_ne hK.bddBelow, ?_⟩
+    have hsub : K ∩ Set.Icc a xmin ⊆ ({xmin} : Set ℝ) := fun z ⟨hzK, _, hzle⟩ =>
+      le_antisymm hzle (csInf_le hK.bddBelow hzK)
+    have h0 := measureReal_mono hsub (by simp : volume ({xmin} : Set ℝ) ≠ ⊤)
     simp only [Measure.real, Real.volume_singleton, ENNReal.toReal_zero] at h0
-    exact h0
-  have hA_ne : A.Nonempty := ⟨xmin, hxmin_mem, le_trans hφ_xmin hy0⟩
-  let xstar : ℝ := sSup A
-  have hxstar_mem : xstar ∈ A := hA_closed.csSup_mem hA_ne hA_compact.bddAbove
-  have hxstar_K : xstar ∈ K := hxstar_mem.1
-  have hxstar_Icc : xstar ∈ Set.Icc a b := hKsub hxstar_K
-  have hφ_le : φ xstar ≤ y := hxstar_mem.2
-  refine ⟨xstar, hxstar_K, ?_⟩
-  rcases eq_or_lt_of_le hye with heq_y | hylt
-  · let xmax : ℝ := sSup K
-    have hxmax_mem : xmax ∈ K := hK.isClosed.csSup_mem hK_ne hK.bddAbove
-    have hK_sub_xmax : K ⊆ Set.Icc a xmax :=
-      fun z hz => ⟨(hKsub hz).1, le_csSup hK.bddAbove hz⟩
-    have hφ_xmax : φ xmax = e := by
+    exact le_antisymm h0 measureReal_nonneg
+  · have hφa : φ a = 0 := by
+      have hsub : K ∩ Set.Icc a a ⊆ ({a} : Set ℝ) := fun _ ⟨_, ha1, ha2⟩ => le_antisymm ha2 ha1
+      have h0 := measureReal_mono hsub (by simp : volume ({a} : Set ℝ) ≠ ⊤)
+      simp only [Measure.real, Real.volume_singleton, ENNReal.toReal_zero] at h0
+      exact le_antisymm h0 measureReal_nonneg
+    have hφb : φ b = e := by
       dsimp [φ]
-      rw [Set.inter_eq_left.mpr hK_sub_xmax, he]
-    have hxmax_A : xmax ∈ A := ⟨hxmax_mem, le_of_eq (hφ_xmax.trans heq_y.symm)⟩
-    have hxmax_le : xmax ≤ xstar := le_csSup hA_compact.bddAbove hxmax_A
-    have hxstar_le : xstar ≤ xmax := le_csSup hK.bddAbove hxstar_K
-    have heq : xstar = xmax := le_antisymm hxstar_le hxmax_le
-    rw [heq]
-    exact hφ_xmax.trans heq_y.symm
-  · by_contra hne
-    have hφ_lt : φ xstar < y := lt_of_le_of_ne hφ_le hne
-    have hε : 0 < y - φ xstar := sub_pos.mpr hφ_lt
-    obtain ⟨δ, hδ_pos, hδ⟩ := (Metric.continuous_iff.mp hφ_cont) xstar (y - φ xstar) hε
-    have h_near : ∀ z : ℝ, |z - xstar| < δ → φ z < y := by
-      intro z hz
-      have hdz := hδ (a := z) (by simpa [Real.dist_eq] using hz)
-      rw [Real.dist_eq] at hdz
-      linarith [(abs_lt.mp hdz).2]
-    have hpartition : K = (K ∩ Set.Icc a xstar) ∪ (K ∩ Set.Ioc xstar b) := by
-      have hIcc : Set.Icc a b = Set.Icc a xstar ∪ Set.Ioc xstar b :=
-        (Set.Icc_union_Ioc_eq_Icc hxstar_Icc.1 hxstar_Icc.2).symm
-      have hK_eq : K = K ∩ Set.Icc a b := (Set.inter_eq_left.mpr hKsub).symm
-      conv_lhs => rw [hK_eq, hIcc, Set.inter_union_distrib_left]
-    have hdisj : Disjoint (K ∩ Set.Icc a xstar) (K ∩ Set.Ioc xstar b) :=
-      Set.disjoint_left.mpr fun z hz1 hz2 => by linarith [hz1.2.2, hz2.2.1]
-    have hfin_right : volume (K ∩ Set.Ioc xstar b) ≠ ⊤ :=
-      ne_of_lt (lt_of_le_of_lt (measure_mono Set.inter_subset_right) (by simp))
-    have hfin_left : volume (K ∩ Set.Icc a xstar) ≠ ⊤ :=
-      ne_of_lt (lt_of_le_of_lt (measure_mono Set.inter_subset_right) (by simp))
-    have hsum : e = φ xstar + volume.real (K ∩ Set.Ioc xstar b) := by
-      calc
-        e = volume.real K := he.symm
-        _ = volume.real ((K ∩ Set.Icc a xstar) ∪ (K ∩ Set.Ioc xstar b)) := by rw [← hpartition]
-        _ = φ xstar + volume.real (K ∩ Set.Ioc xstar b) :=
-          measureReal_union hdisj (hKm.inter measurableSet_Ioc) hfin_left hfin_right
-    have hright_pos : 0 < volume.real (K ∩ Set.Ioc xstar b) := by linarith
-    by_cases hhit : ∃ z ∈ K, xstar < z ∧ z < xstar + δ
-    · obtain ⟨z, hzK, hzx1, hzx2⟩ := hhit
-      have hz_abs : |z - xstar| < δ := abs_lt.mpr ⟨by linarith, by linarith⟩
-      have hzA : z ∈ A := ⟨hzK, le_of_lt (h_near z hz_abs)⟩
-      have hz_le : z ≤ xstar := le_csSup hA_compact.bddAbove hzA
-      linarith
-    · push Not at hhit
-      let R : Set ℝ := K ∩ Set.Icc (xstar + δ) b
-      have hReq : K ∩ Set.Ioc xstar b = R := by
-        ext z
-        refine ⟨fun ⟨hzK, hz1, hz2⟩ => ⟨hzK, hhit z hzK hz1, hz2⟩,
-          fun ⟨hzK, hz1, hz2⟩ => ⟨hzK, by linarith, hz2⟩⟩
-      have hR_pos : 0 < volume.real R := hReq ▸ hright_pos
-      have hR_ne : R.Nonempty := by
-        by_contra hEmp
-        rw [Set.not_nonempty_iff_eq_empty] at hEmp
-        simp [hEmp] at hR_pos
-      have hR_compact : IsCompact R := hK.inter_right isClosed_Icc
-      let u : ℝ := sInf R
-      have hu_mem : u ∈ R := hR_compact.isClosed.csInf_mem hR_ne hR_compact.bddBelow
-      have huK : u ∈ K := hu_mem.1
-      have hu_ge : xstar + δ ≤ u := hu_mem.2.1
-      have hu_gt : xstar < u := by linarith
-      have hu_sub : K ∩ Set.Icc a u ⊆ (K ∩ Set.Icc a xstar) ∪ ({u} : Set ℝ) := by
-        intro w ⟨hwK, hwa, hwu⟩
-        rcases eq_or_lt_of_le hwu with rfl | hwlt
-        · exact Or.inr rfl
-        · left
-          refine ⟨hwK, hwa, ?_⟩
-          by_contra hnot
-          have hwx : xstar < w := lt_of_not_ge hnot
-          have hw_ge : xstar + δ ≤ w := hhit w hwK hwx
-          have hw_le_b : w ≤ b := le_trans hwlt.le (hKsub huK).2
-          have hwR : w ∈ R := ⟨hwK, hw_ge, hw_le_b⟩
-          have hu_le_w : u ≤ w := csInf_le hR_compact.bddBelow hwR
-          linarith
-      have hfin_u : volume (K ∩ Set.Icc a xstar ∪ ({u} : Set ℝ)) ≠ ⊤ := by
-        refine ne_of_lt (lt_of_le_of_lt (measure_union_le _ _) (ENNReal.add_lt_top.mpr ⟨?_, by simp⟩))
-        exact lt_of_le_of_lt (measure_mono Set.inter_subset_right) (by simp)
-      have hφ_u : φ u ≤ φ xstar := by
-        dsimp [φ]
-        calc
-          volume.real (K ∩ Set.Icc a u)
-              ≤ volume.real ((K ∩ Set.Icc a xstar) ∪ ({u} : Set ℝ)) :=
-            measureReal_mono hu_sub hfin_u
-          _ ≤ volume.real (K ∩ Set.Icc a xstar) + volume.real ({u} : Set ℝ) :=
-            measureReal_union_le _ _
-          _ = volume.real (K ∩ Set.Icc a xstar) := by
-            simp [Measure.real]
-      have huA : u ∈ A := ⟨huK, le_of_lt (lt_of_le_of_lt hφ_u hφ_lt)⟩
-      have hu_le : u ≤ xstar := le_csSup hA_compact.bddAbove huA
-      linarith
+      rw [Set.inter_eq_left.mpr hKsub, he]
+    let S : Set ℝ := {x ∈ Set.Icc a b | φ x = y}
+    have hS_ne : S.Nonempty := by
+      obtain ⟨x, hxIcc, hφx⟩ := intermediate_value_Icc hab hφ_cont.continuousOn
+        (show y ∈ Set.Icc (φ a) (φ b) from ⟨by linarith, by linarith⟩)
+      exact ⟨x, hxIcc, hφx⟩
+    have hS_compact : IsCompact S :=
+      isCompact_Icc.inter_right (isClosed_eq hφ_cont continuous_const)
+    let xstar : ℝ := sInf S
+    have hxstar_S : xstar ∈ S := hS_compact.isClosed.csInf_mem hS_ne hS_compact.bddBelow
+    refine ⟨xstar, ?_, hxstar_S.2⟩
+    by_contra hxK
+    obtain ⟨δ, hδ_pos, hball⟩ := Metric.isOpen_iff.mp hK.isClosed.isOpen_compl xstar hxK
+    have ha_lt : a < xstar := lt_of_le_of_ne hxstar_S.1.1 fun h => by
+      have := hxstar_S.2; rw [← h, hφa] at this; linarith
+    let u : ℝ := max a (xstar - δ / 2)
+    have hu_lt : u < xstar := max_lt ha_lt (by linarith)
+    have hu_Icc : u ∈ Set.Icc a b := ⟨le_max_left _ _, hu_lt.le.trans hxstar_S.1.2⟩
+    have hinter_eq : K ∩ Set.Icc a u = K ∩ Set.Icc a xstar := by
+      ext t
+      refine ⟨fun ⟨htK, hta, htu⟩ => ⟨htK, hta, htu.trans hu_lt.le⟩,
+        fun ⟨htK, hta, htx⟩ => ⟨htK, hta, ?_⟩⟩
+      by_contra hnot
+      have htu : u < t := lt_of_not_ge hnot
+      have ht_ball : t ∈ Metric.ball xstar δ := by
+        rw [Metric.mem_ball, Real.dist_eq, abs_lt]
+        have : xstar - δ / 2 ≤ u := le_max_right _ _
+        exact ⟨by linarith, by linarith⟩
+      exact hball ht_ball htK
+    have hu_S : u ∈ S := ⟨hu_Icc, by dsimp [φ]; rw [hinter_eq]; exact hxstar_S.2⟩
+    exact absurd (csInf_le hS_compact.bddBelow hu_S) (not_le_of_gt hu_lt)
 
 end MeasurePreimageLevel
 
@@ -238,7 +164,7 @@ private lemma chebNodeAsc_strictMonoOn (n : ℕ) :
     Finset.mem_coe.mpr (Finset.mem_range.mpr (by omega))
   exact Chebyshev.strictAntiOn_node n hnj_mem hni_mem hsub
 
-private lemma eval_T_chebNodeAsc {n k : ℕ} (_hk : k ≤ n) :
+private lemma eval_T_chebNodeAsc {n k : ℕ} :
     (Chebyshev.T ℝ n).eval (chebNodeAsc n k) = (-1 : ℝ) ^ (n - k) := by
   unfold chebNodeAsc
   exact Chebyshev.eval_T_real_node (Finset.mem_Iic.mpr (Nat.sub_le n k))
@@ -281,7 +207,7 @@ private lemma chebNodeAsc_sign_prod {n k : ℕ} (hk : k ≤ n) :
           ((∏ i ∈ Finset.range k, (chebNodeAsc n k - chebNodeAsc n i)) *
             ∏ i ∈ Finset.Ioc k n, (chebNodeAsc n k - chebNodeAsc n i)) := by ring
 
-private lemma chebNodeAsc_lagrange_abs_sum (n : ℕ) {Y : ℝ} (_hY : 1 ≤ Y) :
+private lemma chebNodeAsc_lagrange_abs_sum (n : ℕ) (Y : ℝ) :
     ∑ k ∈ Finset.range (n + 1),
         ∏ i ∈ (Finset.range (n + 1)).erase k,
           ((Y - chebNodeAsc n i) / |chebNodeAsc n k - chebNodeAsc n i|) =
@@ -322,7 +248,7 @@ private lemma chebNodeAsc_lagrange_abs_sum (n : ℕ) {Y : ℝ} (_hY : 1 ≤ Y) :
     have habs_val : ∏ i ∈ S.erase k, |t k - t i| =
         (-1 : ℝ) ^ (n - k) * ∏ i ∈ S.erase k, (t k - t i) := by
       rw [← Finset.abs_prod, ← abs_of_pos hsign, abs_mul, abs_neg_one_pow, one_mul]
-    rw [hprod_div, habs_val, eval_T_chebNodeAsc hk_le, hbasis_eval]
+    rw [hprod_div, habs_val, eval_T_chebNodeAsc, hbasis_eval]
     have hsgn2 : ((-1 : ℝ) ^ (n - k)) ^ 2 = 1 := by
       rw [← pow_mul, mul_comm, pow_mul]
       norm_num
@@ -337,48 +263,29 @@ end ChebyshevLagrangeNodes
 
 section RemezCore
 
-private lemma prod_le_prod_nonneg {ι : Type*} (s : Finset ι) (f g : ι → ℝ)
-    (hf : ∀ i ∈ s, 0 ≤ f i) (hfg : ∀ i ∈ s, f i ≤ g i) :
-    ∏ i ∈ s, f i ≤ ∏ i ∈ s, g i := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | insert a s ha ih =>
-    rw [Finset.prod_insert ha, Finset.prod_insert ha]
-    exact mul_le_mul (hfg a (Finset.mem_insert_self a s))
-      (ih (fun i hi => hf i (Finset.mem_insert_of_mem hi))
-          (fun i hi => hfg i (Finset.mem_insert_of_mem hi)))
-      (Finset.prod_nonneg fun i hi => hf i (Finset.mem_insert_of_mem hi))
-      (le_trans (hf a (Finset.mem_insert_self a s)) (hfg a (Finset.mem_insert_self a s)))
-
-private lemma remez_right_endpoint_of_compact {n : ℕ} (_hn : 1 ≤ n) {a b B : ℝ}
-    (hab : a < b) (hB : 0 ≤ B) (P : Polynomial ℝ) (hdeg : P.natDegree ≤ n)
+private lemma remez_exterior_of_compact {n : ℕ} {a b x B : ℝ}
+    (hab : a < b) (hbx : b ≤ x) (P : Polynomial ℝ) (hdeg : P.natDegree ≤ n)
     {K : Set ℝ} (hK : IsCompact K) (hKsub : K ⊆ Set.Icc a b)
     (he_pos : 0 < volume.real K) (hKbnd : ∀ t ∈ K, |P.eval t| ≤ B) :
-    |P.eval b| ≤ B * (Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real K - 1) := by
+    |P.eval x| ≤ (Chebyshev.T ℝ n).eval (2 * (x - a) / volume.real K - 1) * B := by
   let e : ℝ := volume.real K
-  have he_le : e ≤ b - a := by
+  have he_le : e ≤ x - a := by
     have hm := measureReal_mono hKsub (by simp : volume (Set.Icc a b) ≠ ⊤)
-    rwa [Real.volume_real_Icc_of_le hab.le] at hm
-  let Y : ℝ := 2 * (b - a) / e - 1
-  have hY_ge : 1 ≤ Y := by
-    dsimp [Y]
-    have h2 : 2 ≤ 2 * (b - a) / e := (le_div_iff₀ he_pos).mpr (by linarith)
+    rw [Real.volume_real_Icc_of_le hab.le] at hm
     linarith
+  let Y : ℝ := 2 * (x - a) / e - 1
+  have hY_ge : 1 ≤ Y := remez_arg_ge_one he_pos he_le
   let yTarget : ℕ → ℝ := fun k => (chebNodeAsc n k + 1) / 2 * e
   have hyTarget_bounds : ∀ k ≤ n, 0 ≤ yTarget k ∧ yTarget k ≤ e := by
     intro k _
     have hnode := chebNodeAsc_mem_Icc n k
     dsimp [yTarget]
-    constructor
-    · nlinarith [hnode.1, he_pos]
-    · nlinarith [hnode.2, he_pos]
+    exact ⟨by nlinarith [hnode.1, he_pos], by nlinarith [hnode.2, he_pos]⟩
   have hchoose : ∀ k ∈ Finset.range (n + 1),
-      ∃ x ∈ K, volume.real (K ∩ Set.Icc a x) = yTarget k := by
+      ∃ t ∈ K, volume.real (K ∩ Set.Icc a t) = yTarget k := by
     intro k hk
-    have hk' := Finset.mem_range.mp hk
-    have hbnd := hyTarget_bounds k (Nat.lt_succ_iff.mp hk')
-    exact exists_mem_compact_measure_eq hab.le hK hKsub rfl he_pos hbnd.1 hbnd.2
+    have hbnd := hyTarget_bounds k (Nat.lt_succ_iff.mp (Finset.mem_range.mp hk))
+    exact exists_mem_compact_measure_eq hK hKsub rfl he_pos hbnd.1 hbnd.2
   choose xPick hxPick_mem hxPick_eq using fun k : { k : ℕ // k ∈ Finset.range (n + 1) } =>
     hchoose k.1 k.2
   let xNode : ℕ → ℝ := fun k => if hk : k ∈ Finset.range (n + 1) then xPick ⟨k, hk⟩ else a
@@ -398,8 +305,7 @@ private lemma remez_right_endpoint_of_compact {n : ℕ} (_hn : 1 ≤ n) {a b B :
       dsimp [yTarget]
       nlinarith [he_pos]
     by_contra hnot
-    have hle : xNode j ≤ xNode i := le_of_not_gt hnot
-    have hvol_le := volume_real_Icc_inter_mono K hKsub hle
+    have hvol_le := volume_real_Icc_inter_mono K hKsub (le_of_not_gt hnot)
     rw [hxNode_vol i hi, hxNode_vol j hj] at hvol_le
     linarith
   have hgap_lower : ∀ i ∈ Finset.range (n + 1), ∀ j ∈ Finset.range (n + 1), i ≠ j →
@@ -423,259 +329,129 @@ private lemma remez_right_endpoint_of_compact {n : ℕ} (_hn : 1 ≤ n) {a b B :
         dsimp [yTarget]; ring
       rw [abs_of_pos (sub_pos.mpr hct), abs_of_pos (sub_pos.mpr hxt)]
       linarith
-  have heY : e / 2 * Y = (b - a) - e / 2 := by
+  have heY : e / 2 * Y = (x - a) - e / 2 := by
     calc
-      e / 2 * Y = e / 2 * (2 * (b - a) / e - 1) := rfl
-      _ = (b - a) * (e / e) - e / 2 := by ring
-      _ = (b - a) - e / 2 := by rw [div_self he_pos.ne', mul_one]
+      e / 2 * Y = e / 2 * (2 * (x - a) / e - 1) := rfl
+      _ = (x - a) * (e / e) - e / 2 := by ring
+      _ = (x - a) - e / 2 := by rw [div_self he_pos.ne', mul_one]
   have hrem_upper : ∀ i ∈ Finset.range (n + 1),
-      0 ≤ b - xNode i ∧ b - xNode i ≤ e / 2 * (Y - chebNodeAsc n i) := by
+      0 ≤ x - xNode i ∧ x - xNode i ≤ e / 2 * (Y - chebNodeAsc n i) := by
     intro i hi
     have hx_Icc := hKsub (hxNode_K i hi)
-    refine ⟨sub_nonneg.mpr hx_Icc.2, ?_⟩
-    have hsub : K ∩ Set.Icc a (xNode i) ⊆ Set.Icc a (xNode i) := Set.inter_subset_right
-    have hm := measureReal_mono hsub (by simp : volume (Set.Icc a (xNode i)) ≠ ⊤)
+    refine ⟨sub_nonneg.mpr (hx_Icc.2.trans hbx), ?_⟩
+    have hm := measureReal_mono (Set.inter_subset_right : K ∩ Set.Icc a (xNode i) ⊆ Set.Icc a (xNode i))
+      (by simp : volume (Set.Icc a (xNode i)) ≠ ⊤)
     rw [hxNode_vol i hi, Real.volume_real_Icc_of_le hx_Icc.1] at hm
     have hyi : e / 2 * chebNodeAsc n i = yTarget i - e / 2 := by
       dsimp [yTarget]; ring
-    have hid : e / 2 * (Y - chebNodeAsc n i) = (b - a) - yTarget i := by
+    have hid : e / 2 * (Y - chebNodeAsc n i) = (x - a) - yTarget i := by
       rw [mul_sub, heY, hyi]; ring
     linarith
   have hPdeg : P.degree < (Finset.range (n + 1)).card := by
     rw [Finset.card_range]
     exact lt_of_le_of_lt Polynomial.degree_le_natDegree (by exact_mod_cast Nat.lt_succ_of_le hdeg)
   have hP_interp := Lagrange.eq_interpolate hxNode_strictMono.injOn hPdeg
-  have hP_b : P.eval b =
+  have hP_x : P.eval x =
       ∑ k ∈ Finset.range (n + 1),
-        P.eval (xNode k) * (Lagrange.basis (Finset.range (n + 1)) xNode k).eval b := by
+        P.eval (xNode k) * (Lagrange.basis (Finset.range (n + 1)) xNode k).eval x := by
     conv_lhs => rw [hP_interp, Lagrange.interpolate_apply, eval_finsetSum]
     refine Finset.sum_congr rfl fun k _ => ?_
     simp only [eval_mul, eval_C]
-  rw [hP_b]
+  rw [hP_x]
   calc
     |∑ k ∈ Finset.range (n + 1),
-        P.eval (xNode k) * (Lagrange.basis (Finset.range (n + 1)) xNode k).eval b|
+        P.eval (xNode k) * (Lagrange.basis (Finset.range (n + 1)) xNode k).eval x|
         ≤ ∑ k ∈ Finset.range (n + 1),
-            |P.eval (xNode k) * (Lagrange.basis (Finset.range (n + 1)) xNode k).eval b| :=
+            |P.eval (xNode k) * (Lagrange.basis (Finset.range (n + 1)) xNode k).eval x| :=
           Finset.abs_sum_le_sum_abs _ _
     _ ≤ ∑ k ∈ Finset.range (n + 1),
-          B * ∏ i ∈ (Finset.range (n + 1)).erase k,
-            ((Y - chebNodeAsc n i) / |chebNodeAsc n k - chebNodeAsc n i|) := by
+          (∏ i ∈ (Finset.range (n + 1)).erase k,
+            ((Y - chebNodeAsc n i) / |chebNodeAsc n k - chebNodeAsc n i|)) * B := by
         refine Finset.sum_le_sum fun k hk => ?_
-        rw [abs_mul]
+        rw [abs_mul, mul_comm |P.eval (xNode k)|]
         have hPk := hKbnd (xNode k) (hxNode_K k hk)
-        have hbasis_b :
-            |(Lagrange.basis (Finset.range (n + 1)) xNode k).eval b| =
+        have hbasis_x :
+            |(Lagrange.basis (Finset.range (n + 1)) xNode k).eval x| =
               ∏ i ∈ (Finset.range (n + 1)).erase k,
-                ((b - xNode i) / |xNode k - xNode i|) := by
+                ((x - xNode i) / |xNode k - xNode i|) := by
           unfold Lagrange.basis Lagrange.basisDivisor
           rw [eval_prod, Finset.abs_prod]
           refine Finset.prod_congr rfl fun i hi => ?_
           have hi_Icc := hrem_upper i (Finset.erase_subset k _ hi)
           simp only [eval_mul, eval_C, eval_sub, eval_X, abs_mul, abs_inv]
           rw [abs_of_nonneg hi_Icc.1, inv_mul_eq_div]
-        rw [hbasis_b]
-        refine mul_le_mul hPk ?_
-          (Finset.prod_nonneg fun i hi => div_nonneg (hrem_upper i (Finset.erase_subset k _ hi)).1 (abs_nonneg _)) hB
-        refine prod_le_prod_nonneg ((Finset.range (n + 1)).erase k) _ _
-          (fun i hi => div_nonneg (hrem_upper i (Finset.erase_subset k _ hi)).1 (abs_nonneg _))
-          (fun i hi => ?_)
-        have hi_mem := Finset.mem_erase.mp hi
-        have hnum := (hrem_upper i hi_mem.2).2
-        have hct_ne : |chebNodeAsc n k - chebNodeAsc n i| ≠ 0 := by
-          intro h0
-          exact hi_mem.1 ((chebNodeAsc_strictMonoOn n).injOn hi_mem.2 hk
-            (sub_eq_zero.mp (abs_eq_zero.mp h0)).symm)
-        have hden_pos : 0 < e / 2 * |chebNodeAsc n k - chebNodeAsc n i| :=
-          mul_pos (half_pos he_pos) (lt_of_le_of_ne (abs_nonneg _) hct_ne.symm)
-        have hden := hgap_lower k hk i hi_mem.2 hi_mem.1.symm
-        calc
-          (b - xNode i) / |xNode k - xNode i|
-              ≤ (e / 2 * (Y - chebNodeAsc n i)) / (e / 2 * |chebNodeAsc n k - chebNodeAsc n i|) :=
-            div_le_div₀ (by have := (chebNodeAsc_mem_Icc n i).2; nlinarith [he_pos]) hnum hden_pos hden
-          _ = (Y - chebNodeAsc n i) / |chebNodeAsc n k - chebNodeAsc n i| := by
-            rw [mul_div_mul_left _ _ (by positivity)]
-    _ = B * ∑ k ∈ Finset.range (n + 1),
+        rw [hbasis_x]
+        refine mul_le_mul ?_ hPk (abs_nonneg _) ?_
+        · refine Finset.prod_le_prod₀
+            (fun i hi => div_nonneg (hrem_upper i (Finset.erase_subset k _ hi)).1 (abs_nonneg _))
+            (fun i hi => ?_)
+          have hi_mem := Finset.mem_erase.mp hi
+          have hnum := (hrem_upper i hi_mem.2).2
+          have hct_ne : |chebNodeAsc n k - chebNodeAsc n i| ≠ 0 := by
+            intro h0
+            exact hi_mem.1 ((chebNodeAsc_strictMonoOn n).injOn hi_mem.2 hk
+              (sub_eq_zero.mp (abs_eq_zero.mp h0)).symm)
+          have hden_pos : 0 < e / 2 * |chebNodeAsc n k - chebNodeAsc n i| :=
+            mul_pos (half_pos he_pos) (lt_of_le_of_ne (abs_nonneg _) hct_ne.symm)
+          have hden := hgap_lower k hk i hi_mem.2 hi_mem.1.symm
+          calc
+            (x - xNode i) / |xNode k - xNode i|
+                ≤ (e / 2 * (Y - chebNodeAsc n i)) / (e / 2 * |chebNodeAsc n k - chebNodeAsc n i|) :=
+              div_le_div₀ (by have := (chebNodeAsc_mem_Icc n i).2; nlinarith [he_pos]) hnum hden_pos hden
+            _ = (Y - chebNodeAsc n i) / |chebNodeAsc n k - chebNodeAsc n i| := by
+              rw [mul_div_mul_left _ _ (by positivity)]
+        · refine Finset.prod_nonneg fun i _ => div_nonneg ?_ (abs_nonneg _)
+          have := (chebNodeAsc_mem_Icc n i).2
+          linarith
+    _ = (∑ k ∈ Finset.range (n + 1),
           ∏ i ∈ (Finset.range (n + 1)).erase k,
-            ((Y - chebNodeAsc n i) / |chebNodeAsc n k - chebNodeAsc n i|) := by
-        rw [← Finset.mul_sum]
-    _ = B * (Chebyshev.T ℝ n).eval Y := by rw [chebNodeAsc_lagrange_abs_sum n hY_ge]
-
-private lemma remez_right_endpoint {n : ℕ} {a b B : ℝ} (hab : a < b) (hB : 0 ≤ B)
-    (P : Polynomial ℝ) (hdeg : P.natDegree ≤ n) {E : Set ℝ} (_hEm : MeasurableSet E)
-    (hEsub : E ⊆ Set.Icc a b) (he_pos : 0 < volume.real E)
-    (hEbnd : ∀ t ∈ E, |P.eval t| ≤ B) :
-    |P.eval b| ≤ B * (Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · have hP0 : P.natDegree = 0 := Nat.eq_zero_of_le_zero hdeg
-    rw [Polynomial.eq_C_of_natDegree_eq_zero hP0]
-    have hE_ne : E.Nonempty := by
-      by_contra hEmp
-      rw [Set.not_nonempty_iff_eq_empty] at hEmp
-      simp [hEmp] at he_pos
-    obtain ⟨t₀, ht₀⟩ := hE_ne
-    have ht₀' := hEbnd t₀ ht₀
-    rw [Polynomial.eq_C_of_natDegree_eq_zero hP0, eval_C] at ht₀'
-    simpa using ht₀'
-  · let K : Set ℝ := {t : ℝ | t ∈ Set.Icc a b ∧ |P.eval t| ≤ B}
-    have hK_compact : IsCompact K :=
-      isCompact_Icc.inter_right (isClosed_le P.continuous.abs continuous_const)
-    have hKsub : K ⊆ Set.Icc a b := fun _ ht => ht.1
-    have hEK : E ⊆ K := fun t ht => ⟨hEsub ht, hEbnd t ht⟩
-    have hfinK : volume K ≠ ⊤ :=
-      ne_of_lt (lt_of_le_of_lt (measure_mono hKsub) (by simp))
-    have heK_le : volume.real E ≤ volume.real K := measureReal_mono hEK hfinK
-    have heK_pos : 0 < volume.real K := lt_of_lt_of_le he_pos heK_le
-    have heK_upper : volume.real K ≤ b - a := by
-      have hm := measureReal_mono hKsub (by simp : volume (Set.Icc a b) ≠ ⊤)
-      rwa [Real.volume_real_Icc_of_le hab.le] at hm
-    have hYK_ge : 1 ≤ 2 * (b - a) / volume.real K - 1 := by
-      have h2 : 2 ≤ 2 * (b - a) / volume.real K := (le_div_iff₀ heK_pos).mpr (by linarith)
-      linarith
-    have hY_mono : 2 * (b - a) / volume.real K - 1 ≤ 2 * (b - a) / volume.real E - 1 := by
-      have hdiv : 2 * (b - a) / volume.real K ≤ 2 * (b - a) / volume.real E :=
-        div_le_div_of_nonneg_left (by linarith) he_pos heK_le
-      linarith
-    have hT_mono := chebyshev_T_mono_of_one_le n hYK_ge hY_mono
-    have hcompact := remez_right_endpoint_of_compact hn hab hB P hdeg hK_compact hKsub
-      heK_pos (fun _ ht => ht.2)
-    exact le_trans hcompact (mul_le_mul_of_nonneg_left hT_mono hB)
+            ((Y - chebNodeAsc n i) / |chebNodeAsc n k - chebNodeAsc n i|)) * B := by
+        rw [← Finset.sum_mul]
+    _ = (Chebyshev.T ℝ n).eval Y * B := by rw [chebNodeAsc_lagrange_abs_sum n Y]
 
 end RemezCore
 
-/-- **Full Measurable Remez Inequality:**
-if `P : Polynomial ℝ` has `P.natDegree ≤ n`, `E ⊆ [a, b]` (`a < b`) is measurable
+/-- **Exterior Remez Inequality (outer-measure form):**
+if `P : Polynomial ℝ` has `P.natDegree ≤ n`, `E ⊆ [a, b]` (`a < b`) is any subset
 with `0 < volume.real E`, and `|P.eval t| ≤ B` for all `t ∈ E` (`0 ≤ B`), then
+for every `x ≥ b`,
+  `|P.eval x| ≤ (Polynomial.Chebyshev.T ℝ n).eval (2 * (x - a) / volume.real E - 1) * B`. -/
+theorem remez_exterior_inequality (P : Polynomial ℝ) (n : ℕ) {a b x B : ℝ}
+    (hab : a < b) (hbx : b ≤ x) (hB : 0 ≤ B) (hdeg : P.natDegree ≤ n)
+    {E : Set ℝ} (hEsub : E ⊆ Set.Icc a b)
+    (he_pos : 0 < volume.real E) (hEbnd : ∀ t ∈ E, |P.eval t| ≤ B) :
+    |P.eval x| ≤
+      (Chebyshev.T ℝ n).eval (2 * (x - a) / volume.real E - 1) * B := by
+  let K : Set ℝ := {t : ℝ | t ∈ Set.Icc a b ∧ |P.eval t| ≤ B}
+  have hK_compact : IsCompact K :=
+    isCompact_Icc.inter_right (isClosed_le P.continuous.abs continuous_const)
+  have hKsub : K ⊆ Set.Icc a b := fun _ ht => ht.1
+  have hEK : E ⊆ K := fun t ht => ⟨hEsub ht, hEbnd t ht⟩
+  have hfinK : volume K ≠ ⊤ :=
+    ne_of_lt (lt_of_le_of_lt (measure_mono hKsub) (by simp))
+  have heK_le : volume.real E ≤ volume.real K := measureReal_mono hEK hfinK
+  have heK_pos : 0 < volume.real K := lt_of_lt_of_le he_pos heK_le
+  have heK_upper : volume.real K ≤ x - a := by
+    have hm := measureReal_mono hKsub (by simp : volume (Set.Icc a b) ≠ ⊤)
+    rw [Real.volume_real_Icc_of_le hab.le] at hm
+    linarith
+  have hYK_ge : 1 ≤ 2 * (x - a) / volume.real K - 1 := remez_arg_ge_one heK_pos heK_upper
+  have hY_mono : 2 * (x - a) / volume.real K - 1 ≤ 2 * (x - a) / volume.real E - 1 := by
+    have hdiv : 2 * (x - a) / volume.real K ≤ 2 * (x - a) / volume.real E :=
+      div_le_div_of_nonneg_left (by linarith) he_pos heK_le
+    linarith
+  have hT_mono := chebyshev_T_mono_of_one_le n hYK_ge hY_mono
+  have hcompact := remez_exterior_of_compact hab hbx P hdeg hK_compact hKsub
+    heK_pos (fun _ ht => ht.2)
+  exact le_trans hcompact (mul_le_mul_of_nonneg_right hT_mono hB)
+
+/-- **Full Outer-Measure Remez Inequality:**
+if `P : Polynomial ℝ` has `P.natDegree ≤ n`, `E ⊆ [a, b]` (`a < b`) is any subset
+(not required to be measurable; `volume.real E` is Lebesgue outer measure) with
+`0 < volume.real E`, and `|P.eval t| ≤ B` for all `t ∈ E` (`0 ≤ B`), then
 for every `x ∈ [a, b]`,
   `|P.eval x| ≤ (Polynomial.Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B`. -/
 theorem remez_inequality (P : Polynomial ℝ) (n : ℕ) {a b B : ℝ}
-    (hab : a < b) (hB : 0 ≤ B) (hdeg : P.natDegree ≤ n)
-    {E : Set ℝ} (hEm : MeasurableSet E) (hEsub : E ⊆ Set.Icc a b)
-    (he_pos : 0 < volume.real E) (hEbnd : ∀ t ∈ E, |P.eval t| ≤ B)
-    {x : ℝ} (hx : x ∈ Set.Icc a b) :
-    |P.eval x| ≤
-      (Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B := by
-  let e := volume.real E
-  let EL : Set ℝ := E ∩ Set.Icc a x
-  let ER : Set ℝ := E ∩ Set.Icc x b
-  have hELm : MeasurableSet EL := hEm.inter measurableSet_Icc
-  have hERm : MeasurableSet ER := hEm.inter measurableSet_Icc
-  have hEL_sub : EL ⊆ Set.Icc a x := Set.inter_subset_right
-  have hER_sub : ER ⊆ Set.Icc x b := Set.inter_subset_right
-  have hfinL : volume EL ≠ ⊤ :=
-    ne_of_lt (lt_of_le_of_lt (measure_mono hEL_sub) (by simp))
-  have hfinR : volume ER ≠ ⊤ :=
-    ne_of_lt (lt_of_le_of_lt (measure_mono hER_sub) (by simp))
-  have hunion : EL ∪ ER = E := by
-    have hIcc := Set.Icc_union_Icc_eq_Icc hx.1 hx.2
-    rw [← Set.inter_union_distrib_left, hIcc, Set.inter_eq_left.mpr hEsub]
-  have hinter : EL ∩ ER ⊆ ({x} : Set ℝ) := by
-    rintro t ⟨⟨_, _, htx⟩, ⟨_, hxt, _⟩⟩
-    exact le_antisymm htx hxt
-  have hinter_vol : volume.real (EL ∩ ER) = 0 := by
-    have h0 := measureReal_mono hinter (by simp : volume ({x} : Set ℝ) ≠ ⊤)
-    simp only [Measure.real, Real.volume_singleton, ENNReal.toReal_zero] at h0
-    exact le_antisymm h0 measureReal_nonneg
-  have hsplit : volume.real EL + volume.real ER = e := by
-    have hadd := measureReal_union_add_inter (μ := volume) hERm hfinL hfinR
-    rw [hunion, hinter_vol, add_zero] at hadd
-    exact hadd.symm
-  have hEL_le : volume.real EL ≤ x - a := by
-    have hm := measureReal_mono hEL_sub (by simp : volume (Set.Icc a x) ≠ ⊤)
-    rwa [Real.volume_real_Icc_of_le hx.1] at hm
-  have hER_le : volume.real ER ≤ b - x := by
-    have hm := measureReal_mono hER_sub (by simp : volume (Set.Icc x b) ≠ ⊤)
-    rwa [Real.volume_real_Icc_of_le hx.2] at hm
-  by_cases hLeft : 0 < volume.real EL ∧ e * (x - a) ≤ volume.real EL * (b - a)
-  · obtain ⟨heL_pos, hratio⟩ := hLeft
-    have hax : a < x := by linarith
-    have hY_left_ge : 1 ≤ 2 * (x - a) / volume.real EL - 1 := by
-      have h2 : 2 ≤ 2 * (x - a) / volume.real EL := (le_div_iff₀ heL_pos).mpr (by linarith)
-      linarith
-    have hY_cmp : 2 * (x - a) / volume.real EL - 1 ≤ 2 * (b - a) / e - 1 := by
-      have hdiv : (x - a) / volume.real EL ≤ (b - a) / e :=
-        (div_le_div_iff₀ heL_pos he_pos).mpr (by linarith)
-      have h2 : 2 * ((x - a) / volume.real EL) ≤ 2 * ((b - a) / e) := by linarith
-      rw [← mul_div_assoc, ← mul_div_assoc] at h2
-      linarith
-    have hT_mono := chebyshev_T_mono_of_one_le n hY_left_ge hY_cmp
-    have hre := remez_right_endpoint hax hB P hdeg hELm hEL_sub heL_pos
-      (fun t ht => hEbnd t ht.1)
-    rw [mul_comm B] at hre
-    exact le_trans hre (mul_le_mul_of_nonneg_right hT_mono hB)
-  · have hRight_pos : 0 < volume.real ER := by
-      by_cases heL0 : volume.real EL = 0
-      · linarith
-      · have heL_gt : 0 < volume.real EL :=
-          lt_of_le_of_ne measureReal_nonneg (Ne.symm heL0)
-        have hnot : volume.real EL * (b - a) < e * (x - a) := by
-          by_contra hle
-          exact hLeft ⟨heL_gt, not_lt.mp hle⟩
-        have hmul : 0 < (b - a) * volume.real ER := by
-          nlinarith [hx.2, he_pos, hsplit]
-        exact pos_of_mul_pos_right hmul (sub_nonneg.mpr hab.le)
-    have hratioR : e * (b - x) ≤ volume.real ER * (b - a) := by
-      by_cases heL0 : volume.real EL = 0
-      · have heq : volume.real ER = e := by linarith
-        rw [heq]
-        exact mul_le_mul_of_nonneg_left (by linarith [hx.1]) he_pos.le
-      · have heL_gt : 0 < volume.real EL :=
-          lt_of_le_of_ne measureReal_nonneg (Ne.symm heL0)
-        have hlt : volume.real EL * (b - a) < e * (x - a) := by
-          by_contra hle
-          exact hLeft ⟨heL_gt, not_lt.mp hle⟩
-        nlinarith [hx.1, hx.2, hsplit]
-    have hxb : x < b := by linarith
-    have hY_right_ge : 1 ≤ 2 * (b - x) / volume.real ER - 1 := by
-      have h2 : 2 ≤ 2 * (b - x) / volume.real ER := (le_div_iff₀ hRight_pos).mpr (by linarith)
-      linarith
-    have hY_cmp : 2 * (b - x) / volume.real ER - 1 ≤ 2 * (b - a) / e - 1 := by
-      have hdiv : (b - x) / volume.real ER ≤ (b - a) / e :=
-        (div_le_div_iff₀ hRight_pos he_pos).mpr (by linarith)
-      have h2 : 2 * ((b - x) / volume.real ER) ≤ 2 * ((b - a) / e) := by linarith
-      rw [← mul_div_assoc, ← mul_div_assoc] at h2
-      linarith
-    let Q : Polynomial ℝ := P.comp (-Polynomial.X)
-    let ER' : Set ℝ := (fun t : ℝ => -t) ⁻¹' ER
-    have hQdeg : Q.natDegree ≤ n := by
-      refine le_trans ?_ hdeg
-      calc
-        (P.comp (-Polynomial.X)).natDegree
-            ≤ P.natDegree * (-Polynomial.X : Polynomial ℝ).natDegree :=
-          Polynomial.natDegree_comp_le
-        _ ≤ P.natDegree * 1 := by simp
-        _ = P.natDegree := mul_one _
-    have hER'm : MeasurableSet ER' := hERm.preimage continuous_neg.measurable
-    have hER'_sub : ER' ⊆ Set.Icc (-b) (-x) := by
-      intro t ht
-      have ht' := hER_sub ht
-      exact ⟨by linarith [ht'.2], by linarith [ht'.1]⟩
-    have hER'_vol : volume.real ER' = volume.real ER := by
-      have hpre : ER' = ((-1 : ℝ) * ·) ⁻¹' ER := by
-        ext t; simp [ER']
-      rw [hpre, Measure.real, Real.volume_preimage_mul_left (a := (-1 : ℝ)) (by norm_num) ER]
-      simp [Measure.real]
-    have hER'_bnd : ∀ t ∈ ER', |Q.eval t| ≤ B := by
-      intro t ht
-      dsimp [Q]
-      rw [eval_comp, eval_neg, eval_X]
-      exact hEbnd (-t) ht.1
-    have hre := remez_right_endpoint (by linarith : -b < -x) hB Q hQdeg hER'm hER'_sub
-      (hER'_vol.symm ▸ hRight_pos) hER'_bnd
-    have hQ_eval : Q.eval (-x) = P.eval x := by
-      dsimp [Q]; simp [eval_comp]
-    have hsub_len : (-x - -b) = b - x := by ring
-    rw [hQ_eval, hsub_len, hER'_vol, mul_comm B] at hre
-    have hT_mono := chebyshev_T_mono_of_one_le n hY_right_ge hY_cmp
-    exact le_trans hre (mul_le_mul_of_nonneg_right hT_mono hB)
-
-/-- **Remez inequality on arbitrary subsets.**
-Same conclusion as `remez_inequality`, with no measurability assumption on `E`.
-Here `volume.real E` is the Lebesgue outer measure of `E`, so this covers every
-Lebesgue-measurable `E ⊆ [a, b]`. Proof: `E` lies in the closed sublevel set
-`K = {t ∈ [a, b] | |P t| ≤ B}`, which is measurable and has at least the measure of `E`,
-and the Chebyshev factor decreases as the measure grows. -/
-theorem remez_inequality_of_subset (P : Polynomial ℝ) (n : ℕ) {a b B : ℝ}
     (hab : a < b) (hB : 0 ≤ B) (hdeg : P.natDegree ≤ n)
     {E : Set ℝ} (hEsub : E ⊆ Set.Icc a b)
     (he_pos : 0 < volume.real E) (hEbnd : ∀ t ∈ E, |P.eval t| ≤ B)
@@ -695,23 +471,190 @@ theorem remez_inequality_of_subset (P : Polynomial ℝ) (n : ℕ) {a b B : ℝ}
   have heK_upper : volume.real K ≤ b - a := by
     have hm := measureReal_mono hKsub (by simp : volume (Set.Icc a b) ≠ ⊤)
     rwa [Real.volume_real_Icc_of_le hab.le] at hm
-  have hYK_ge : 1 ≤ 2 * (b - a) / volume.real K - 1 := by
-    have h2 : 2 ≤ 2 * (b - a) / volume.real K := (le_div_iff₀ heK_pos).mpr (by linarith)
-    linarith
+  have hK_bound : |P.eval x| ≤ (Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real K - 1) * B := by
+    let e := volume.real K
+    let KL : Set ℝ := K ∩ Set.Icc a x
+    let KR : Set ℝ := K ∩ Set.Icc x b
+    have hKL_compact : IsCompact KL := hK_compact.inter_right isClosed_Icc
+    have hKR_compact : IsCompact KR := hK_compact.inter_right isClosed_Icc
+    have hKL_sub : KL ⊆ Set.Icc a x := Set.inter_subset_right
+    have hKR_sub : KR ⊆ Set.Icc x b := Set.inter_subset_right
+    have hfinL : volume KL ≠ ⊤ :=
+      ne_of_lt (lt_of_le_of_lt (measure_mono hKL_sub) (by simp))
+    have hfinR : volume KR ≠ ⊤ :=
+      ne_of_lt (lt_of_le_of_lt (measure_mono hKR_sub) (by simp))
+    have hunion : KL ∪ KR = K := by
+      have hIcc := Set.Icc_union_Icc_eq_Icc hx.1 hx.2
+      rw [← Set.inter_union_distrib_left, hIcc, Set.inter_eq_left.mpr hKsub]
+    have hinter : KL ∩ KR ⊆ ({x} : Set ℝ) := by
+      rintro t ⟨⟨_, _, htx⟩, ⟨_, hxt, _⟩⟩
+      exact le_antisymm htx hxt
+    have hinter_vol : volume.real (KL ∩ KR) = 0 := by
+      have h0 := measureReal_mono hinter (by simp : volume ({x} : Set ℝ) ≠ ⊤)
+      simp only [Measure.real, Real.volume_singleton, ENNReal.toReal_zero] at h0
+      exact le_antisymm h0 measureReal_nonneg
+    have hsplit : volume.real KL + volume.real KR = e := by
+      have hadd := measureReal_union_add_inter (μ := volume) hKR_compact.measurableSet hfinL hfinR
+      rw [hunion, hinter_vol, add_zero] at hadd
+      exact hadd.symm
+    have hKL_le : volume.real KL ≤ x - a := by
+      have hm := measureReal_mono hKL_sub (by simp : volume (Set.Icc a x) ≠ ⊤)
+      rwa [Real.volume_real_Icc_of_le hx.1] at hm
+    have hKR_le : volume.real KR ≤ b - x := by
+      have hm := measureReal_mono hKR_sub (by simp : volume (Set.Icc x b) ≠ ⊤)
+      rwa [Real.volume_real_Icc_of_le hx.2] at hm
+    by_cases hLeft : 0 < volume.real KL ∧ e * (x - a) ≤ volume.real KL * (b - a)
+    · obtain ⟨heL_pos, hratio⟩ := hLeft
+      have hax : a < x := by linarith
+      have hY_left_ge : 1 ≤ 2 * (x - a) / volume.real KL - 1 := remez_arg_ge_one heL_pos hKL_le
+      have hY_cmp : 2 * (x - a) / volume.real KL - 1 ≤ 2 * (b - a) / e - 1 := by
+        have hdiv : (x - a) / volume.real KL ≤ (b - a) / e :=
+          (div_le_div_iff₀ heL_pos heK_pos).mpr (by linarith)
+        have h2 : 2 * ((x - a) / volume.real KL) ≤ 2 * ((b - a) / e) := by linarith
+        rw [← mul_div_assoc, ← mul_div_assoc] at h2
+        linarith
+      have hT_mono := chebyshev_T_mono_of_one_le n hY_left_ge hY_cmp
+      have hre := remez_exterior_of_compact hax le_rfl P hdeg hKL_compact hKL_sub heL_pos
+        (fun _ ht => ht.1.2)
+      exact le_trans hre (mul_le_mul_of_nonneg_right hT_mono hB)
+    · have hRight_pos : 0 < volume.real KR := by
+        by_cases heL0 : volume.real KL = 0
+        · linarith
+        · have heL_gt : 0 < volume.real KL :=
+            lt_of_le_of_ne measureReal_nonneg (Ne.symm heL0)
+          have hnot : volume.real KL * (b - a) < e * (x - a) := by
+            by_contra hle
+            exact hLeft ⟨heL_gt, not_lt.mp hle⟩
+          have hmul : 0 < (b - a) * volume.real KR := by
+            nlinarith [hx.2, heK_pos, hsplit]
+          exact pos_of_mul_pos_right hmul (sub_nonneg.mpr hab.le)
+      have hratioR : e * (b - x) ≤ volume.real KR * (b - a) := by
+        by_cases heL0 : volume.real KL = 0
+        · have heq : volume.real KR = e := by linarith
+          rw [heq]
+          exact mul_le_mul_of_nonneg_left (by linarith [hx.1]) heK_pos.le
+        · have heL_gt : 0 < volume.real KL :=
+            lt_of_le_of_ne measureReal_nonneg (Ne.symm heL0)
+          have hlt : volume.real KL * (b - a) < e * (x - a) := by
+            by_contra hle
+            exact hLeft ⟨heL_gt, not_lt.mp hle⟩
+          nlinarith [hx.1, hx.2, hsplit]
+      have hxb : x < b := by linarith
+      have hY_right_ge : 1 ≤ 2 * (b - x) / volume.real KR - 1 := remez_arg_ge_one hRight_pos hKR_le
+      have hY_cmp : 2 * (b - x) / volume.real KR - 1 ≤ 2 * (b - a) / e - 1 := by
+        have hdiv : (b - x) / volume.real KR ≤ (b - a) / e :=
+          (div_le_div_iff₀ hRight_pos heK_pos).mpr (by linarith)
+        have h2 : 2 * ((b - x) / volume.real KR) ≤ 2 * ((b - a) / e) := by linarith
+        rw [← mul_div_assoc, ← mul_div_assoc] at h2
+        linarith
+      let Q : Polynomial ℝ := P.comp (-Polynomial.X)
+      let KR' : Set ℝ := (fun t : ℝ => -t) ⁻¹' KR
+      have hQdeg : Q.natDegree ≤ n := by
+        refine le_trans ?_ hdeg
+        calc
+          (P.comp (-Polynomial.X)).natDegree
+              ≤ P.natDegree * (-Polynomial.X : Polynomial ℝ).natDegree :=
+            Polynomial.natDegree_comp_le
+          _ ≤ P.natDegree * 1 := by simp
+          _ = P.natDegree := mul_one _
+      have hKR'_compact : IsCompact KR' := by
+        have himg : KR' = (fun t : ℝ => -t) '' KR := by
+          ext t
+          simp only [KR', Set.mem_preimage, Set.mem_image]
+          exact ⟨fun h => ⟨-t, h, neg_neg t⟩, fun ⟨u, hu, hut⟩ => by subst hut; simpa using hu⟩
+        rw [himg]
+        exact hKR_compact.image continuous_neg
+      have hKR'_sub : KR' ⊆ Set.Icc (-b) (-x) := fun t ht =>
+        ⟨by linarith [(hKR_sub ht).2], by linarith [(hKR_sub ht).1]⟩
+      have hKR'_vol : volume.real KR' = volume.real KR := by
+        have hpre : KR' = ((-1 : ℝ) * ·) ⁻¹' KR := by ext t; simp [KR']
+        rw [hpre, Measure.real, Real.volume_preimage_mul_left (a := (-1 : ℝ)) (by norm_num) KR]
+        simp [Measure.real]
+      have hKR'_bnd : ∀ t ∈ KR', |Q.eval t| ≤ B := fun t ht => by
+        dsimp [Q]; rw [eval_comp, eval_neg, eval_X]; exact ht.1.2
+      have hre := remez_exterior_of_compact (by linarith : -b < -x) le_rfl Q hQdeg
+        hKR'_compact hKR'_sub (hKR'_vol.symm ▸ hRight_pos) hKR'_bnd
+      have hQ_eval : Q.eval (-x) = P.eval x := by dsimp [Q]; simp [eval_comp]
+      have hsub_len : (-x - -b) = b - x := by ring
+      rw [hQ_eval, hsub_len, hKR'_vol] at hre
+      have hT_mono := chebyshev_T_mono_of_one_le n hY_right_ge hY_cmp
+      exact le_trans hre (mul_le_mul_of_nonneg_right hT_mono hB)
+  have hYK_ge : 1 ≤ 2 * (b - a) / volume.real K - 1 := remez_arg_ge_one heK_pos heK_upper
   have hY_mono : 2 * (b - a) / volume.real K - 1 ≤ 2 * (b - a) / volume.real E - 1 := by
     have hdiv : 2 * (b - a) / volume.real K ≤ 2 * (b - a) / volume.real E :=
       div_le_div_of_nonneg_left (by linarith) he_pos heK_le
     linarith
-  have hT_mono := chebyshev_T_mono_of_one_le n hYK_ge hY_mono
-  have hK := remez_inequality P n hab hB hdeg hKm hKsub heK_pos (fun _ ht => ht.2) hx
-  exact le_trans hK (mul_le_mul_of_nonneg_right hT_mono hB)
+  exact le_trans hK_bound (mul_le_mul_of_nonneg_right (chebyshev_T_mono_of_one_le n hYK_ge hY_mono) hB)
 
-/-- **Exponential Remez Inequality on Measurable Subsets:**
-if `|P| ≤ B` on a measurable subset `E ⊆ [a, b]` with `(b - a) / (1 + 1 / L) ≤ volume.real E`
+/-- Explicit Remez extremal polynomial `B * T_n(2(t - a)/μ - 1)` for `E = [a, a + μ]`. -/
+noncomputable def remezExtremalPoly (n : ℕ) (a μ B : ℝ) : Polynomial ℝ :=
+  C B * (Chebyshev.T ℝ n).comp (C (2 / μ) * (X - C a) - C 1)
+
+/-- **Exact Sharpness of the Remez Inequality:**
+for every `n : ℕ`, `a < b`, `0 < μ ≤ b - a`, and `0 ≤ B`, the polynomial
+`P(t) = B * T_n(2(t - a)/μ - 1)` on `E = [a, a + μ] ⊆ [a, b]` has `natDegree ≤ n`,
+`volume.real E = μ`, `|P(t)| ≤ B` on `E`, and attains exact equality in `remez_inequality`
+at `x = b`. -/
+theorem remez_inequality_sharp (n : ℕ) {a b μ B : ℝ}
+    (_hab : a < b) (hμ_pos : 0 < μ) (hμ_le : μ ≤ b - a) (hB : 0 ≤ B) :
+    let P := remezExtremalPoly n a μ B
+    let E := Set.Icc a (a + μ)
+    P.natDegree ≤ n ∧
+    E ⊆ Set.Icc a b ∧
+    volume.real E = μ ∧
+    (∀ t ∈ E, |P.eval t| ≤ B) ∧
+    |P.eval b| = (Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B := by
+  dsimp only
+  have hE_vol : volume.real (Set.Icc a (a + μ)) = μ := by
+    rw [Real.volume_real_Icc_of_le (by linarith)]
+    ring
+  refine ⟨?_, ?_, hE_vol, ?_, ?_⟩
+  · dsimp [remezExtremalPoly]
+    refine le_trans (Polynomial.natDegree_C_mul_le _ _) ?_
+    refine le_trans Polynomial.natDegree_comp_le ?_
+    have hTdeg : (Chebyshev.T ℝ n).natDegree ≤ n := by
+      have h := Chebyshev.degree_T ℝ n
+      exact Polynomial.natDegree_le_of_degree_le (by simp [h])
+    have hlin : (C (2 / μ) * (X - C a) - C 1 : Polynomial ℝ).natDegree ≤ 1 := by
+      refine le_trans (Polynomial.natDegree_sub_le _ _) (max_le ?_ (by simp))
+      refine le_trans (Polynomial.natDegree_C_mul_le _ _) ?_
+      exact le_trans (Polynomial.natDegree_sub_le _ _) (max_le (by simp) (by simp))
+    exact le_trans (Nat.mul_le_mul hTdeg hlin) (by simp)
+  · intro t ht
+    exact ⟨ht.1, by linarith [ht.2]⟩
+  · intro t ht
+    dsimp [remezExtremalPoly]
+    simp only [eval_mul, eval_C, eval_comp, eval_sub, eval_X, abs_mul, abs_of_nonneg hB]
+    have hy : 2 / μ * (t - a) - 1 ∈ Set.Icc (-1 : ℝ) 1 := by
+      constructor
+      · have : 0 ≤ 2 / μ * (t - a) := mul_nonneg (by positivity) (sub_nonneg.mpr ht.1)
+        linarith
+      · have h1 : 2 / μ * (t - a) ≤ 2 / μ * μ :=
+          mul_le_mul_of_nonneg_left (by linarith [ht.2]) (by positivity)
+        rw [div_mul_cancel₀ _ hμ_pos.ne'] at h1
+        linarith
+    have hTle : |(Chebyshev.T ℝ n).eval (2 / μ * (t - a) - 1)| ≤ 1 :=
+      Chebyshev.abs_eval_T_real_le_one (n : ℤ) (abs_le.mpr hy)
+    calc
+      B * |(Chebyshev.T ℝ n).eval (2 / μ * (t - a) - 1)| ≤ B * 1 :=
+        mul_le_mul_of_nonneg_left hTle hB
+      _ = B := mul_one B
+  · dsimp [remezExtremalPoly]
+    rw [hE_vol]
+    simp only [eval_mul, eval_C, eval_comp, eval_sub, eval_X, abs_mul, abs_of_nonneg hB]
+    have harg_eq : 2 / μ * (b - a) - 1 = 2 * (b - a) / μ - 1 := by ring
+    rw [harg_eq]
+    have hY_ge : 1 ≤ 2 * (b - a) / μ - 1 := remez_arg_ge_one hμ_pos hμ_le
+    have hT_nn : 0 ≤ (Chebyshev.T ℝ n).eval (2 * (b - a) / μ - 1) :=
+      le_trans zero_le_one (Chebyshev.one_le_eval_T_real (n : ℤ) hY_ge)
+    rw [abs_of_nonneg hT_nn, mul_comm]
+
+/-- **Exponential Remez Inequality (outer-measure form):**
+if `|P| ≤ B` on any subset `E ⊆ [a, b]` with `(b - a) / (1 + 1 / L) ≤ volume.real E`
 (`0 < L`), then `∀ x ∈ [a, b], |P.eval x| ≤ Real.exp (2 * n / Real.sqrt L) * B`. -/
 theorem remez_exponential_inequality (P : Polynomial ℝ) (n : ℕ) {a b L B : ℝ}
     (hab : a < b) (hL : 0 < L) (hB : 0 ≤ B) (hdeg : P.natDegree ≤ n)
-    {E : Set ℝ} (hEm : MeasurableSet E) (hEsub : E ⊆ Set.Icc a b)
+    {E : Set ℝ} (hEsub : E ⊆ Set.Icc a b)
     (hEmeas : (b - a) / (1 + 1 / L) ≤ volume.real E) (hEbnd : ∀ t ∈ E, |P.eval t| ≤ B)
     {x : ℝ} (hx : x ∈ Set.Icc a b) :
     |P.eval x| ≤ Real.exp (2 * (n : ℝ) / Real.sqrt L) * B := by
@@ -721,9 +664,7 @@ theorem remez_exponential_inequality (P : Polynomial ℝ) (n : ℕ) {a b L B : �
   have hE_le : volume.real E ≤ b - a := by
     have hm := measureReal_mono hEsub (by simp : volume (Set.Icc a b) ≠ ⊤)
     rwa [Real.volume_real_Icc_of_le hab.le] at hm
-  have hY_ge : 1 ≤ 2 * (b - a) / volume.real E - 1 := by
-    have h2 : 2 ≤ 2 * (b - a) / volume.real E := (le_div_iff₀ he_pos).mpr (by linarith)
-    linarith
+  have hY_ge : 1 ≤ 2 * (b - a) / volume.real E - 1 := remez_arg_ge_one he_pos hE_le
   have hY_le : 2 * (b - a) / volume.real E - 1 ≤ 1 + 2 / L := by
     have hdiv : (b - a) / volume.real E ≤ 1 + 1 / L := (div_le_iff₀ he_pos).mpr (by
       have hmul := mul_le_mul_of_nonneg_left hEmeas h1L_pos.le
@@ -735,16 +676,16 @@ theorem remez_exponential_inequality (P : Polynomial ℝ) (n : ℕ) {a b L B : �
     linarith
   have hT_mono := chebyshev_T_mono_of_one_le n hY_ge hY_le
   have hT_exp := chebyshev_T_one_add_two_div_le_exp n hL
-  have hrem := remez_inequality P n hab hB hdeg hEm hEsub he_pos hEbnd hx
+  have hrem := remez_inequality P n hab hB hdeg hEsub he_pos hEbnd hx
   exact le_trans hrem (mul_le_mul_of_nonneg_right (hT_mono.trans hT_exp) hB)
 
-/-- **Combined Measurable Remez + Iterated Interior Markov Bound:**
-for any `P` of degree `≤ n` bounded by `B ≥ 0` on a measurable set `E ⊆ [a, b]`
+/-- **Combined Outer-Measure Remez + Iterated Interior Markov Bound:**
+for any `P` of degree `≤ n` bounded by `B ≥ 0` on an arbitrary subset `E ⊆ [a, b]`
 (`a < b`, `0 < volume.real E`), all `s`-th derivatives at every `x ∈ [a, b]` obey
   `|(P^(s))(x)| ≤ (2 / (b - a))^s * (∏ j < s, (n - j)^2) * T_n(2(b-a)/|E| - 1) * B`. -/
 theorem remez_markov_interior_derivative_bound (P : Polynomial ℝ) (n s : ℕ) {a b B : ℝ}
     (hab : a < b) (hB : 0 ≤ B) (hdeg : P.natDegree ≤ n)
-    {E : Set ℝ} (hEm : MeasurableSet E) (hEsub : E ⊆ Set.Icc a b)
+    {E : Set ℝ} (hEsub : E ⊆ Set.Icc a b)
     (he_pos : 0 < volume.real E) (hEbnd : ∀ t ∈ E, |P.eval t| ≤ B)
     {x : ℝ} (hx : x ∈ Set.Icc a b) :
     |(derivative^[s] P).eval x| ≤
@@ -765,9 +706,7 @@ theorem remez_markov_interior_derivative_bound (P : Polynomial ℝ) (n s : ℕ) 
   have hE_le : volume.real E ≤ b - a := by
     have hm := measureReal_mono hEsub (by simp : volume (Set.Icc a b) ≠ ⊤)
     rwa [Real.volume_real_Icc_of_le hab.le] at hm
-  have hY_ge : 1 ≤ 2 * (b - a) / volume.real E - 1 := by
-    have h2 : 2 ≤ 2 * (b - a) / volume.real E := (le_div_iff₀ he_pos).mpr (by linarith)
-    linarith
+  have hY_ge : 1 ≤ 2 * (b - a) / volume.real E - 1 := remez_arg_ge_one he_pos hE_le
   have hT_nonneg : 0 ≤ (Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) :=
     le_trans zero_le_one (Chebyshev.one_le_eval_T_real (n : ℤ) hY_ge)
   have hM_nn : 0 ≤ (Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B :=
@@ -777,7 +716,7 @@ theorem remez_markov_interior_derivative_bound (P : Polynomial ℝ) (n s : ℕ) 
     intro u hu
     dsimp [Q]
     simp only [eval_comp, eval_add, eval_mul, eval_C, eval_X]
-    refine remez_inequality P n hab hB hdeg hEm hEsub he_pos hEbnd ?_
+    refine remez_inequality P n hab hB hdeg hEsub he_pos hEbnd ?_
     constructor <;> dsimp [δ, mid] <;> nlinarith [hu.1, hu.2, hab]
   let u : ℝ := (x - mid) / δ
   have hu_mem : u ∈ Set.Icc (-1 : ℝ) 1 := by
@@ -822,23 +761,38 @@ theorem polynomial_reciprocal_remez_exponential_bound
       |P.eval x| ≤ Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B := by
   have hLreal : (0 : ℝ) < L := by exact_mod_cast hL
   have hmreal : (0 : ℝ) < m := by exact_mod_cast hm
-  let E : Set ℝ := {t | t ∈ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ))) ∧
-    |P.eval t| ≤ B}
-  have hEm : MeasurableSet E :=
-    measurableSet_Icc.inter (isClosed_le P.continuous.abs continuous_const).measurableSet
+  let E : Set ℝ := {t | t ∈ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ))) ∧ |P.eval t| ≤ B}
   have hmeasure : 1 / ((L : ℝ) * (m : ℝ) + (m : ℝ)) ≤ volume.real E := by
     simpa only [E, Nat.cast_add, Nat.cast_mul] using
-      polynomial_reciprocal_good_measure P B (L * m) m hB (Nat.mul_pos hL hm)
-        hdegree hsample
-  have hnormalize :
-      (1 / ((L : ℝ) * (m : ℝ)) - 0) / (1 + 1 / (L : ℝ)) =
-        1 / ((L : ℝ) * (m : ℝ) + (m : ℝ)) := by
-    field_simp [hLreal.ne', hmreal.ne', (mul_pos hLreal hmreal).ne',
-      (add_pos (mul_pos hLreal hmreal) hmreal).ne']
-    ring
+      polynomial_reciprocal_good_measure P B (L * m) m hB (Nat.mul_pos hL hm) hdegree hsample
+  have hE_le : volume.real E ≤ 1 / ((L : ℝ) * (m : ℝ)) := by
+    have hm' := measureReal_mono (fun _ ht => ht.1 : E ⊆ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ))))
+      (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)
+    rw [Real.volume_real_Icc_of_le (by positivity), sub_zero] at hm'
+    exact hm'
+  have he_pos : 0 < volume.real E := lt_of_lt_of_le (by positivity) hmeasure
+  have hT_exp := remez_chebyshev_T_le_exp m hLreal hmreal hmeasure hE_le
   intro x hx
-  exact remez_exponential_inequality P m (by positivity) hLreal hB.le hdegree hEm
-    (fun _ ht => ht.1) (hnormalize.symm ▸ hmeasure) (fun _ ht => ht.2) hx
+  have hrem := remez_inequality P m (by positivity) hB.le hdegree (fun _ ht => ht.1)
+    he_pos (fun _ ht => ht.2) hx
+  rw [sub_zero] at hrem
+  exact le_trans hrem (mul_le_mul_of_nonneg_right hT_exp hB.le)
+
+/-- Sharp endpoint factorial derivative control at `x = 0` from reciprocal samples,
+retaining the sharp `4 * L` endpoint constant (avoiding the half-interval `2^s` loss). -/
+theorem polynomial_reciprocal_endpoint_factorial_bound
+    (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
+    (hB : 0 < B) (hL : 0 < L) (hm : 0 < m) (hs : s ≤ m)
+    (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval (1 / (n : ℝ))| ≤ B) :
+    |((derivative^[s]) P).eval 0| / (s.factorial : ℝ) ≤
+      (Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
+        (((4 * (L : ℝ)) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ)) := by
+  have hdeg : P.degree ≤ m :=
+    le_trans Polynomial.degree_le_natDegree (by exact_mod_cast hdegree)
+  exact markov_reciprocal_endpoint_factorial_bound P m s hm hs
+    (by exact_mod_cast hL) (mul_nonneg (Real.exp_pos _).le hB.le) hdeg
+    (polynomial_reciprocal_remez_exponential_bound P B L m hB hL hm hdegree hsample)
 
 /-- Factorial derivative control from reciprocal samples, uniformly on the shrinking interval. -/
 theorem polynomial_reciprocal_sample_factorial_bound

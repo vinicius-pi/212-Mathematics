@@ -79,7 +79,7 @@ theorem polynomial_reciprocal_profiles_all_radii
         Summable (fun n => reciprocalProfileTerm P s n u) ∧
         ‖reciprocalCoefficientProfile P s u‖ ≤
           C / (1 - (r / R) * Real.exp (2 / Real.sqrt (L : ℝ))) *
-            (64 * (L : ℝ) /
+            (27 * (L : ℝ) /
               (1 - (r / R) * Real.exp (2 / Real.sqrt (L : ℝ))) ^ 3) ^ s *
             (s.factorial : ℝ)) ∧
       TendstoUniformlyOn

@@ -6,18 +6,13 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 /-!
 # Finite reciprocal Taylor remainders
 
-Lagrange remainders on reciprocal intervals with factorial derivative control.
+Lagrange remainders on reciprocal intervals with sharp `4 * L` endpoint derivative control
+at `x = 0` and `8 * L` interior derivative control on `[0, 1 / (L * m)]`.
 -/
 
 noncomputable section
 namespace Mathematics212
 open Set Polynomial
-
-private lemma reciprocal_polynomial_contDiff (P : Polynomial ℝ) (s : WithTop ℕ∞) :
-    ContDiff ℝ s (fun x : ℝ => P.eval x) := by
-  induction P using Polynomial.induction_on' with
-  | add P Q hP hQ => simpa using hP.add hQ
-  | monomial n a => simpa using contDiff_const.mul (contDiff_id.pow n)
 
 /-- Analytic and algebraic iterated derivatives agree. -/
 lemma reciprocal_iteratedDeriv_eval (P : Polynomial ℝ) (s : ℕ) :
@@ -33,27 +28,22 @@ lemma reciprocal_iteratedDeriv_eval (P : Polynomial ℝ) (s : ℕ) :
 /-- The normalized derivatives used by the profiles really are coefficients. -/
 lemma reciprocal_normalized_derivative_coeff (P : Polynomial ℝ) (s : ℕ) :
     ((Polynomial.derivative^[s]) P).eval 0 / (s.factorial : ℝ) = P.coeff s := by
-  have hz : ((Polynomial.derivative^[s]) P).eval 0 =
-      ((Polynomial.derivative^[s]) P).coeff 0 := by
-    have hzero (Q : Polynomial ℝ) : Q.eval 0 = Q.coeff 0 := by
-      induction Q using Polynomial.induction_on' with
-      | add Q T hQ hT => simp [hQ, hT]
-      | monomial n a =>
-        by_cases hn : n = 0
-        · simp [hn]
-        · simp [Polynomial.coeff_monomial, hn]
-    exact hzero _
-  rw [hz, Polynomial.coeff_iterate_derivative]
+  rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_iterate_derivative]
   simp only [zero_add, Nat.descFactorial_self, nsmul_eq_mul]
   exact mul_div_cancel_left₀ _ (by positivity : (s.factorial : ℝ) ≠ 0)
+
+private lemma polynomial_contDiff (P : Polynomial ℝ) (s : WithTop ℕ∞) :
+    ContDiff ℝ s (fun x : ℝ => P.eval x) := by
+  induction P using Polynomial.induction_on' with
+  | add P Q hP hQ => simpa using hP.add hQ
+  | monomial n a => simpa using contDiff_const.mul (contDiff_id.pow n)
 
 private lemma within_derivative_polynomial (P : Polynomial ℝ) (s : ℕ)
     {a b x : ℝ} (hab : a < b) (hx : x ∈ Icc a b) :
     iteratedDerivWithin s (fun t : ℝ => P.eval t) (Icc a b) x =
       ((Polynomial.derivative^[s]) P).eval x := by
   rw [iteratedDerivWithin_eq_iteratedDeriv (uniqueDiffOn_Icc hab)
-    (reciprocal_polynomial_contDiff P s).contDiffAt hx,
-    reciprocal_iteratedDeriv_eval]
+    (polynomial_contDiff P s).contDiffAt hx, reciprocal_iteratedDeriv_eval]
 
 /-- Exact coefficient form of the actual Taylor polynomial, including order zero. -/
 lemma reciprocal_taylorWithinEval (P : Polynomial ℝ) (q : ℕ)
@@ -62,7 +52,7 @@ lemma reciprocal_taylorWithinEval (P : Polynomial ℝ) (q : ℕ)
       ∑ s ∈ Finset.range (q + 1), P.coeff s * x ^ s := by
   rw [taylor_within_apply]
   apply Finset.sum_congr rfl
-  intro s hs
+  intro s _
   rw [within_derivative_polynomial P s hb ⟨le_rfl, hb.le⟩]
   have hc := reciprocal_normalized_derivative_coeff P s
   simp only [sub_zero, smul_eq_mul]
@@ -79,7 +69,7 @@ theorem reciprocal_polynomial_lagrange (P : Polynomial ℝ) (p : ℕ)
           ((Polynomial.derivative^[p]) P).eval y := by
   obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.ne_of_gt hp)
   have hfull : ContDiffOn ℝ (q + 1) (fun t : ℝ => P.eval t) (Icc 0 x) :=
-    (reciprocal_polynomial_contDiff P (q + 1)).contDiffOn
+    (polynomial_contDiff P (q + 1)).contDiffOn
   obtain ⟨y, hy, heq⟩ := taylor_mean_remainder_lagrange_iteratedDeriv
     (ne_of_lt hx) (by simpa only [uIcc_of_le hx.le] using hfull)
   rw [uIoo_of_lt hx] at hy
@@ -94,7 +84,7 @@ theorem reciprocal_polynomial_lagrange (P : Polynomial ℝ) (p : ℕ)
 theorem reciprocal_taylor_remainder_zero (P : Polynomial ℝ) (m p : ℕ)
     (hdegree : P.natDegree ≤ m) (hmp : m < p) {x : ℝ} (hx : 0 < x) :
     P.eval x - (∑ s ∈ Finset.range p, P.coeff s * x ^ s) = 0 := by
-  obtain ⟨y, hy, heq⟩ := reciprocal_polynomial_lagrange P p (by omega) hx
+  obtain ⟨y, _, heq⟩ := reciprocal_polynomial_lagrange P p (by omega) hx
   rw [Polynomial.iterate_derivative_eq_zero (hdegree.trans_lt hmp)] at heq
   simpa using heq
 
@@ -134,30 +124,27 @@ theorem polynomial_reciprocal_taylor_remainder_bound
   · rw [reciprocal_taylor_remainder_zero P m p hdegree (by omega) hx, abs_zero]
     positivity
 
-/-- Coefficient control at zero, including orders strictly above the degree. -/
+/-- Sharp endpoint coefficient control at zero (`4 * L` via `markov_reciprocal_endpoint_factorial_bound`),
+including orders strictly above the degree. -/
 lemma reciprocal_coefficient_bound (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
     (hB : 0 < B) (hL : 0 < L) (hm : 0 < m)
     (hdegree : P.natDegree ≤ m)
     (hsample : ∀ k : ℕ, 0 < k → |P.eval (1 / (k : ℝ))| ≤ B) :
     |P.coeff s| ≤ (Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
-      (((8 * (L : ℝ)) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ)) := by
+      (((4 * (L : ℝ)) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ)) := by
   by_cases hs : s ≤ m
-  · have hb := polynomial_reciprocal_sample_factorial_bound
-      P B L m s hB hL hm hs hdegree hsample (x := 0) ⟨le_rfl, by positivity⟩
+  · have hb := polynomial_reciprocal_endpoint_factorial_bound
+      P B L m s hB hL hm hs hdegree hsample
     rw [← reciprocal_normalized_derivative_coeff P s, abs_div,
       abs_of_pos (by positivity : (0 : ℝ) < (s.factorial : ℝ))]
     exact hb
-  · have hz := Polynomial.iterate_derivative_eq_zero
-      (hdegree.trans_lt (Nat.lt_of_not_ge hs))
-    have hc := reciprocal_normalized_derivative_coeff P s
-    rw [hz] at hc
-    have hc0 : P.coeff s = 0 := by simpa using hc.symm
+  · have hc0 : P.coeff s = 0 :=
+      Polynomial.coeff_eq_zero_of_natDegree_lt (hdegree.trans_lt (Nat.lt_of_not_ge hs))
     rw [hc0, abs_zero]
     positivity
 
-/-- Direct large-degree estimate. Unlike interval Taylor control, this uses the
-sample at the target and coefficient bounds only at zero. No restriction `p ≤ m`
-is imposed; coefficients above the degree are handled by vanishing. -/
+/-- Direct large-degree estimate using the sharp `4 * L` endpoint coefficient bound at zero.
+No restriction `p ≤ m` is imposed; coefficients above the degree vanish. -/
 theorem polynomial_reciprocal_large_degree_remainder_bound
     (P : Polynomial ℝ) (B : ℝ) (L m n p : ℕ)
     (hB : 0 < B) (hL : 0 < L) (hm : 0 < m) (hn : 0 < n)
@@ -168,13 +155,13 @@ theorem polynomial_reciprocal_large_degree_remainder_bound
       B * (L : ℝ) ^ p * (m : ℝ) ^ p +
         Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B * (L : ℝ) ^ p *
           ∑ s ∈ Finset.range p,
-            (8 : ℝ) ^ s * (m : ℝ) ^ (p + 2 * s) / ((2 * s).factorial : ℝ) := by
+            (4 : ℝ) ^ s * (m : ℝ) ^ (p + 2 * s) / ((2 * s).factorial : ℝ) := by
   have hnreal : (0 : ℝ) < n := by exact_mod_cast hn
   have hnm : (n : ℝ) ≤ (L : ℝ) * (m : ℝ) := by exact_mod_cast hlarge
   have hterm (s : ℕ) (hs : s ∈ Finset.range p) :
       (n : ℝ) ^ p * |P.coeff s * (1 / (n : ℝ)) ^ s| ≤
         Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B * (L : ℝ) ^ p *
-          ((8 : ℝ) ^ s * (m : ℝ) ^ (p + 2 * s) / ((2 * s).factorial : ℝ)) := by
+          ((4 : ℝ) ^ s * (m : ℝ) ^ (p + 2 * s) / ((2 * s).factorial : ℝ)) := by
     have hsp : s ≤ p := (Finset.mem_range.mp hs).le
     have he : p = s + (p - s) := by omega
     have hmexp : 3 * s + (p - s) = p + 2 * s := by omega
@@ -186,22 +173,24 @@ theorem polynomial_reciprocal_large_degree_remainder_bound
         rw [div_pow, one_pow]
         field_simp [ne_of_gt hnreal]
       _ ≤ ((Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
-          (((8 * (L : ℝ)) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ))) *
+          (((4 * (L : ℝ)) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ))) *
             ((L : ℝ) * (m : ℝ)) ^ (p - s) := by
         exact mul_le_mul hb (by gcongr) (by positivity) (by positivity)
       _ = _ := by
-        rw [mul_pow, mul_pow]
+        rw [mul_pow (4 : ℝ) (L : ℝ) s, mul_pow (L : ℝ) (m : ℝ) (p - s)]
         have hLp : (L : ℝ) ^ s * (L : ℝ) ^ (p - s) = (L : ℝ) ^ p := by
           rw [← pow_add, ← he]
         have hmp : (m : ℝ) ^ (3 * s) * (m : ℝ) ^ (p - s) =
             (m : ℝ) ^ (p + 2 * s) := by rw [← pow_add, hmexp]
-        simp only [div_eq_mul_inv]
         calc
-          _ = (Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
-              ((L : ℝ) ^ s * (L : ℝ) ^ (p - s)) *
-              ((8 : ℝ) ^ s * ((m : ℝ) ^ (3 * s) * (m : ℝ) ^ (p - s)) *
-                (((2 * s).factorial : ℝ))⁻¹) := by ring
-          _ = _ := by rw [hLp, hmp]; ring
+          ((Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
+              (((4 : ℝ) ^ s * (L : ℝ) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ))) *
+                ((L : ℝ) ^ (p - s) * (m : ℝ) ^ (p - s))
+              = (Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
+                  ((L : ℝ) ^ s * (L : ℝ) ^ (p - s)) *
+                  ((4 : ℝ) ^ s * ((m : ℝ) ^ (3 * s) * (m : ℝ) ^ (p - s)) /
+                    ((2 * s).factorial : ℝ)) := by ring
+          _ = _ := by rw [hLp, hmp]
   calc
     _ ≤ (n : ℝ) ^ p * (|P.eval (1 / (n : ℝ))| +
         ∑ s ∈ Finset.range p, |P.coeff s * (1 / (n : ℝ)) ^ s|) := by
@@ -213,7 +202,7 @@ theorem polynomial_reciprocal_large_degree_remainder_bound
     _ ≤ B * (L : ℝ) ^ p * (m : ℝ) ^ p +
         ∑ s ∈ Finset.range p,
           Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B * (L : ℝ) ^ p *
-            ((8 : ℝ) ^ s * (m : ℝ) ^ (p + 2 * s) / ((2 * s).factorial : ℝ)) := by
+            ((4 : ℝ) ^ s * (m : ℝ) ^ (p + 2 * s) / ((2 * s).factorial : ℝ)) := by
       apply add_le_add
       · calc
           _ ≤ ((L : ℝ) * (m : ℝ)) ^ p * B :=
@@ -221,13 +210,5 @@ theorem polynomial_reciprocal_large_degree_remainder_bound
           _ = _ := by rw [mul_pow]; ring
       · exact Finset.sum_le_sum hterm
     _ = _ := by rw [Finset.mul_sum]
-
-/-- A genuine nonzero remainder at the boundary `n = Lm`: `X²`, `p = 2`.
-This is not a witness whose remainder vanishes for degree reasons. -/
-theorem reciprocal_taylor_nonzero_witness :
-    (Polynomial.X ^ 2 : Polynomial ℝ).eval (1 / 4) -
-      (∑ s ∈ Finset.range 2,
-        (Polynomial.X ^ 2 : Polynomial ℝ).coeff s * (1 / 4 : ℝ) ^ s) = 1 / 16 := by
-  norm_num [Finset.sum_range_succ, Polynomial.coeff_X_pow]
 
 end Mathematics212

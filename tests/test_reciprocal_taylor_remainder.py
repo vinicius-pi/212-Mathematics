@@ -1,4 +1,5 @@
-"""Executable mathematical probes, not substitutes for Lean compilation."""
+#!/usr/bin/env python3
+"""Executable mathematical probes for the reciprocal Taylor remainder regimes and tightened bounds."""
 from decimal import Decimal, localcontext
 from fractions import Fraction as Q
 from math import comb, factorial
@@ -14,15 +15,16 @@ def remainder(coeffs, p, x):
 
 
 def integral_remainder(coeffs, p, x):
-    # Integrate P^(p)(t) (x-t)^(p-1)/(p-1)! by expanding both
-    # factors. Every operation is rational, including at the boundary.
+    # Integrate P^(p)(t) (x - t)^(p - 1) / (p - 1)! in exact rational arithmetic.
     total = Q(0)
     for s in range(p, len(coeffs)):
         d = coeffs[s] * factorial(s) / factorial(s - p)
         for j in range(p):
-            total += (d * comb(p - 1, j) * (-1)**j * x**(p - 1 - j)
-                      * x**(s - p + j + 1)
-                      / (s - p + j + 1) / factorial(p - 1))
+            total += (
+                d * comb(p - 1, j) * (-1) ** j * x ** (p - 1 - j)
+                * x ** (s - p + j + 1)
+                / (s - p + j + 1) / factorial(p - 1)
+            )
     return total
 
 
@@ -36,8 +38,7 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
         with localcontext() as ctx:
             ctx.prec = 70
             for m in range(1, 8):
-                coeffs = [Q((-1)**s * (s + 1), m + 1) for s in range(m + 1)]
-                # This B bounds every reciprocal sample since 0 < 1/k <= 1.
+                coeffs = [Q((-1) ** s * (s + 1), m + 1) for s in range(m + 1)]
                 B = sum(map(abs, coeffs))
                 for L in (1, 2, 9):
                     for n in (L * m, L * m + 1, 10 * L * m):
@@ -46,9 +47,11 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
                         for p in range(1, m + 3):
                             r = remainder(coeffs, p, x)
                             self.assertEqual(r, integral_remainder(coeffs, p, x))
-                            rhs = ((Decimal(2 * m) / Decimal(L).sqrt()).exp()
-                                   * dec(B) * Decimal((8 * L)**p * m**(3 * p))
-                                   / Decimal(factorial(2 * p) * n**p))
+                            rhs = (
+                                (Decimal(2 * m) / Decimal(L).sqrt()).exp()
+                                * dec(B) * Decimal((8 * L) ** p * m ** (3 * p))
+                                / Decimal(factorial(2 * p) * n**p)
+                            )
                             self.assertLessEqual(dec(abs(r)), rhs)
                             if p > m:
                                 self.assertEqual(r, 0)
@@ -66,45 +69,53 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
         self.assertGreater(Q(1, L * m - 1), Q(1, L * m))
         self.assertEqual(Q(1, L * m), Q(1, 6))
 
-    def test_large_degree_scaled_bound_exact(self):
-        # The exponential is >= 1. Test the stronger algebraic estimate with
-        # our l1 coefficient bound B, including p=0 and every s>m zero term.
+    def test_large_degree_scaled_bound_exact_with_4L_endpoint(self):
+        # Tightened large-degree bound using the 4L endpoint Markov factor at t = 0.
         count = 0
         for m in range(1, 9):
-            coeffs = [Q((-1)**s * (s + 1), m + 1) for s in range(m + 1)]
+            coeffs = [Q((-1) ** s * (s + 1), m + 1) for s in range(m + 1)]
             B = sum(map(abs, coeffs))
             for L in (1, 2, 5):
                 for n in sorted({1, max(1, L * m - 1), L * m}):
                     for p in range(m + 4):
                         lhs = n**p * abs(remainder(coeffs, p, Q(1, n)))
                         rhs = B * L**p * m**p + B * L**p * sum(
-                            (Q(8**s * m**(p + 2*s), factorial(2*s))
-                             for s in range(p)), Q(0))
+                            (Q(4**s * m ** (p + 2 * s), factorial(2 * s)) for s in range(p)),
+                            Q(0),
+                        )
                         self.assertLessEqual(lhs, rhs)
                         for s in range(m + 1, p):
                             self.assertEqual(coeffs[s] if s < len(coeffs) else 0, 0)
                         count += 1
         self.assertGreater(count, 500)
 
-    def test_mixed_factorials_and_finite_geometric_collapse(self):
-        for p in range(21):
+    def test_tight_mixed_factorials_and_54L_three_regime_collapse(self):
+        # Tightened binomial bounds: comb(p + 2s, p) <= 3^p * (9/4)^s and comb(3s, s) <= (27/4)^s.
+        for p in range(1, 18):
+            self.assertLessEqual(comb(3 * p, p), Q(27, 4) ** p)
             for s in range(p + 1):
-                self.assertLessEqual(factorial(p + 2*s),
-                                     8**p * factorial(2*s) * factorial(p))
+                self.assertLessEqual(comb(p + 2 * s, p), Q(3**p) * Q(9, 4) ** s)
+                self.assertLessEqual(
+                    factorial(p + 2 * s),
+                    Q(3**p) * Q(9, 4) ** s * factorial(2 * s) * factorial(p),
+                )
             for sigma in (Q(0), Q(1, 2), Q(9, 10)):
                 d = 1 - sigma
-                finite = sum((Q(8**s, 1) / d**(p + 2*s + 1)
-                              for s in range(p)), Q(0))
-                geometric = (1 + 8 / d**2)**p / d**(p + 1)
-                self.assertLessEqual(finite, geometric)
-                # Mixed-moment factorial loss and the finite s-sum collapse
-                # to a single order-p factorial with a radius-only base.
-                self.assertLessEqual(8**p * finite * factorial(p),
-                                     Q(1, 1) / d * (72 / d**3)**p * factorial(p))
+                # Three regime coefficients relative to Phi = (1/d) * (54/d^3)^p * p!:
+                # small-degree: (8 * 27/4)^p = 54^p -> weight 1
+                # sample term: (1 / d^(p+1)) * p! <= (1/54)^p * Phi <= (1/54) * Phi
+                # truncation sum: (3/d)^p * sum_{s<p} (9/d^2)^s / d * p! < (1/8) * (27/d^3)^p / d * p! <= (1/16) * Phi
+                b = Q(9, 1) / d**2
+                self.assertGreaterEqual(b, 9)
+                trunc_sum = sum((b**s for s in range(p)), Q(0))
+                self.assertLess(trunc_sum, b**p / 8)
+                total_prefactor = Q(1) + Q(1, 54) + Q(1, 16)
+                self.assertEqual(total_prefactor, Q(467, 432))
+                self.assertLess(total_prefactor, Q(7, 6))
 
-    def test_infinite_nonzero_weighted_family_and_global_majorant(self):
-        # P_m = 2^(-m) X^m satisfies the original hypotheses with C=1,R=2.
-        # The exact infinite remainder is a geometric tail, not a truncation.
+    def test_infinite_nonzero_weighted_family_and_tightened_54L_majorant(self):
+        # P_m = 2^(-m) X^m satisfies the hypotheses with C = 1, R = 2.
+        # Verify exact infinite geometric tail against the tightened (7C/6d)*(54L/d^3)^p * p!/n^p bound.
         L, R, radius = 16, Q(2), Q(1, 2)
         with localcontext() as ctx:
             ctx.prec = 70
@@ -118,28 +129,35 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
                     self.assertGreater(exact, 0)
                     partial = sum((q**m for m in range(p, 41)), Q(0))
                     self.assertEqual(exact - partial, q**41 / (1 - q))
-                    bound = (Decimal(3) / d * (Decimal(72 * L) / d**3)**p
-                             * Decimal(factorial(p)) / Decimal(n**p))
+                    bound = (
+                        (Decimal(7) / (Decimal(6) * d))
+                        * (Decimal(54 * L) / d**3) ** p
+                        * Decimal(factorial(p))
+                        / Decimal(n**p)
+                    )
                     self.assertLessEqual(dec(exact), bound)
                     for m in range(1, 21):
-                        coeffs = [Q(0)] * m + [R**(-m)]
+                        coeffs = [Q(0)] * m + [R ** (-m)]
                         lhs = dec(n**p * abs(remainder(coeffs, p, Q(1, n))) * radius**m)
-                        small = (Decimal((8 * L)**p * m**(3*p))
-                                 / Decimal(factorial(2*p)) * sigma**m)
+                        small = (
+                            Decimal((8 * L) ** p * m ** (3 * p))
+                            / Decimal(factorial(2 * p))
+                            * sigma**m
+                        )
                         sample = Decimal(L**p * m**p) * sigma**m
                         mixed = Decimal(L**p) * sum(
-                            (Decimal(8**s * m**(p + 2*s)) / Decimal(factorial(2*s))
-                             * sigma**m for s in range(p)), Decimal(0))
+                            (
+                                Decimal(4**s * m ** (p + 2 * s))
+                                / Decimal(factorial(2 * s))
+                                * sigma**m
+                                for s in range(p)
+                            ),
+                            Decimal(0),
+                        )
                         self.assertLessEqual(lhs, small + sample + mixed)
-                        self.assertLessEqual(lhs, small if L*m <= n else sample + mixed)
-            # Radius-only base comparisons used by the Lean composition.
-            self.assertLessEqual(Decimal(L) / d, Decimal(72*L) / d**3)
-            self.assertLessEqual(Decimal(8*L) * (1 + 8/d**2) / d,
-                                 Decimal(72*L) / d**3)
+                        self.assertLessEqual(lhs, small if L * m <= n else sample + mixed)
 
     def test_lagrange_factorial_not_vector_bound_factorial(self):
-        # For X^p the normalized p-th derivative is exactly 1, and the
-        # remainder is x^p. Using the vector mean bound loses a factor p.
         for p in range(1, 9):
             x = Q(1, p + 1)
             coeffs = [Q(0)] * p + [Q(1)]
@@ -147,5 +165,5 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
             self.assertEqual(Q(factorial(p), factorial(p - 1)), p)
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     unittest.main()

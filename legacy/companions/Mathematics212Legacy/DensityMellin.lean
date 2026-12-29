@@ -1,4 +1,4 @@
-import Mathematics212.PrimePowerMellin
+import Mathematics212Legacy.PrimePowerMellin
 import Mathlib.Probability.ConditionalProbability
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 

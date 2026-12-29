@@ -1,4 +1,4 @@
-import Mathematics212.DensityCalibration
+import Mathematics212Legacy.DensityCalibration
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 
 /-!

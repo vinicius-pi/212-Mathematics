@@ -1,4 +1,4 @@
-import Mathematics212.TentMultiplier
+import Mathematics212Legacy.TentMultiplier
 import Mathlib.Topology.MetricSpace.Contracting
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Complex.ExponentialBounds

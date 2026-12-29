@@ -1,4 +1,4 @@
-import Mathematics212.TentMultiplier
+import Mathematics212Legacy.TentMultiplier
 import Mathlib.Analysis.MellinTransform
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 

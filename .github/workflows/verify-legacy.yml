@@ -1,0 +1,52 @@
+name: Verify Legacy Archive
+
+on:
+  push:
+    branches: [main, v2.0-overhaul]
+    paths: ["legacy/**"]
+  pull_request:
+    branches: [main]
+    paths: ["legacy/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-legacy-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  verify-legacy-companions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Build legacy companions package, run leanchecker, and audit axioms
+        uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        env:
+          LEAN_NUM_THREADS: "1"
+        with:
+          lake-package-directory: legacy/companions
+          use-mathlib-cache: "true"
+          use-github-cache: "false"
+          axiom-audit: "true"
+          axiom-audit-root: "Mathematics212Legacy"
+          axiom-audit-allow: "propext,Classical.choice,Quot.sound"
+          leanchecker: "true"
+
+  verify-legacy-rocq:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Verify archived Rocq 9.0 rational envelope
+        run: python3 legacy/rocq/verify_rocq.py

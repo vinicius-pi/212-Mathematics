@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 lean/.lake/
+legacy/companions/.lake/
 blueprint/src/*.aux
 blueprint/src/*.bbl
 blueprint/src/*.blg
@@ -8,3 +9,11 @@ blueprint/src/*.log
 blueprint/src/*.out
 blueprint/src/*.toc
 blueprint/src/*.xdv
+paper/*.aux
+paper/*.bbl
+paper/*.blg
+paper/*.fdb_latexmk
+paper/*.fls
+paper/*.log
+paper/*.out
+paper/*.toc

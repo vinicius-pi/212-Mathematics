@@ -1,7 +1,7 @@
 import Mathlib.Analysis.PSeries
 import Mathlib.NumberTheory.EulerProduct.Basic
 import Mathlib.Tactic
-import Mathematics212.CoprimeKernelBounds
+import Mathematics212Legacy.CoprimeKernelBounds
 
 /-!
 # Summability of the actual coprime-kernel moments

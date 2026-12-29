@@ -2,8 +2,8 @@ import Mathlib.NumberTheory.ArithmeticFunction.Moebius
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import Mathlib.NumberTheory.Divisors
 import Mathlib.Tactic
-import Mathematics212.CoprimeMobiusFinite
-import Mathematics212.MobiusHarmonicBound
+import Mathematics212Legacy.CoprimeMobiusFinite
+import Mathematics212Legacy.MobiusHarmonicBound
 
 /-!
 # Actual coprime Möbius convolution

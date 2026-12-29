@@ -1,6 +1,6 @@
 import Mathlib.NumberTheory.ArithmeticFunction.Misc
 import Mathlib.Tactic
-import Mathematics212.DivisorMomentBridge
+import Mathematics212Legacy.DivisorMomentBridge
 
 /-!
 # Finite modulus-dependent Euler-product transfer

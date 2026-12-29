@@ -1,4 +1,4 @@
-import Mathematics212.PowerKernelTransfer
+import Mathematics212Legacy.PowerKernelTransfer
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv

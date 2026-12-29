@@ -1,0 +1,11 @@
+name = "Mathematics212Legacy"
+version = "1.0.1"
+defaultTargets = ["Mathematics212Legacy"]
+
+[[lean_lib]]
+name = "Mathematics212Legacy"
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "5ed2965256430c3649e86755f9576b54eca72435"

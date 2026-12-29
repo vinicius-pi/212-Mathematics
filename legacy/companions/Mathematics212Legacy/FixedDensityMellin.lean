@@ -1,5 +1,5 @@
-import Mathematics212.TentMoment
-import Mathematics212.DensityMellin
+import Mathematics212Legacy.TentMoment
+import Mathematics212Legacy.DensityMellin
 
 /-!
 # Centered Prime-Power Density Mellin Identity

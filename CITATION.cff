@@ -1,9 +1,10 @@
 cff-version: 1.2.0
-message: "If you use this formalization or its companion blueprint, please cite it using the metadata below."
+message: "If you use this software, Lean 4 formalization, or manuscript, please cite it using the metadata below."
 type: software
-title: "212-Mathematics: Lean 4 proofs of polynomial extremal inequalities and Gevrey-1 expansions on reciprocal grids"
-version: 1.0.0
-date-released: 2026-12-27
+title: "212-Mathematics: Reciprocal- and Fractional-Grid Gevrey Expansions and Polynomial Extremal Inequalities in Lean 4"
+abstract: "Lean 4 formalization and manuscript establishing full-disk Gevrey asymptotic expansions for polynomial families sampled on reciprocal and fractional grids, together with Bojanov's measurable Remez inequality, the van der Corput–Schaake form of Bernstein's inequality, Markov's derivative inequalities, and sharp sampling-stability witnesses."
+version: 2.0.0
+date-released: 2026-12-28
 license: Apache-2.0
 repository-code: "https://github.com/vinicius-pi/212-Mathematics"
 authors:
@@ -13,19 +14,22 @@ keywords:
   - lean4
   - mathlib
   - formal-verification
+  - polynomial-approximation
   - remez-inequality
   - markov-inequality
+  - bernstein-inequality
+  - chebyshev-polynomials
   - gevrey-asymptotics
   - reciprocal-grids
-preferred-citation:
-  type: article
-  title: "A Gevrey-1 Expansion from Reciprocal Samples of Polynomial Families"
-  authors:
-    - family-names: "Marques Pimenta"
-      given-names: "Vinícius"
-  year: 2026
-  url: "https://aixiv.online/abs/2611.01893"
 references:
+  - type: article
+    title: "A Gevrey-1 Expansion from Reciprocal Samples of Polynomial Families (v1 archival draft)"
+    authors:
+      - family-names: "Marques Pimenta"
+        given-names: "Vinícius"
+    year: 2026
+    url: "https://aixiv.online/abs/2611.01893"
+    notes: "Superseded v1 monolithic preprint corresponding to git tags v1.0.0 and v1.0.1."
   - type: article
     title: "Reciprocal Gevrey-1 Asymptotics, Hybrid Majorants, and Newton Shift Structure for a Second-Difference Logarithmic Recurrence"
     authors:
@@ -33,3 +37,4 @@ references:
         given-names: "Vinícius"
     year: 2026
     url: "https://aixiv.online/abs/2611.02366"
+    notes: "Applied companion study."

@@ -1,7 +1,7 @@
 import Mathlib.Data.Nat.Squarefree
 import Mathlib.Data.Nat.PrimeFin
 import Mathlib.Tactic
-import Mathematics212.ActualCoprimeConvolution
+import Mathematics212Legacy.ActualCoprimeConvolution
 
 /-!
 # Pointwise majorants for the actual coprime kernel

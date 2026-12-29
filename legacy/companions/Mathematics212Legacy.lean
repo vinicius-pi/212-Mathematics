@@ -1,0 +1,32 @@
+-- Companion Part I: Multiplicative Convolutions, Euler Products & Arithmetic Identities
+import Mathematics212Legacy.ActualCoprimeConvolution
+import Mathematics212Legacy.CoprimeKernelBounds
+import Mathematics212Legacy.CoprimeKernelSummability
+import Mathematics212Legacy.DivisorMomentBridge
+import Mathematics212Legacy.CoprimeEulerMoment
+import Mathematics212Legacy.MobiusHarmonicBound
+import Mathematics212Legacy.MobiusExponentialTail
+import Mathematics212Legacy.CoprimeFilterConvolution
+import Mathematics212Legacy.CoprimeMobiusFinite
+import Mathematics212Legacy.CoprimeMobiusSigned
+import Mathematics212Legacy.PublishedEnergyBridge
+import Mathematics212Legacy.VaughanIdentity
+
+-- Companion Part II: Mellin Multipliers, Stieltjes Tails & Integral Obstructions
+import Mathematics212Legacy.TentMultiplier
+import Mathematics212Legacy.TentMellin
+import Mathematics212Legacy.PrimePowerMellin
+import Mathematics212Legacy.MellinZetaBridge
+import Mathematics212Legacy.DensityCalibration
+import Mathematics212Legacy.TentMoment
+import Mathematics212Legacy.DensityMellin
+import Mathematics212Legacy.FixedDensityMellin
+import Mathematics212Legacy.TentOperatorObstruction
+import Mathematics212Legacy.PowerKernelTransfer
+import Mathematics212Legacy.StieltjesTailBridge
+import Mathematics212Legacy.ParityAndPickObstructions
+
+/-!
+  Standalone archive root module for the 24 `v1.0.x` analytic-number-theory and
+  Mellin-multiplier companion modules quarantined from `Mathematics212` in `v2.0`.
+-/

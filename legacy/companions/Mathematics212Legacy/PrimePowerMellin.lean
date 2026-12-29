@@ -1,4 +1,4 @@
-import Mathematics212.TentMellin
+import Mathematics212Legacy.TentMellin
 import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 

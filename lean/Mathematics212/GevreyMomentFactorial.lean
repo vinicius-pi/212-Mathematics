@@ -84,6 +84,60 @@ theorem factorial_three_div_two_le_eight_factorial (s : ℕ) :
   simpa [mul_comm, mul_left_comm, mul_assoc] using
     (factorial_three_mul_le_eight_pow_real s)
 
+/-- Stirling-exact elementary binomial bound: for any `t > 0`,
+`C(k + m, k) ≤ (1 + t)^(k + m) / t^k = ((1 + t) / t)^k * (1 + t)^m`. -/
+theorem choose_add_le_weighted (k m : ℕ) {t : ℝ} (ht : 0 < t) :
+    ((k + m).choose k : ℝ) ≤ ((1 + t) / t) ^ k * (1 + t) ^ m := by
+  have hbinom : ((k + m).choose k : ℝ) * t ^ k ≤ (t + 1) ^ (k + m) := by
+    rw [add_pow]
+    have hmem : k ∈ Finset.range (k + m + 1) := Finset.mem_range.mpr (by omega)
+    have hle := Finset.single_le_sum (f := fun i => t ^ i * (1 : ℝ) ^ (k + m - i) * ((k + m).choose i : ℝ))
+      (fun i _ => by positivity) hmem
+    simpa only [one_pow, mul_one, mul_comm] using hle
+  have htpow : 0 < t ^ k := pow_pos ht k
+  calc
+    ((k + m).choose k : ℝ) ≤ (t + 1) ^ (k + m) / t ^ k := (le_div_iff₀ htpow).2 hbinom
+    _ = ((1 + t) / t) ^ k * (1 + t) ^ m := by
+      rw [show t + 1 = 1 + t by ring, pow_add, div_pow]
+      ring
+
+/-- Tight mixed factorial ratio from `(1 + 1/2)^(p + 2s)`:
+`(p + 2*s)! / (2*s)! ≤ 3^p * (9 / 4)^s * p!`. -/
+theorem factorial_mixed_le_tight (p s : ℕ) :
+    ((p + 2 * s).factorial : ℝ) / ((2 * s).factorial : ℝ) ≤
+      (3 : ℝ) ^ p * (9 / 4 : ℝ) ^ s * (p.factorial : ℝ) := by
+  have hchoose := choose_add_le_weighted p (2 * s) (t := 1 / 2) (by norm_num)
+  have hsimp : ((1 + (1 / 2 : ℝ)) / (1 / 2 : ℝ)) ^ p * (1 + (1 / 2 : ℝ)) ^ (2 * s) =
+      (3 : ℝ) ^ p * (9 / 4 : ℝ) ^ s := by
+    rw [show (1 + (1 / 2 : ℝ)) / (1 / 2 : ℝ) = 3 by norm_num,
+      show (1 + (1 / 2 : ℝ)) = 3 / 2 by norm_num, pow_mul]
+    norm_num
+  rw [hsimp] at hchoose
+  have hfact : ((p + 2 * s).factorial : ℝ) =
+      ((p + 2 * s).choose p : ℝ) * (p.factorial : ℝ) * ((2 * s).factorial : ℝ) := by
+    have h := Nat.choose_mul_factorial_mul_factorial (show p ≤ p + 2 * s by omega)
+    have hsub : p + 2 * s - p = 2 * s := by omega
+    rw [hsub] at h
+    exact_mod_cast h.symm
+  have h2s : (0 : ℝ) < ((2 * s).factorial : ℝ) := by positivity
+  rw [hfact, mul_div_cancel_right₀ _ h2s.ne']
+  calc
+    ((p + 2 * s).choose p : ℝ) * (p.factorial : ℝ)
+        ≤ ((3 : ℝ) ^ p * (9 / 4 : ℝ) ^ s) * (p.factorial : ℝ) :=
+      mul_le_mul_of_nonneg_right hchoose (by positivity)
+    _ = (3 : ℝ) ^ p * (9 / 4 : ℝ) ^ s * (p.factorial : ℝ) := by ring
+
+/-- Tight cubic-to-quadratic factorial ratio:
+`(3 * s)! / (2 * s)! ≤ (27 / 4)^s * s!`. -/
+theorem factorial_three_div_two_le_tight (s : ℕ) :
+    ((3 * s).factorial : ℝ) / ((2 * s).factorial : ℝ) ≤
+      (27 / 4 : ℝ) ^ s * (s.factorial : ℝ) := by
+  have h := factorial_mixed_le_tight s s
+  rw [show s + 2 * s = 3 * s by omega] at h
+  refine h.trans_eq ?_
+  rw [← mul_pow]
+  norm_num
+
 -- s=0 is equality; the inequality is nontrivial from s=1 onward.
 example : (Nat.factorial 0 : ℝ) / (Nat.factorial 0 : ℝ) = 1 := by norm_num
 example : (Nat.factorial 3 : ℝ) / (Nat.factorial 2 : ℝ) ≤ 8 := by norm_num

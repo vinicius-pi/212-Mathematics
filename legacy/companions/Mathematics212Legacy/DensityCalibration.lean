@@ -1,4 +1,4 @@
-import Mathematics212.TentMellin
+import Mathematics212Legacy.TentMellin
 import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum

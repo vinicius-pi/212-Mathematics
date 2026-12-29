@@ -1,0 +1,814 @@
+\documentclass[11pt]{amsart}
+
+\usepackage{microtype}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage[hidelinks]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\numberwithin{equation}{section}
+\raggedbottom
+
+\newcommand{\dd}{\,\mathrm{d}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\N}{\mathbb{N}}
+\newcommand{\Z}{\mathbb{Z}}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\ImPart}{Im}
+
+\title[Gevrey Asymptotics from Reciprocal Samples]{Gevrey Asymptotics of Polynomial Families from Reciprocal-Grid Samples}
+\author{Vin\'{\i}cius Marques Pimenta}
+\date{December 2026}
+\subjclass[2020]{41A17, 41A60, 30B10, 26D05}
+\keywords{Remez inequality, Markov inequality, Chebyshev polynomials, Gevrey asymptotics, reciprocal sampling}
+
+\begin{document}
+
+\begin{abstract}
+Let $\alpha > 0$ and $C, R > 0$, and suppose $(P_m)_{m \ge 0}$ is a sequence of real polynomials with $\deg P_m \le m$ satisfying $|P_m(k^{-\alpha})| \le C R^{-m}$ for all integers $m \ge 0$ and $k \ge 1$. We prove that the sampled generating function $q_n(u) = \sum_{m=0}^\infty P_m(n^{-\alpha})\, u^m$ admits a Gevrey-$\alpha$ asymptotic expansion in $n^{-\alpha}$ as $n \to \infty$ whose coefficient functions $A_s(u) = \sum_{m=0}^\infty ([X^s]P_m)\, u^m$ are holomorphic on the entire open disk $|u| < R$. On every closed subdisk $|u| \le r < R$, a single scale parameter $L = L(r/R, \alpha) \ge 1$ yields uniform remainder control of order $K_r H_r^p \,\Gamma(\alpha p + 1)\, n^{-\alpha p}$; in the harmonic case $\alpha = 1$, the bounds take the explicit form $|A_s(u)| \le (C/d)(27L/d^3)^s s!$ and $|q_n(u) - \sum_{s=0}^{p-1} A_s(u) n^{-s}| \le (7C/6d)(54L/d^3)^p\, p!/n^p$ with $d = 1 - (r/R)e^{2/\sqrt{L}} > 0$. The Gevrey order $\alpha$ is sharp on every disk $r \in (0, R)$, as witnessed by $P_m(t) = R^{-m}\prod_{j=1}^m (1 - j^\alpha t)$. By contrast, if the sample bound at $\alpha = 1$ is imposed only on the minimal triangular array $1 \le k \le m + 1$, the guaranteed radius of convergence of $A_0(u)$ collapses sharply from $R$ to $Rw$, where $w e^w = e^{-1}$ ($w \approx 0.2785$). All main theorems of the paper---outer-measure Remez--Markov bounds, the full Gevrey-$\alpha$ expansion and sharpness, triangular Lambert-$W$ radius loss, and the small-disk forward-difference comparison---are formally verified in Lean~4.
+\end{abstract}
+
+\maketitle
+
+\section{Introduction}
+\label{sec:intro}
+
+How tightly do the values of a polynomial on a discrete set control its derivatives, and what happens when we assemble a family of such polynomials into a power series? On an equispaced grid the answer is unforgiving: Runge's phenomenon and the impossibility theorem of Platte, Trefethen, and Kuijlaars~\cite{platte2011} (refined by Adcock, Platte, and Shadrin~\cite{adcock2019}) show that recovering analytic data from equispaced samples at linear oversampling suffers unavoidable exponential instability.
+
+A subtler threshold appears on reciprocal grids $\{k^{-\alpha} : k \ge 1\}$ ($\alpha > 0$). Let $(P_m)_{m \ge 0}$ be real polynomials with $\deg P_m \le m$ obeying a geometric sample envelope $|P_m(k^{-\alpha})| \le C R^{-m}$ ($C, R > 0$), and form the sampled generating series
+\[
+  q_n(u) = \sum_{m=0}^\infty P_m(n^{-\alpha})\, u^m.
+\]
+When $\alpha = 1$ and the bound is imposed only on the minimal triangular array $1 \le k \le m + 1$ (matching the $m + 1$ degrees of freedom of $P_m$, normalized by $P_m(1) = 0$), classical reciprocal extrapolation~\cite{wimp1981,abate1995} still amplifies data exponentially at the origin: as we prove in Section~\ref{sec:triangular}, the worst-case value $|P_m(0)|$ grows like $(1/w)^m$, where $w \approx 0.2785$ is the unique positive root of $w e^w = e^{-1}$, shrinking the guaranteed radius of convergence of $A_0(u) = \sum_{m=0}^\infty P_m(0)\, u^m$ from $R$ to $Rw$.
+
+Imposing $|P_m(k^{-\alpha})| \le C R^{-m}$ for \emph{all} integers $k \ge 1$ changes the picture completely. Continuity at $0$ immediately forces $|P_m(0)| \le C R^{-m}$, restoring radius $R$ for $A_0(u)$. What is far less obvious is the behavior of the higher Taylor coefficients $[X^s]P_m = P_m^{(s)}(0)/s!$: because the successive gaps $j^{-\alpha} - (j+1)^{-\alpha}$ decrease strictly toward $0$, the grid crowds the origin tightly enough to control every derivative of $P_m$ on a degree-dependent window $[0, (Lm)^{-\alpha}]$ with an exponential penalty per degree that can be made arbitrarily small. Our main result establishes that every coefficient profile $A_s(u)$ is holomorphic on the entire open disk $|u| < R$, that $q_n(u)$ admits a uniform Gevrey-$\alpha$ asymptotic expansion~\cite{balser2000} in $n^{-\alpha}$ on every closed subdisk, and that the Gevrey order $\alpha$ cannot be improved.
+
+\begin{theorem}[Reciprocal-grid Gevrey-$\alpha$ expansion and sharpness]
+\label{thm:main}
+Let $\alpha > 0$ and $C, R > 0$. Suppose $(P_m)_{m \ge 0}$ are real polynomials with $\deg P_m \le m$ such that $|P_m(k^{-\alpha})| \le C R^{-m}$ for all integers $m \ge 0$ and $k \ge 1$. Define
+\[
+  q_n(u) = \sum_{m=0}^\infty P_m(n^{-\alpha})\, u^m,
+  \qquad
+  A_s(u) = \sum_{m=0}^\infty ([X^s]P_m)\, u^m
+  \quad (s \ge 0).
+\]
+Then:
+\begin{enumerate}
+  \item For every integer $n \ge 1$, the series $q_n(u)$ converges absolutely on $|u| < R$.
+  \item For every integer $s \ge 0$, the series $A_s(u)$ converges absolutely and uniformly on every closed subdisk $|u| \le r < R$, defining a holomorphic function on $\{u \in \C : |u| < R\}$.
+  \item For every $0 \le r < R$, there exist constants $K_r, H_r > 0$ depending only on $C, r/R, \alpha$ such that, for all integers $n, p \ge 1$ and all $u \in \C$ with $|u| \le r$,
+  \begin{equation}
+  \label{eq:main-gevrey-alpha}
+    \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-\alpha s}\right|
+    \le K_r H_r^p\, \frac{\Gamma(\alpha p + 1)}{n^{\alpha p}}.
+  \end{equation}
+  In the harmonic case $\alpha = 1$, choosing any integer $L \ge 1$ with $\sigma := (r/R)e^{2/\sqrt{L}} < 1$ and setting $d := 1 - \sigma \in (0, 1]$, one has the explicit uniform bounds
+  \begin{equation}
+  \label{eq:main-gevrey-one}
+    |A_s(u)| \le \frac{C}{d}\left(\frac{27L}{d^3}\right)^s s!,
+    \qquad
+    \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
+    \le \frac{7C}{6d}\left(\frac{54L}{d^3}\right)^p \frac{p!}{n^p}.
+  \end{equation}
+  \item The Gevrey order $\alpha$ in~\eqref{eq:main-gevrey-alpha} is sharp: for $P_0 = 1$ and $P_m(t) = R^{-m}\prod_{j=1}^m (1 - j^\alpha t)$ ($m \ge 1$) and every $r \in (0, R)$, $|A_s(r)| \ge (r/R)^s (s!)^\alpha$ for all $s \ge 1$, so~\eqref{eq:main-gevrey-alpha} cannot hold with $\Gamma(\beta p + 1)$ in place of $\Gamma(\alpha p + 1)$ for any $\beta < \alpha$.
+\end{enumerate}
+\end{theorem}
+
+The expansion~\eqref{eq:main-gevrey-alpha} is genuinely asymptotic in $n^{-\alpha}$: at fixed $n$, the remainder bound grows like $\Gamma(\alpha p + 1)$ as $p \to \infty$, with optimal truncation near $p \asymp n / H_r^{1/\alpha}$ achieving exponentially small error in $n$. By phase rotation ($t \mapsto \RePart(e^{i\theta} P_m(t))$) and the integral form of Taylor's remainder, all bounds in Theorem~\ref{thm:main} extend verbatim to complex polynomials $P_m \in \C[X]$ without losing a single constant (Corollary~\ref{cor:explicit-rate-complex}). Optimizing the window scale $L$ as a function of $\delta := 1 - r/R$ yields the explicit boundary rate $H_r = O_\alpha(\delta^{-(2+3\alpha)})$; for $\alpha = 1$, taking $L = \lceil 25/\delta^2 \rceil$ gives $H_r \le 6500/\delta^5$.
+
+\medskip
+\noindent\textbf{Why Gevrey-$\alpha$?}
+The origin of the factorial growth $\Gamma(\alpha p + 1)$ can be seen in a single line of scaling. Fix $L \ge 1$ and zoom in to the shrinking window $[0, (Lm)^{-\alpha}]$. Because $P_m'$ has at most $m - 1$ real roots, Rolle's theorem forbids $|P_m|$ from exceeding $B_m = C R^{-m}$ on more than $m - 1$ open grid gaps $((j+1)^{-\alpha}, j^{-\alpha})$ inside $[0, (Lm)^{-\alpha}]$. Even if the polynomial violates its bound on the $m$ widest gaps nearest the right endpoint, the good set $E = \{t \in [0, (Lm)^{-\alpha}] : |P_m(t)| \le B_m\}$ retains measure at least $((L+1)m)^{-\alpha}$, a fraction $(1 + 1/L)^{-\alpha}$ of the window. Remez's inequality therefore controls $|P_m|$ uniformly on $[0, (Lm)^{-\alpha}]$ up to a small exponential factor $e^{c_\alpha m/\sqrt{L}}$. Next, V.~A. Markov's endpoint inequality~\cite{markov1889,markov1892} bounds the $s$-th Taylor coefficient of a degree-$m$ polynomial on $[-1, 1]$ by $O(m^{2s}/(2s)!)$; rescaling to $[0, (Lm)^{-\alpha}]$ multiplies each derivative by $O((Lm)^\alpha)$, lifting the estimate to $O((4L^\alpha)^s m^{(2+\alpha)s}/(2s)!)$. Summing $m^{(2+\alpha)s} \sigma^m$ over degree $m$ generates $\Gamma((2+\alpha)s + 1)$, and the ratio
+\[
+  \frac{\Gamma((2+\alpha)s + 1)}{(2s)!} \asymp c_\alpha^s\, \Gamma(\alpha s + 1)
+\]
+is precisely Gevrey-$\alpha$ growth (for $\alpha = 1$, $(3s)!/(2s)! = \binom{3s}{s} s! \le (27/4)^s s!$). To pass from coefficient bounds to the remainder~\eqref{eq:main-gevrey-alpha}, we split the sum over $m$ at the threshold $Lm = n$: when $Lm \le n$, the sample point $n^{-\alpha}$ sits inside our Remez--Markov window $[0, (Lm)^{-\alpha}]$ and Taylor's remainder formula applies directly; when $n < Lm$, trading powers of $n^\alpha$ for powers of $(Lm)^\alpha$ controls the sample value and the truncated Taylor polynomial separately.
+
+\medskip
+\noindent\textbf{Formal verification.}
+All main results of this paper---outer-measure Remez's inequality and its antitone-gap grid transfer, Markov's endpoint and interior inequalities together with van der Corput--Schaake's form of Bernstein's inequality, the full fractional-grid Gevrey-$\alpha$ expansion ($\alpha > 0$) and sharpness witness, the exact Lambert-$W$ triangular radius loss, and the small-disk forward-difference bound---have been formally verified in Lean~4 without unproved placeholders or custom axioms (joining recent Lean~4 formalizations of Remez-type inequalities such as~\cite{greilhuber2026}). The formal library and interactive dependency blueprint are archived alongside this manuscript.
+
+\medskip
+\noindent\textbf{Organization.}
+Section~\ref{sec:remez-grid} proves the outer-measure Remez inequality, the unified antitone-gap lemma, the shrinking-window envelope on $\{n^{-\alpha}\}$, and the sharpness witnesses. Section~\ref{sec:markov} establishes V.~A. Markov's endpoint inequality and transfers it to $[0, (Lm)^{-\alpha}]$. Section~\ref{sec:proof-main} assembles the moment and two-regime bounds to prove Theorem~\ref{thm:main}, together with the explicit boundary-rate and complex-polynomial corollary. Section~\ref{sec:triangular} proves the exact Lambert-$W$ radius loss under triangular sampling, compares our full-disk bound with an elementary small-disk forward-difference argument, and closes with two open problems.
+
+
+\section{Remez's Inequality and Antitone-Gap Grids}
+\label{sec:remez-grid}
+
+Markov's derivative inequalities require uniform control on a whole interval, whereas our hypothesis bounds $P_m$ only on a discrete sequence tending to $0$. To cross from discrete samples to continuous intervals with an exponential penalty as small as we please, we combine Bojanov's cumulative-measure proof of Remez's inequality with a Rolle gap-counting lemma valid on any monotone null grid with nonincreasing gaps. Throughout, $T_m$ denotes the Chebyshev polynomial of the first kind, characterized by $T_m(\cos\theta) = \cos(m\theta)$ on $[-1, 1]$ and $T_m(\cosh\eta) = \cosh(m\eta)$ on $[1, \infty)$ (see~\cite{borweinerdelyi1995}).
+
+\begin{theorem}[Remez's inequality~\cite{remez1936,bojanov1993}]
+\label{thm:remez}
+Let $[a, b] \subset \R$ be a compact interval ($a < b$), let $P \in \R[X]$ have degree at most $m \ge 0$, and let $E \subseteq [a, b]$ be any subset of positive Lebesgue outer measure $|E|^* > 0$ on which $|P(t)| \le B$ ($B \ge 0$). Then for every $x \in [a, b]$,
+\begin{equation}
+\label{eq:remez}
+  |P(x)| \le T_m\!\left(\frac{2(b - a)}{|E|^*} - 1\right) B.
+\end{equation}
+Equality is attained at $x = b$ when $E = [a, a + \mu]$ ($0 < \mu \le b - a$) and $P(t) = B\,T_m\bigl(2(t - a)/\mu - 1\bigr)$.
+\end{theorem}
+
+\begin{proof}
+The case $m = 0$ is immediate because $P$ is constant and $E$ is nonempty; assume $m \ge 1$. Replace $E$ at the outset by the compact good superset $K = \{t \in [a, b] : |P(t)| \le B\}$. Since $E \subseteq K$, the Lebesgue measure $e := |K|$ satisfies $e \ge |E|^* > 0$; because $T_m$ is increasing on $[1, \infty)$, proving~\eqref{eq:remez} for $K$ implies it for $E$.
+
+\emph{Step 1: Reduction to the right endpoint.}
+Fix $x \in [a, b]$. If $x \in (a, b)$, then $[a, b] = [a, x] \cup [x, b]$ with overlap of measure zero, so the overall density $|K|/(b - a)$ is a length-weighted average of the densities on $[a, x]$ and $[x, b]$. Choosing the side $I \in \{[a, x], [x, b]\}$ of larger density (or $I = [a, b]$ if $x \in \{a, b\}$) gives
+\[
+  1 \le \frac{2|I|}{|K \cap I|} - 1 \le \frac{2(b - a)}{|K|} - 1.
+\]
+Reflecting $t \mapsto -t$ if $I = [x, b]$ moves $x$ to the right endpoint. Relabeling $I$ as $[a, b]$ and $K \cap I$ as $K$, it suffices to prove $|P(b)| \le T_m(Y) B$ where $Y := 2(b - a)/e - 1 \ge 1$.
+
+\emph{Step 2: Collapsing the bad gaps.}
+Geometrically, we map $[a, b]$ onto $[-1, 1]$ by collapsing every bad gap $[a, b] \setminus K$ to a point and pushing all the missing measure $(b - a) - e$ against the right endpoint $b$. Consider the continuous, nondecreasing cumulative measure $\phi(t) := |K \cap [a, t]|$, which rises from $\phi(a) = 0$ to $\phi(b) = e$. Let $t_k = -\cos(k\pi/m)$ ($0 \le k \le m$) be the Chebyshev extrema in $[-1, 1]$, and set $\lambda_k = \frac{1}{2}(t_k + 1)e$, so $0 = \lambda_0 < \lambda_1 < \dots < \lambda_m = e$. Define $x_0 = \min K$ and, for $1 \le k \le m$,
+\[
+  x_k = \min\{t \in [a, b] : \phi(t) = \lambda_k\}.
+\]
+The set $\{t \in [a, b] : \phi(t) = \lambda_k\}$ is nonempty and compact by continuity of $\phi$, so $x_k$ is well defined. For each $k \ge 1$, $\lambda_k > 0 = \phi(a)$ forces $x_k > a$; if $x_k \notin K$, openness of $K^c$ would yield $\delta > 0$ with $(x_k - \delta, x_k) \cap K = \emptyset$, hence $\phi(\max(a, x_k - \delta/2)) = \lambda_k$, contradicting the minimality of $x_k$. Thus $x_0, \dots, x_m \in K$, and strict monotonicity of $\lambda_k$ gives $a \le x_0 < x_1 < \dots < x_m \le b$.
+
+Because $K$ occupies at most the full length of any subinterval, pairwise node separations only stretch relative to $t_k$: for every $0 \le i < j \le m$,
+\[
+  x_j - x_i \ge |K \cap [x_i, x_j]| = \phi(x_j) - \phi(x_i) = \frac{e}{2}(t_j - t_i).
+\]
+Conversely, the distance from $b$ to each node $x_i$ is bounded above by the extremal configuration $K = [a, a + e]$:
+\[
+  b - x_i = (b - a) - (x_i - a)
+  \le (b - a) - \phi(x_i)
+  = (b - a) - \frac{t_i + 1}{2}\, e
+  = \frac{e}{2}(Y - t_i).
+\]
+
+\emph{Step 3: Lagrange--Chebyshev comparison.}
+Expanding $P(b)$ via Lagrange interpolation at the nodes $x_0, \dots, x_m \in K$ (where $|P(x_k)| \le B$) and inserting the two distance inequalities gives
+\[
+  |P(b)|
+  \le B \sum_{k=0}^m \prod_{i \ne k} \frac{b - x_i}{|x_k - x_i|}
+  \le B \sum_{k=0}^m \prod_{i \ne k} \frac{Y - t_i}{|t_k - t_i|}.
+\]
+Since $t_0 < \dots < t_m = 1 \le Y$, the denominator $\prod_{i \ne k}(t_k - t_i)$ has $m - k$ negative factors, matching the alternating values $T_m(t_k) = (-1)^{m-k}$. The right-hand sum is therefore the Lagrange interpolant of $T_m$ at $t_0, \dots, t_m$ evaluated at $Y$, which equals $T_m(Y)B$. Finally, for $E = [a, a + \mu]$ and $P(t) = B\,T_m(2(t-a)/\mu - 1)$, $|P(t)| \le B$ on $E$ and $P(b) = B\,T_m(2(b-a)/\mu - 1)$, showing exact sharpness.
+\end{proof}
+
+Notice that the proof of Steps~2--3 remains valid verbatim for any $x \ge b$, recovering Chebyshev's classical exterior growth inequality $|P(x)| \le T_m(|x|)B$ when $E = [-1, 1]$. For broader background on Remez-type inequalities and their applications, see Ganzburg~\cite{ganzburg2001}. We now couple Theorem~\ref{thm:remez} with Rolle's theorem on any decreasing null sequence whose successive gaps shrink.
+
+\begin{lemma}[Antitone-gap good-set measure]
+\label{lem:antitone-measure}
+Let $(g_n)_{n \ge 1}$ be a strictly decreasing sequence of positive real numbers with $\lim_{n \to \infty} g_n = 0$ and nonincreasing gaps $g_n - g_{n+1} \ge g_{n+1} - g_{n+2}$ ($n \ge 1$). Suppose $P \in \R[X]$ satisfies $\deg P \le m$ and $|P(g_n)| \le B$ ($B \ge 0$) for all $n \ge k \ge 1$. Then the good set $E = \{t \in [0, g_k] : |P(t)| \le B\}$ satisfies $|E| \ge g_{k+m}$, and consequently
+\[
+  \sup_{t \in [0, g_k]} |P(t)| \le T_m\!\left(\frac{2 g_k}{g_{k+m}} - 1\right) B.
+\]
+\end{lemma}
+
+\begin{proof}
+If $P$ is constant, then $E = [0, g_k]$ and $|E| = g_k \ge g_{k+m}$. Assume $1 \le \deg P \le m$. By continuity, $0 = \lim_{n \to \infty} g_n$ belongs to $E$, as does every grid point $g_j$ ($j \ge k$). Hence the bad set $[0, g_k] \setminus E$ is covered by the open gaps $I_j = (g_{j+1}, g_j)$ ($j \ge k$) that contain a point where $|P| > B$.
+
+On any such occupied gap $I_j$, the polynomial $P^2$ is at most $B^2$ at both endpoints yet strictly exceeds $B^2$ inside $I_j$; it therefore attains its maximum on $\overline{I_j}$ at an interior point $c_j \in I_j$ with $|P(c_j)| > B \ge 0$, where $0 = (P^2)'(c_j) = 2P(c_j)P'(c_j)$ forces $P'(c_j) = 0$. Since the gaps $I_j$ are pairwise disjoint and $P'$ is a nonzero polynomial of degree at most $m - 1$, at most $m - 1$ (in particular, at most $m$) gaps are occupied. Because the gap lengths $g_j - g_{j+1}$ are nonincreasing, the bad set has measure at most the sum of the first $m$ gap lengths:
+\[
+  \bigl|[0, g_k] \setminus E\bigr|
+  \le \sum_{j=k}^{k+m-1} (g_j - g_{j+1})
+  = g_k - g_{k+m}.
+\]
+Subtracting from $g_k$ yields $|E| \ge g_{k+m} > 0$, and Theorem~\ref{thm:remez} finishes the proof.
+\end{proof}
+
+Applying Lemma~\ref{lem:antitone-measure} to $g_n = n^{-\alpha}$ ($\alpha > 0$) on the degree-dependent window $k = Lm$ produces an exponential envelope whose per-degree penalty shrinks like $O(L^{-1/2})$.
+
+\begin{corollary}[Shrinking-window Remez envelope on $\{n^{-\alpha}\}$]
+\label{cor:remez-window}
+Let $\alpha > 0$, let $L, m \ge 1$ be integers, and suppose $P \in \R[X]$ has $\deg P \le m$ and $|P(n^{-\alpha})| \le B$ ($B \ge 0$) for all $n \ge Lm$. Set
+\begin{equation}
+\label{eq:c-alpha}
+  c_\alpha := \begin{cases}
+    2\sqrt{\alpha}, & 0 < \alpha \le 1, \\
+    2\sqrt{2\alpha}, & \alpha > 1.
+  \end{cases}
+\end{equation}
+Whenever $0 < \alpha \le 1$, or $\alpha > 1$ and $L \ge \alpha$, one has
+\[
+  \sup_{t \in [0, (Lm)^{-\alpha}]} |P(t)| \le \exp\!\left(\frac{c_\alpha m}{\sqrt{L}}\right) B.
+\]
+\end{corollary}
+
+\begin{proof}
+Since $x \mapsto x^{-\alpha}$ is strictly decreasing and strictly convex on $(0, \infty)$, the sequence $g_n = n^{-\alpha}$ satisfies the hypotheses of Lemma~\ref{lem:antitone-measure} with $k = Lm$, giving
+\[
+  \frac{2 g_{Lm}}{g_{(L+1)m}} - 1 = 2\left(1 + \frac{1}{L}\right)^\alpha - 1.
+\]
+For $0 < \alpha \le 1$, concavity of $u \mapsto u^\alpha$ on $[1, \infty)$ gives $(1 + 1/L)^\alpha \le 1 + \alpha/L$, so the Chebyshev argument is at most $1 + 2\alpha/L$. For $\alpha > 1$ and $L \ge \alpha$, we have $\alpha/L \in (0, 1]$ and
+\[
+  \left(1 + \frac{1}{L}\right)^\alpha = \exp\!\left(\alpha \log\!\left(1 + \frac{1}{L}\right)\right) \le e^{\alpha/L} \le 1 + \frac{2\alpha}{L},
+\]
+using $e^t \le 1 + (e - 1)t \le 1 + 2t$ on $[0, 1]$; thus the Chebyshev argument is at most $1 + 4\alpha/L$. Finally, for any $\delta > 0$, writing $1 + \delta = \cosh\eta$ ($\eta > 0$) gives $\delta = \cosh\eta - 1 \ge \eta^2/2$, whence $\eta \le \sqrt{2\delta}$ and
+\[
+  T_m(1 + \delta) = \cosh(m\eta) \le e^{m\eta} \le e^{m\sqrt{2\delta}}.
+\]
+Setting $\delta = 2\alpha/L$ for $0 < \alpha \le 1$ and $\delta = 4\alpha/L$ for $\alpha > 1$ yields $\sqrt{2\delta} = c_\alpha/\sqrt{L}$, and monotonicity of $T_m$ on $[1, \infty)$ completes the proof.
+\end{proof}
+
+Discrete Remez inequalities on fixed intervals were established by Yomdin~\cite{yomdin2011} using metric entropy, and dense-sample Markov transfers on finite grids also play a key role in~\cite[Lemma~4.2]{chen2026}. Our mechanism differs by letting the interval $[0, (Lm)^{-\alpha}]$ shrink with degree $m$, trading interval length for an arbitrarily small exponential factor $e^{c_\alpha m/\sqrt{L}}$ that preserves the full disk of holomorphy $|u| < R$.
+
+We conclude this section with two explicit constructions showing that both the Gevrey order $\alpha$ and the extra $m^\alpha$ derivative factor forced by shrinking the window are intrinsic to the grid $\{n^{-\alpha}\}$.
+
+\begin{proposition}[Sharpness of Gevrey order and derivative scaling on $\{n^{-\alpha}\}$]
+\label{prop:sharpness}
+Let $\alpha > 0$.
+\begin{enumerate}
+  \item \emph{(Gevrey-$\alpha$ optimality.)} For $R > 0$, set $P_0 = 1$ and $P_m(t) = R^{-m}\prod_{j=1}^m (1 - j^\alpha t)$ ($m \ge 1$). Then $\deg P_m = m$, $|P_m(k^{-\alpha})| \le R^{-m}$ for all $k \ge 1$, and $(-1)^s [X^s]P_m \ge 0$ for every $s \ge 0$. Consequently, for every $r \in (0, R)$ and every $s \ge 1$,
+  \[
+    |A_s(r)| = \sum_{m=s}^\infty |[X^s]P_m|\, r^m \ge |[X^s]P_s|\, r^s = \left(\frac{r}{R}\right)^s (s!)^\alpha.
+  \]
+  \item \emph{(Super-quadratic Markov derivative scaling.)} For each $m \ge 1$, the polynomial
+  \[
+    Q_m(t) = \left(\prod_{j=1}^m (1 - j^\alpha t)\right) T_m(1 - 2m^\alpha t)
+  \]
+  has degree $2m$, satisfies $|Q_m(k^{-\alpha})| \le 1$ for all $k \ge 1$, and obeys $|Q_m'(0)| = 2m^{2+\alpha} + \sum_{j=1}^m j^\alpha > 2m^{2+\alpha}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For both families, every factor $1 - j^\alpha k^{-\alpha}$ ($1 \le j \le m$) vanishes when $1 \le k \le m$ and lies in $(0, 1)$ when $k > m$. In~(2), when $k > m$ we also have $1 - 2(m/k)^\alpha \in (-1, 1)$, so $|T_m(1 - 2m^\alpha k^{-\alpha})| \le 1$, giving $|Q_m(k^{-\alpha})| \le 1$ for all $k \ge 1$.
+
+In~(1), expanding the product shows that
+\[
+  (-1)^s [X^s]P_m = R^{-m} \sum_{1 \le j_1 < \dots < j_s \le m} (j_1 \cdots j_s)^\alpha \ge 0
+\]
+for every $0 \le s \le m$ (and $0$ for $s > m$). Thus every term in $A_s(r) = \sum_{m=s}^\infty ([X^s]P_m)\, r^m$ has the same sign $(-1)^s$, so there is no cancellation across $m$. Keeping only the $m = s$ term yields $|A_s(r)| \ge (r/R)^s \prod_{j=1}^s j^\alpha = (r/R)^s (s!)^\alpha$.
+
+In~(2), evaluating $T_m(1) = 1$ and $T_m'(1) = m^2$ (see~\eqref{eq:cheb-deriv-one} below) and differentiating $Q_m$ at $t = 0$ gives
+\[
+  Q_m'(0) = -\sum_{j=1}^m j^\alpha - 2m^\alpha T_m'(1) = -2m^{2+\alpha} - \sum_{j=1}^m j^\alpha,
+\]
+so $|Q_m'(0)| > 2m^{2+\alpha}$. In particular, $|Q_m'(0)| / (\deg Q_m)^2 > \frac{1}{2} m^\alpha \to \infty$ as $m \to \infty$, ruling out any quadratic-in-degree Markov derivative bound on $\{k^{-\alpha}\}$.
+\end{proof}
+
+
+\section{Endpoint Markov Bounds on Shrinking Windows}
+\label{sec:markov}
+
+The Remez envelope of Corollary~\ref{cor:remez-window} lifts discrete samples on $\{n^{-\alpha}\}$ to a uniform supremum bound on the shrinking interval $[0, (Lm)^{-\alpha}]$. To convert this supremum bound into factorial-strength estimates for every derivative of $P_m$—both at the endpoint $t = 0$ (for the Taylor coefficients $[X^s]P_m$) and across the entire window $[0, (Lm)^{-\alpha}]$ (for the Taylor remainder)—we need only V.~A. Markov's endpoint inequality~\cite{markov1892} and an elementary half-interval reflection.
+
+\begin{theorem}[Endpoint Markov inequality and shrinking-window transfer]
+\label{thm:markov-shrinking}
+Let $m \ge 1$ and $s \ge 0$ be integers, and let $P \in \R[X]$ satisfy $\deg P \le m$.
+\begin{enumerate}
+  \item \emph{(Exterior and endpoint Markov bound~\cite{markov1892}.)} If $|P(t)| \le B$ ($B \ge 0$) for all $t \in [-1, 1]$, then for every $x \ge 1$,
+  \begin{equation}
+  \label{eq:markov-exterior}
+    |P^{(s)}(x)| \le B\, T_m^{(s)}(x),
+  \end{equation}
+  and at both endpoints $x = \pm 1$,
+  \begin{equation}
+  \label{eq:markov-endpoint}
+    |P^{(s)}(\pm 1)| \le B\, T_m^{(s)}(1) = B\,\frac{\prod_{j=0}^{s-1}(m^2 - j^2)}{(2s - 1)!!},
+  \end{equation}
+  where empty products and $(-1)!!$ equal $1$.
+  \item \emph{(Shrinking-window transfer.)} Let $\alpha > 0$, $L > 0$, and $M \ge 0$. If $|P(t)| \le M$ for all $t \in [0, (Lm)^{-\alpha}]$, then
+  \begin{equation}
+  \label{eq:markov-window-zero}
+    \frac{|P^{(s)}(0)|}{s!} \le M\,\frac{(4 L^\alpha)^s\, m^{(2+\alpha)s}}{(2s)!},
+  \end{equation}
+  and for every $x \in [0, (Lm)^{-\alpha}]$,
+  \begin{equation}
+  \label{eq:markov-window-interior}
+    \frac{|P^{(s)}(x)|}{s!} \le M\,\frac{(8 L^\alpha)^s\, m^{(2+\alpha)s}}{(2s)!}.
+  \end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Part (1).} If $B = 0$, then $P$ vanishes identically on $[-1, 1]$ and hence everywhere, so both sides of~\eqref{eq:markov-exterior} vanish. Assume $B > 0$; dividing $P$ by $B$ reduces to $B = 1$. If $s > m$, then $P^{(s)} \equiv 0 \equiv T_m^{(s)}$. Assume therefore $0 \le s \le m$.
+
+Because $T_m$ has $m$ simple roots in $(-1, 1)$ and positive leading coefficient $2^{m-1}$, repeated application of Rolle's theorem shows that $T_m^{(s)}$ has degree $m - s$ with all $m - s$ of its roots in $(-1, 1)$, so $T_m^{(s)}(x) > 0$ for all $x \ge 1$. Suppose for contradiction that $|P^{(s)}(x_0)| > T_m^{(s)}(x_0)$ for some $x_0 \ge 1$. Set $\lambda := T_m^{(s)}(x_0)/P^{(s)}(x_0)$, so $|\lambda| < 1$, and form the polynomial $Q(t) := T_m(t) - \lambda P(t)$ of degree at most $m$. At the $m + 1$ Chebyshev extrema $t_k = -\cos(k\pi/m)$ ($0 \le k \le m$), we have $T_m(t_k) = (-1)^{m-k}$ while $|\lambda P(t_k)| \le |\lambda| < 1$. Hence $Q(t_k)$ alternates strictly in sign along $t_0 < t_1 < \dots < t_m$ in $[-1, 1]$, so by the intermediate value theorem $Q$ has at least $m$ distinct roots in $(-1, 1)$. In particular $Q$ has degree exactly $m$ and all its roots are simple. Applying Rolle's theorem $s$ times shows that $Q^{(s)}$ has at least $m - s$ distinct roots in $(-1, 1)$. Yet by construction $Q^{(s)}(x_0) = 0$ with $x_0 \ge 1$, supplying an $(m - s + 1)$-st distinct root of $Q^{(s)}$. Since $\deg Q^{(s)} = m - s$, this forces $Q^{(s)} \equiv 0$, contradicting $\deg Q = m \ge s$. Thus~\eqref{eq:markov-exterior} holds for all $x \ge 1$.
+
+Reflecting $t \mapsto -t$ gives $|P^{(s)}(-1)| \le B\, T_m^{(s)}(1)$. To compute $T_m^{(s)}(1)$, differentiate $T_m(\cos\theta) = \cos(m\theta)$ twice with respect to $\theta$ to obtain the Chebyshev differential equation
+\[
+  (1 - x^2) T_m''(x) - x T_m'(x) + m^2 T_m(x) = 0,
+\]
+which holds identically as a polynomial identity. Differentiating $j \ge 0$ times by Leibniz's rule gives
+\[
+  (1 - x^2) T_m^{(j+2)}(x) - (2j + 1) x T_m^{(j+1)}(x) + (m^2 - j^2) T_m^{(j)}(x) = 0.
+\]
+Evaluating at $x = 1$ yields $(2j + 1) T_m^{(j+1)}(1) = (m^2 - j^2) T_m^{(j)}(1)$. Since $T_m(1) = 1$, induction on $s$ gives
+\begin{equation}
+\label{eq:cheb-deriv-one}
+  T_m^{(s)}(1) = \frac{\prod_{j=0}^{s-1}(m^2 - j^2)}{(2s - 1)!!},
+\end{equation}
+establishing~\eqref{eq:markov-endpoint}.
+
+\emph{Part (2).} Let $h > 0$ and suppose $|P(t)| \le M$ on $[0, h]$. If $s > m$, then $P^{(s)} \equiv 0$ and~\eqref{eq:markov-window-zero}--\eqref{eq:markov-window-interior} are trivial; assume $0 \le s \le m$. Set $Q(y) := P\bigl(\frac{h}{2}(y + 1)\bigr)$, so $\deg Q \le m$, $|Q(y)| \le M$ on $[-1, 1]$, and $Q^{(s)}(-1) = (h/2)^s P^{(s)}(0)$. Applying~\eqref{eq:markov-endpoint} at $-1$ and using $\prod_{j=0}^{s-1}(m^2 - j^2) \le m^{2s}$ together with the identity $2^s s!\, (2s - 1)!! = (2s)!$ yields
+\begin{equation}
+\label{eq:markov-generic-h}
+  \frac{|P^{(s)}(0)|}{s!}
+  = \left(\frac{2}{h}\right)^s \frac{|Q^{(s)}(-1)|}{s!}
+  \le M \left(\frac{2}{h}\right)^s \frac{m^{2s}}{s!\,(2s - 1)!!}
+  = M \left(\frac{4}{h}\right)^s \frac{m^{2s}}{(2s)!}.
+\end{equation}
+Setting $h = (Lm)^{-\alpha}$ gives $4/h = 4 L^\alpha m^\alpha$, proving~\eqref{eq:markov-window-zero}.
+
+Finally, let $x \in [0, h]$ with $h = (Lm)^{-\alpha}$. If $x \le h/2$, then $x + t \in [0, h]$ for all $t \in [0, h/2]$, so $R(t) := P(x + t)$ satisfies $|R| \le M$ on $[0, h/2]$ and $|R^{(s)}(0)| = |P^{(s)}(x)|$. If $x > h/2$, then $x - t \in [0, h]$ for all $t \in [0, h/2]$, so $R(t) := P(x - t)$ satisfies $|R| \le M$ on $[0, h/2]$ and $|R^{(s)}(0)| = |P^{(s)}(x)|$. Applying~\eqref{eq:markov-generic-h} to $R$ on $[0, h/2]$ replaces $4/h$ by $8/h = 8 L^\alpha m^\alpha$, proving~\eqref{eq:markov-window-interior}.
+\end{proof}
+
+\begin{remark}[Sharp interior constants and companion inequalities]
+\label{rem:markov-interior}
+The factor $2^s$ between~\eqref{eq:markov-window-zero} and~\eqref{eq:markov-window-interior} arises solely from avoiding V.~A. Markov's deeper interior inequality~\cite{markov1892,duffinschaeffer1941}, which asserts that $|P^{(s)}(x)| \le B\,T_m^{(s)}(1)$ holds at every interior point $x \in [-1, 1]$ (not merely at $\pm 1$). Substituting that sharp interior bound into the proof of~\eqref{eq:markov-window-interior} replaces $8 L^\alpha$ by $4 L^\alpha$ on all of $[0, (Lm)^{-\alpha}]$, which in Proposition~\ref{prop:two-regime} sharpens the $\alpha = 1$ remainder constant in~\eqref{eq:main-gevrey-one} from $54L/d^3$ to $27L/d^3$ with the same prefactor $7C/(6d)$ (matching the profile base $27L/d^3$). For $s = 1$, A.~A. Markov's interior inequality~\cite{markov1889} ($|P'(x)| \le m^2 B$) and Bernstein's inequality~\cite{bernstein1912} in the sharpened form of van der Corput and Schaake~\cite{vandercorput1935,vandercorput1936} ($m^2 P(\cos\theta)^2 + (P'(\cos\theta)\sin\theta)^2 \le m^2 B^2$) are also included in our companion Lean~4 library; we keep the half-interval argument above so that the present paper remains completely self-contained.
+\end{remark}
+
+
+\section{Proof of Theorem~\ref{thm:main}}
+\label{sec:proof-main}
+
+To sum the degree-weighted bounds produced by Corollary~\ref{cor:remez-window} and Theorem~\ref{thm:markov-shrinking} for arbitrary $\alpha > 0$ using only integer moments, we package three elementary inequalities in the next lemma.
+
+\begin{lemma}[Geometric moments, binomial bound, and ceiling--Gamma comparison]
+\label{lem:moments-binomial}
+The following elementary inequalities hold:
+\begin{enumerate}
+  \item For every integer $k \ge 0$ and every real $\sigma \in [0, 1)$,
+  \begin{equation}
+  \label{eq:geom-moment}
+    \sum_{m=1}^\infty m^k \sigma^m \le \frac{k!}{(1 - \sigma)^{k+1}}.
+  \end{equation}
+  \item For every real $\alpha > 0$ and all integers $k, s \ge 0$,
+  \begin{equation}
+  \label{eq:binom-stirling}
+    \binom{k + 2s}{k} \le \left(\frac{2 + \alpha}{\alpha}\right)^k \left(\frac{2 + \alpha}{2}\right)^{2s}.
+  \end{equation}
+  \item For every real $x \ge 0$, letting $k = \lceil x \rceil \in \N$,
+  \begin{equation}
+  \label{eq:ceil-gamma}
+    k! \le 2(x + 1)\,\Gamma(x + 1) \le 2 e^x\,\Gamma(x + 1).
+  \end{equation}
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\emph{Part (1).} For every $m \ge 1$ and $k \ge 0$, the rising product $\prod_{j=0}^{k-1}(m + j)$ dominates $m^k$, so
+\[
+  \frac{m^k}{k!} \le \binom{m + k - 1}{k}.
+\]
+Setting $n = m - 1$ and summing the negative binomial series yields
+\[
+  \sum_{m=1}^\infty \frac{m^k}{k!} \sigma^m
+  \le \sigma \sum_{n=0}^\infty \binom{n + k}{k} \sigma^n
+  = \frac{\sigma}{(1 - \sigma)^{k+1}}
+  \le \frac{1}{(1 - \sigma)^{k+1}},
+\]
+which gives~\eqref{eq:geom-moment} (including $\sigma = 0$ and $k = 0$).
+
+\emph{Part (2).} Every term in the binomial expansion of $(1 + \alpha/2)^{k+2s}$ is nonnegative; keeping only the $k$-th term gives
+\[
+  \binom{k + 2s}{k} \left(\frac{\alpha}{2}\right)^k
+  \le \left(1 + \frac{\alpha}{2}\right)^{k+2s}
+  = \left(\frac{2 + \alpha}{2}\right)^k \left(\frac{2 + \alpha}{2}\right)^{2s}.
+\]
+Dividing by $(\alpha/2)^k$ yields~\eqref{eq:binom-stirling}.
+
+\emph{Part (3).} First note that for any $t \in [1, 2]$, splitting the Gamma integral at $u = 1$ (where $u^{t-1} \ge u$ on $[0, 1]$ and $u^{t-1} \ge 1$ on $[1, \infty)$) gives
+\[
+  \Gamma(t) \ge \int_0^1 u e^{-u}\dd u + \int_1^\infty e^{-u}\dd u = (1 - 2e^{-1}) + e^{-1} = 1 - e^{-1} > \frac{1}{2}.
+\]
+Now let $k = \lceil x \rceil$. If $k = 0$, then $x = 0$ and $0! = 1 \le 2\Gamma(1)$. If $k \ge 1$, write $x = (k - 1) + \theta$ with $\theta \in (0, 1]$. Iterating $\Gamma(z + 1) = z\Gamma(z)$ gives
+\[
+  \Gamma(x + 1) = \Gamma(k + \theta) = \left(\prod_{j=1}^{k-1}(j + \theta)\right) \Gamma(1 + \theta) > \frac{1}{2}(k - 1)!.
+\]
+Since $k < x + 1$, multiplying by $2k \le 2(x + 1)$ gives $k! = k(k - 1)! < 2(x + 1)\Gamma(x + 1)$, and $x + 1 \le e^x$ completes~\eqref{eq:ceil-gamma}.
+\end{proof}
+
+Observe that at $\alpha = 1$, \eqref{eq:binom-stirling} reads $\binom{k+2s}{k} \le 3^k (9/4)^s$, and in particular $\binom{3s}{s} \le (27/4)^s$—which is tight up to polynomial factors by Stirling's formula.
+
+\begin{proposition}[Two-regime Gevrey-$\alpha$ profile and remainder majorants]
+\label{prop:two-regime}
+Let $\alpha > 0$, $C, R > 0$, and $0 \le r < R$, and suppose $(P_m)_{m \ge 0}$ are real polynomials with $\deg P_m \le m$ and $|P_m(k^{-\alpha})| \le C R^{-m}$ for all $m \ge 0$ and $k \ge 1$. Choose an integer $L \ge 1$ (with $L \ge \alpha$ if $\alpha > 1$) such that
+\[
+  \sigma := \frac{r}{R} \exp\!\left(\frac{c_\alpha}{\sqrt{L}}\right) < 1,
+\]
+where $c_\alpha$ is given by~\eqref{eq:c-alpha}, and set $d := 1 - \sigma \in (0, 1]$. Define
+\[
+  \Lambda_\alpha := \frac{e^\alpha (2 + \alpha)^{2+\alpha}}{\alpha^\alpha}.
+\]
+Then:
+\begin{enumerate}
+  \item For every integer $s \ge 0$,
+  \begin{equation}
+  \label{eq:prop-profile-alpha}
+    \sum_{m=0}^\infty |[X^s]P_m|\, r^m
+    \le \frac{2C(2 + \alpha)}{\alpha d^2} \left(\frac{\Lambda_\alpha L^\alpha}{d^{2+\alpha}}\right)^s \Gamma(\alpha s + 1).
+  \end{equation}
+  \item For all integers $n, p \ge 1$,
+  \begin{equation}
+  \label{eq:prop-rem-alpha}
+    \sum_{m=0}^\infty r^m \left|P_m(n^{-\alpha}) - \sum_{s=0}^{p-1} ([X^s]P_m)\, n^{-\alpha s}\right|
+    \le \frac{3C(2 + \alpha)}{\alpha d^2} \left(\frac{2\Lambda_\alpha L^\alpha}{d^{2+\alpha}}\right)^p \frac{\Gamma(\alpha p + 1)}{n^{\alpha p}}.
+  \end{equation}
+  \item When $\alpha = 1$, no ceiling rounding is needed, and~\eqref{eq:prop-profile-alpha}--\eqref{eq:prop-rem-alpha} tighten to
+  \begin{align}
+  \label{eq:prop-profile-one}
+    \sum_{m=0}^\infty |[X^s]P_m|\, r^m
+    &\le \frac{C}{d} \left(\frac{27L}{d^3}\right)^s s! \qquad (s \ge 0), \\
+  \label{eq:prop-rem-one}
+    \sum_{m=0}^\infty r^m \left|P_m(1/n) - \sum_{s=0}^{p-1} ([X^s]P_m)\, n^{-s}\right|
+    &\le \frac{7C}{6d} \left(\frac{54L}{d^3}\right)^p \frac{p!}{n^p} \qquad (n, p \ge 1).
+  \end{align}
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+For every $m \ge 1$, Corollary~\ref{cor:remez-window} with $B = C R^{-m}$ yields $\sup_{t \in [0, (Lm)^{-\alpha}]} |P_m(t)| \le M_m := C R^{-m} e^{c_\alpha m/\sqrt{L}}$. Note that $M_m r^m = C \sigma^m$.
+
+\emph{Coefficient profiles.} For $s = 0$, continuity of $P_m$ at $0$ gives $|[X^0]P_m| = |P_m(0)| \le C R^{-m}$ for every $m \ge 0$, so
+\[
+  \sum_{m=0}^\infty |[X^0]P_m|\, r^m \le C \sum_{m=0}^\infty \left(\frac{r}{R}\right)^m = \frac{C}{1 - r/R} \le \frac{C}{d},
+\]
+which gives both~\eqref{eq:prop-profile-one} at $s = 0$ and~\eqref{eq:prop-profile-alpha} at $s = 0$ (since $2(2+\alpha)/(\alpha d) > 2 > 1$).
+
+Now let $s \ge 1$. Since $\deg P_0 \le 0 < s$, we have $[X^s]P_0 = 0$. For $m \ge 1$, Theorem~\ref{thm:markov-shrinking} (specifically~\eqref{eq:markov-window-zero} at $t = 0$) gives
+\begin{equation}
+\label{eq:coeff-term-bound}
+  |[X^s]P_m|\, r^m = \frac{|P_m^{(s)}(0)|}{s!}\, r^m \le C\,\frac{(4L^\alpha)^s}{(2s)!}\, m^{(2+\alpha)s} \sigma^m.
+\end{equation}
+Set $k_s := \lceil \alpha s \rceil \in \N$. Because $m \ge 1$ and $(2 + \alpha)s \le k_s + 2s$, we have $m^{(2+\alpha)s} \le m^{k_s + 2s}$. Summing~\eqref{eq:coeff-term-bound} over $m \ge 1$ via Lemma~\ref{lem:moments-binomial}(1)--(2) gives
+\begin{align}
+\label{eq:profile-raw}
+  \sum_{m=1}^\infty |[X^s]P_m|\, r^m
+  &\le C\,\frac{(4L^\alpha)^s}{(2s)!} \frac{(k_s + 2s)!}{d^{k_s + 2s + 1}}
+   = \frac{C}{d}\,\frac{(4L^\alpha)^s}{d^{k_s + 2s}} \binom{k_s + 2s}{k_s} k_s! \nonumber\\
+  &\le \frac{C}{d} \left(\frac{2 + \alpha}{\alpha d}\right)^{k_s} \left(\frac{(2 + \alpha)^2 L^\alpha}{d^2}\right)^s k_s!,
+\end{align}
+where we used $4^s ((2 + \alpha)/2)^{2s} = (2 + \alpha)^{2s}$. When $\alpha = 1$, we have $k_s = s$, so~\eqref{eq:profile-raw} simplifies to $(C/d)(3/d)^s (9L/d^2)^s s! = (C/d)(27L/d^3)^s s!$, proving~\eqref{eq:prop-profile-one}. For general $\alpha > 0$, since $(2+\alpha)/(\alpha d) > 1$ and $k_s < \alpha s + 1$, we have $((2+\alpha)/(\alpha d))^{k_s} \le ((2+\alpha)/(\alpha d))((2+\alpha)/(\alpha d))^{\alpha s}$; combining with $k_s! \le 2 e^{\alpha s} \Gamma(\alpha s + 1)$ from~\eqref{eq:ceil-gamma} yields~\eqref{eq:prop-profile-alpha}.
+
+\emph{Two-regime remainder estimate.} Fix integers $n, p \ge 1$, and set
+\[
+  E_{m,p} := P_m(n^{-\alpha}) - \sum_{s=0}^{p-1} ([X^s]P_m)\, n^{-\alpha s}.
+\]
+For $m = 0$, $P_0$ is constant and $p \ge 1$, so $E_{0,p} = 0$. For $m \ge 1$, set $k := \lceil \alpha p \rceil \in \N_{>0}$ and split according to whether $Lm \le n$ or $n < Lm$.
+
+\emph{Regime 1: $Lm \le n$.} Here $n^{-\alpha} \le (Lm)^{-\alpha}$, so the entire Taylor segment $[0, n^{-\alpha}]$ lies inside our controlled window $[0, (Lm)^{-\alpha}]$. By Taylor's theorem with Lagrange remainder, there exists $y \in (0, n^{-\alpha}) \subset [0, (Lm)^{-\alpha}]$ such that $E_{m,p} = P_m^{(p)}(y)\, n^{-\alpha p}/p!$. Applying~\eqref{eq:markov-window-interior} from Theorem~\ref{thm:markov-shrinking} gives
+\[
+  n^{\alpha p}\, r^m |E_{m,p}|
+  \le C\,\frac{(8L^\alpha)^p}{(2p)!}\, m^{(2+\alpha)p} \sigma^m
+  \le C\,\frac{(8L^\alpha)^p}{(2p)!}\, m^{k+2p} \sigma^m.
+\]
+Summing this majorant over all $m \ge 1$ via Lemma~\ref{lem:moments-binomial}(1)--(2) produces
+\begin{align}
+\label{eq:S-small}
+  S_{\mathrm{small}}
+  := \sum_{\substack{m \ge 1 \\ Lm \le n}} n^{\alpha p}\, r^m |E_{m,p}|
+  &\le \frac{C}{d}\,\frac{(8L^\alpha)^p}{d^{k+2p}} \binom{k + 2p}{k} k! \nonumber\\
+  &\le \frac{C}{d} \left(\frac{2 + \alpha}{\alpha d}\right)^k \left(\frac{2(2 + \alpha)^2 L^\alpha}{d^2}\right)^p k!.
+\end{align}
+
+\emph{Regime 2: $n < Lm$.} By the triangle inequality,
+\[
+  n^{\alpha p}\, r^m |E_{m,p}|
+  \le n^{\alpha p}\, r^m |P_m(n^{-\alpha})| + \sum_{s=0}^{p-1} n^{\alpha(p-s)}\, r^m |[X^s]P_m|.
+\]
+For the sample term, $|P_m(n^{-\alpha})| \le C R^{-m}$, $r/R \le \sigma$, and $n^{\alpha p} < (Lm)^{\alpha p} \le L^{\alpha p} m^k$, so summing over $m \ge 1$ by~\eqref{eq:geom-moment} gives
+\begin{equation}
+\label{eq:S-samp}
+  S_{\mathrm{samp}}
+  := \sum_{\substack{m \ge 1 \\ n < Lm}} n^{\alpha p}\, r^m |P_m(n^{-\alpha})|
+  \le C L^{\alpha p} \sum_{m=1}^\infty m^k \sigma^m
+  \le \frac{C}{d}\,\frac{L^{\alpha p}}{d^k}\, k!.
+\end{equation}
+For the truncated Taylor sum, each $0 \le s \le p - 1$ satisfies $n^{\alpha(p-s)} \le (Lm)^{\alpha(p-s)}$; combining with~\eqref{eq:coeff-term-bound} (valid at $s = 0$ as well, since $|P_m(0)| \le C R^{-m} \le M_m$) gives
+\[
+  n^{\alpha(p-s)}\, r^m |[X^s]P_m|
+  \le C L^{\alpha p}\,\frac{4^s}{(2s)!}\, m^{\alpha p + 2s} \sigma^m
+  \le C L^{\alpha p}\,\frac{4^s}{(2s)!}\, m^{k+2s} \sigma^m,
+\]
+because $\alpha s + \alpha(p - s) = \alpha p$ and $(2 + \alpha)s + \alpha(p - s) = \alpha p + 2s \le k + 2s$. Summing over $m \ge 1$ by Lemma~\ref{lem:moments-binomial}(1)--(2) and then over $0 \le s \le p - 1$ yields
+\begin{align}
+\label{eq:S-trunc}
+  S_{\mathrm{trunc}}
+  := \sum_{\substack{m \ge 1 \\ n < Lm}} \sum_{s=0}^{p-1} n^{\alpha(p-s)}\, r^m |[X^s]P_m|
+  &\le C L^{\alpha p} \sum_{s=0}^{p-1} \frac{4^s}{d^{k+2s+1}} \binom{k + 2s}{k} k! \nonumber\\
+  &\le \frac{C}{d} \left(\frac{2 + \alpha}{\alpha d}\right)^k L^{\alpha p}\, k! \sum_{s=0}^{p-1} \left(\frac{(2 + \alpha)^2}{d^2}\right)^s.
+\end{align}
+
+\emph{Combining the three contributions.} Let $\Phi := \frac{C}{d} \left(\frac{2+\alpha}{\alpha d}\right)^k \left(\frac{2(2+\alpha)^2 L^\alpha}{d^2}\right)^p k!$, which is the right-hand side of~\eqref{eq:S-small}. Put $b := (2 + \alpha)^2 / d^2$.
+\begin{itemize}
+  \item For general $\alpha > 0$, we have $b > 4$, so $\sum_{s=0}^{p-1} b^s = (b^p - 1)/(b - 1) < \frac{1}{3} b^p$. Since $p \ge 1$, $\frac{1}{3} b^p \le \frac{1}{6} (2b)^p$, whence $S_{\mathrm{trunc}} \le \frac{1}{6}\Phi$. Likewise, since $(2+\alpha)/\alpha > 1$ and $2b > 8$, \eqref{eq:S-samp} gives $S_{\mathrm{samp}} \le \frac{1}{8}\Phi$. Adding~\eqref{eq:S-small}--\eqref{eq:S-trunc} yields
+  \[
+    S_{\mathrm{small}} + S_{\mathrm{samp}} + S_{\mathrm{trunc}}
+    \le \left(1 + \frac{1}{8} + \frac{1}{6}\right) \Phi
+    = \frac{31}{24}\, \Phi.
+  \]
+  Finally, bounding $\bigl(\frac{2+\alpha}{\alpha d}\bigr)^k \le \frac{2+\alpha}{\alpha d}\bigl(\frac{2+\alpha}{\alpha d}\bigr)^{\alpha p}$ and $k! \le 2 e^{\alpha p} \Gamma(\alpha p + 1)$ via~\eqref{eq:ceil-gamma}, and noting $2 \cdot \frac{31}{24} = \frac{31}{12} < 3$, we arrive at~\eqref{eq:prop-rem-alpha}.
+  \item When $\alpha = 1$, we have $k = p$, $b = 9/d^2 \ge 9$, and $\Phi = \frac{C}{d}\bigl(\frac{54L}{d^3}\bigr)^p p!$. Here $\sum_{s=0}^{p-1} b^s < \frac{1}{8} b^p$, so $S_{\mathrm{trunc}} \le \frac{1}{8} \cdot 2^{-p} \Phi \le \frac{1}{16}\Phi$, while $S_{\mathrm{samp}} \le 54^{-p}\Phi \le \frac{1}{54}\Phi$. Since $1 + \frac{1}{54} + \frac{1}{16} = \frac{467}{432} < \frac{7}{6}$, dividing by $n^p$ proves~\eqref{eq:prop-rem-one}. (Notice that even if $8L$ were sharpened to $4L$ as in Remark~\ref{rem:markov-interior}, the prefactor would become $1 + \frac{1}{27} + \frac{1}{8} = \frac{251}{216} < \frac{7}{6}$.) \qedhere
+\end{itemize}
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:main}]
+\emph{Part (1).} For any $n \ge 1$ and $|u| < R$, the sample hypothesis gives $|P_m(n^{-\alpha}) u^m| \le C (|u|/R)^m$, whose sum over $m \ge 0$ is a convergent geometric series.
+
+\emph{Part (2).} Given any $0 \le r < R$, choose an integer $L \ge 1$ (with $L \ge \alpha$ if $\alpha > 1$) large enough that $\sigma = (r/R) e^{c_\alpha/\sqrt{L}} < 1$. (If $r = 0$, any such $L$ gives $\sigma = 0$; if $r > 0$, any integer $L > (c_\alpha / \log(R/r))^2$ works.) By Proposition~\ref{prop:two-regime}(1), for every $s \ge 0$ the radial majorant $\sum_{m=0}^\infty |[X^s]P_m|\, r^m$ converges and satisfies~\eqref{eq:prop-profile-alpha} (and~\eqref{eq:prop-profile-one} at $\alpha = 1$). By the Weierstrass $M$-test, $A_s(u) = \sum_{m=0}^\infty ([X^s]P_m)\, u^m$ converges absolutely and uniformly on $|u| \le r$. Since $0 \le r < R$ is arbitrary, the polynomial partial sums converge locally uniformly on $\{u \in \C : |u| < R\}$, so $A_s$ is holomorphic there.
+
+\emph{Part (3).} Fix $0 \le r < R$, and select a single integer $L \ge 1$ (with $L \ge \alpha$ if $\alpha > 1$) with $\sigma < 1$, independent of $n$, $p$, and $u$. For any $n, p \ge 1$ and $|u| \le r$, each series $q_n(u)$ and $A_s(u)$ ($0 \le s < p$) converges absolutely, so we may combine the finite sum over $0 \le s < p$ with the infinite sum over $m \ge 0$:
+\[
+  q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-\alpha s}
+  = \sum_{m=0}^\infty \left(P_m(n^{-\alpha}) - \sum_{s=0}^{p-1} ([X^s]P_m)\, n^{-\alpha s}\right) u^m.
+\]
+Taking absolute values term by term with $|u|^m \le r^m$ and applying Proposition~\ref{prop:two-regime}(2)--(3) establishes~\eqref{eq:main-gevrey-alpha} and~\eqref{eq:main-gevrey-one} directly.
+
+\emph{Part (4).} Consider the family $P_0 = 1$ and $P_m(t) = R^{-m}\prod_{j=1}^m (1 - j^\alpha t)$ ($m \ge 1$) from Proposition~\ref{prop:sharpness}(1), and fix $r \in (0, R)$. Suppose for contradiction that~\eqref{eq:main-gevrey-alpha} held at $u = r$ with $\Gamma(\beta p + 1)$ in place of $\Gamma(\alpha p + 1)$ for some $0 < \beta < \alpha$ and constants $K, H > 0$. Applying~\eqref{eq:main-gevrey-alpha} at order $p + 1$ shows that for every $p \ge 1$,
+\[
+  q_n(r) - \sum_{s=0}^{p-1} A_s(r)\, n^{-\alpha s}
+  = A_p(r)\, n^{-\alpha p} + O_p\bigl(n^{-\alpha(p+1)}\bigr)
+  \qquad (n \to \infty).
+\]
+Multiplying by $n^{\alpha p}$ and letting $n \to \infty$ therefore yields
+\[
+  |A_p(r)| = \lim_{n \to \infty} n^{\alpha p}\left|q_n(r) - \sum_{s=0}^{p-1} A_s(r)\, n^{-\alpha s}\right|
+  \le K H^p\, \Gamma(\beta p + 1)
+\]
+for every $p \ge 1$. On the other hand, Proposition~\ref{prop:sharpness}(1) gives $|A_p(r)| \ge (r/R)^p (p!)^\alpha$. Comparing growth via Stirling's formula,
+\[
+  \frac{(r/R)^p (p!)^\alpha}{K H^p\, \Gamma(\beta p + 1)}
+  \asymp c_1\, c_2^p\, p^{(\alpha - \beta)p + (\alpha - 1)/2} \longrightarrow \infty
+  \qquad (p \to \infty),
+\]
+a contradiction. Hence no Gevrey exponent $\beta < \alpha$ can hold.
+\end{proof}
+
+We now remove the implicit scale parameter $L$ by optimizing it in terms of the boundary distance $\delta = 1 - r/R$, and record the lossless extension to complex polynomials.
+
+\begin{corollary}[Explicit boundary rate and complex polynomial families]
+\label{cor:explicit-rate-complex}
+Let $\alpha > 0$ and $C, R > 0$, and suppose $(P_m)_{m \ge 0}$ are \emph{complex} polynomials $P_m \in \C[X]$ with $\deg P_m \le m$ and $|P_m(k^{-\alpha})| \le C R^{-m}$ for all $m \ge 0$ and $k \ge 1$. Then:
+\begin{enumerate}
+  \item Every estimate in Theorem~\ref{thm:main} and Proposition~\ref{prop:two-regime} holds verbatim for $(P_m)_{m \ge 0}$, with no loss in constants.
+  \item For every $0 \le r < R$, setting $\delta := 1 - r/R \in (0, 1]$, $\theta := \frac{2\alpha}{2 + 3\alpha}$, and $L := \lceil (c_\alpha / (\theta \delta))^2 \rceil$ gives $d \ge (1 - \theta)\delta$ and an explicit Gevrey-$\alpha$ remainder constant
+  \[
+    H_r = O_\alpha\!\left(\delta^{-(2 + 3\alpha)}\right).
+  \]
+  In the harmonic case $\alpha = 1$, this choice reads $L = \lceil 25/\delta^2 \rceil$ and yields, for all $n, p \ge 1$ and $|u| \le r$,
+  \[
+    |A_s(u)| \le \frac{5C}{3\delta}\left(\frac{3250}{\delta^5}\right)^s s!,
+    \qquad
+    \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
+    \le \frac{35C}{18\delta}\left(\frac{6500}{\delta^5}\right)^p \frac{p!}{n^p}.
+  \]
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+\emph{Part (1).} Fix $P \in \C[X]$ with $\deg P \le m$ and $|P(k^{-\alpha})| \le B$ for all $k \ge 1$. For any $x \in [0, (Lm)^{-\alpha}]$, choose $\varphi \in \R$ such that $e^{i\varphi} P(x) = |P(x)|$, and set $Q(t) := \RePart(e^{i\varphi} P(t)) \in \R[X]$. Then $\deg Q \le m$ and $|Q(k^{-\alpha})| \le |P(k^{-\alpha})| \le B$ for all $k \ge 1$, so Corollary~\ref{cor:remez-window} applied to $Q$ gives $|P(x)| = Q(x) \le e^{c_\alpha m/\sqrt{L}} B$. Hence $\sup_{[0,(Lm)^{-\alpha}]} |P| \le M := e^{c_\alpha m/\sqrt{L}} B$ with no loss. Applying the same phase rotation to $P^{(s)}(x)$ extends both~\eqref{eq:markov-window-zero} and~\eqref{eq:markov-window-interior} verbatim to $\C[X]$. Finally, for $Lm \le n$, the integral form of Taylor's theorem gives
+\[
+  P_m(n^{-\alpha}) - \sum_{s=0}^{p-1} ([X^s]P_m)\, n^{-\alpha s}
+  = \frac{1}{(p - 1)!} \int_0^{n^{-\alpha}} (n^{-\alpha} - y)^{p-1} P_m^{(p)}(y)\dd y,
+\]
+whose modulus is bounded by $\frac{n^{-\alpha p}}{p!} \sup_{y \in [0, n^{-\alpha}]} |P_m^{(p)}(y)|$. Substituting~\eqref{eq:markov-window-interior} reproduces the exact Regime~1 bound of Proposition~\ref{prop:two-regime}, and Regime~2 uses only the triangle inequality.
+
+\emph{Part (2).} Consider $g(\delta) := \log(1 - \delta) + \theta\delta - \log(1 - (1 - \theta)\delta)$ on $[0, 1)$. Then $g(0) = 0$ and
+\[
+  g'(\delta)
+  = -\frac{1}{1 - \delta} + \theta + \frac{1 - \theta}{1 - (1 - \theta)\delta}
+  = \frac{-\theta\delta\bigl((2 - \theta) - (1 - \theta)\delta\bigr)}{(1 - \delta)(1 - (1 - \theta)\delta)}
+  < 0
+\]
+for all $\delta \in (0, 1)$, since $(2 - \theta) - (1 - \theta)\delta > (2 - \theta) - (1 - \theta) = 1$. Hence $(1 - \delta) e^{\theta\delta} \le 1 - (1 - \theta)\delta$ for all $\delta \in [0, 1]$ and $\theta \in (0, 1)$.
+
+With $\theta = \frac{2\alpha}{2+3\alpha} \in (0, 2/3)$ and $L = \lceil (c_\alpha / (\theta \delta))^2 \rceil$, we check that $L$ is admissible: when $\alpha > 1$, $(c_\alpha/(\theta\delta))^2 \ge 8\alpha/(2/3)^2 = 18\alpha > \alpha$; when $0 < \alpha \le 1$, $c_\alpha/(\theta\delta) \ge (2 + 3\alpha)/\sqrt{\alpha} \ge 2\sqrt{6} > 4$, so $(c_\alpha/(\theta\delta))^2 > 16$. In both cases $L \ge \max(1, \alpha)$ and $L \le \frac{17}{16}(c_\alpha/(\theta\delta))^2$. Moreover, $c_\alpha/\sqrt{L} \le \theta\delta$, so
+\[
+  \sigma = (1 - \delta) e^{c_\alpha/\sqrt{L}} \le (1 - \delta) e^{\theta\delta} \le 1 - (1 - \theta)\delta,
+\]
+whence $d = 1 - \sigma \ge (1 - \theta)\delta$. Consequently $L^\alpha / d^{2+\alpha} = O_\alpha(\delta^{-(2+3\alpha)})$. When $\alpha = 1$, we have $\theta = 2/5$, $1 - \theta = 3/5$, $c_1/\theta = 5$, and $L = \lceil 25/\delta^2 \rceil \le 26/\delta^2$ (since $25/\delta^2 \ge 25$). Using $d \ge \frac{3}{5}\delta$ gives
+\[
+  \frac{27L}{d^3} \le \frac{27 \cdot 26 / \delta^2}{(3/5)^3 \delta^3} = \frac{3250}{\delta^5},
+  \qquad
+  \frac{54L}{d^3} \le \frac{6500}{\delta^5},
+\]
+and $C/d \le 5C/(3\delta)$, $7C/(6d) \le 35C/(18\delta)$.
+\end{proof}
+
+
+\section{Triangular Sampling Loss, Small-Disk Comparison, and Open Questions}
+\label{sec:triangular}
+
+Theorem~\ref{thm:main} assumes sample bounds at \emph{all} positive integers $k \ge 1$ for every degree $m$. We now quantify precisely what is lost if one samples only on the minimal triangular array $1 \le k \le m + 1$, compare our full-disk Remez--Markov theorem with an elementary forward-difference bound on small disks, and state two open problems.
+
+\subsection{Exact Lambert-\texorpdfstring{$W$}{W} Radius Loss Under Triangular Sampling}
+
+For each integer $m \ge 1$, let $\mathcal{P}_m$ be the class of complex polynomials $P \in \C[X]$ with $\deg P \le m$, $P(1) = 0$, and $|P(1/j)| \le 1$ for $1 \le j \le m + 1$. For each fixed real $d \ge 0$, define the worst-case shrinking-disk amplification factor
+\[
+  B_m(d) := \sup_{P \in \mathcal{P}_m} \sup_{|t| \le d/m} |P(t)|.
+\]
+Classical reciprocal extrapolation formulas due to Salzer and Wimp~\cite{wimp1981,abate1995} exhibit exponential coefficient growth as $m \to \infty$; the next theorem determines the exact exponential growth rate of $B_m(d)$ and shows that triangular sampling shrinks the guaranteed radius of convergence of $A_0(u)$ by an exact Lambert-$W$ factor, even when every fixed-rank series is a polynomial.
+
+\begin{theorem}[Triangular reciprocal sampling radius loss]
+\label{thm:triangular}
+Let $w > 0$ be the unique positive solution of $w e^w = e^{-1}$ ($w \approx 0.27846454$, $1/w \approx 3.59112148$).
+\begin{enumerate}
+  \item For every fixed real $d \ge 0$,
+  \begin{equation}
+  \label{eq:triangular-limit}
+    \lim_{m \to \infty} B_m(d)^{1/m}
+    = \frac{1}{w} \exp\!\left(\int_0^1 \log(1 + dx)\dd x\right).
+  \end{equation}
+  \item If $C, R > 0$ and $(P_m)_{m \ge 1}$ satisfies $\deg P_m \le m$, $P_m(1) = 0$, and $|P_m(1/j)| \le C R^{-m}$ for $1 \le j \le m + 1$, then the center series $\sum_{m=1}^\infty P_m(0)\, u^m$ has radius of convergence at least $Rw$, and this radius is sharp.
+  \item \emph{(Moving-node sharpness.)} There exists a family $(P_m)_{m \ge 1}$ satisfying the hypotheses of~(2) whose center series $\sum_{m=1}^\infty P_m(0)\, u^m$ has radius of convergence exactly $Rw$, even though for every fixed rank $j \ge 1$ one has $P_m(1/j) = 0$ for all sufficiently large $m$ (so every fixed-rank series $q_j(u)$ is a polynomial).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+\emph{Step 1: Exact extremizer.}
+On the $m + 1$ distinct nodes $\{1, 1/2, \dots, 1/(m + 1)\}$, the Lagrange cardinal polynomial at $t = 1/j$ ($1 \le j \le m + 1$) is
+\begin{align*}
+  L_j(t)
+  &= \prod_{\substack{1 \le h \le m+1 \\ h \ne j}} \frac{t - 1/h}{1/j - 1/h}
+   = \prod_{\substack{1 \le h \le m+1 \\ h \ne j}} \frac{j(1 - ht)}{j - h} \\
+  &= (-1)^{m+1-j} \frac{j^m}{(j - 1)!\,(m + 1 - j)!} \prod_{\substack{1 \le h \le m+1 \\ h \ne j}} (1 - ht).
+\end{align*}
+Any $P \in \mathcal{P}_m$ satisfies $P(1) = 0$ and therefore expands as $P(t) = \sum_{j=2}^{m+1} P(1/j)\, L_j(t)$. On $|t| \le d/m$, every factor obeys $|1 - ht| \le 1 + hd/m$, with simultaneous equality at $t = -d/m$. Thus
+\[
+  |P(t)| \le \sum_{j=2}^{m+1} |L_j(t)| \le \sum_{j=2}^{m+1} |L_j(-d/m)|.
+\]
+Equality is attained at $t = -d/m$ by $P^*(t) := \sum_{j=2}^{m+1} (-1)^{m+1-j} L_j(t) \in \mathcal{P}_m$, giving
+\begin{equation}
+\label{eq:Bm-exact}
+  B_m(d)
+  = \sum_{j=2}^{m+1} |L_j(-d/m)|
+  = \sum_{j=2}^{m+1} \frac{j^m}{(j - 1)!\,(m + 1 - j)!} \prod_{\substack{1 \le h \le m+1 \\ h \ne j}} \left(1 + \frac{hd}{m}\right).
+\end{equation}
+In particular, putting $i = j - 1 \in \{1, \dots, m\}$ at $d = 0$ gives
+\[
+  B_m(0) = \sum_{i=1}^m \binom{m}{i} \frac{(i + 1)^m}{m!}.
+\]
+
+\emph{Step 2: Non-asymptotic saddle-point upper bound for $B_m(0)$.}
+Set $r := 1 + w > 1$. From $w e^w = e^{-1}$ we obtain two identities:
+\[
+  e^r = e^{1+w} = w^{-1},
+  \qquad
+  \frac{1 + e^r}{r} = \frac{1 + w^{-1}}{1 + w} = w^{-1}.
+\]
+For every integer $i \ge 1$ and $m \ge 1$, the $m$-th term of the exponential series for $e^{r(i+1)}$ satisfies $\frac{r^m (i + 1)^m}{m!} \le e^{r(i+1)}$, whence $(i + 1)^m / m! \le e^r r^{-m} (e^r)^i$. Summing against $\binom{m}{i}$ yields the non-asymptotic bound
+\begin{equation}
+\label{eq:Bm-upper}
+  B_m(0)
+  \le \frac{e^r}{r^m} \sum_{i=0}^m \binom{m}{i} (e^r)^i
+  = e^r \left(\frac{1 + e^r}{r}\right)^m
+  = \frac{1}{w^{m+1}} \qquad (m \ge 1),
+\end{equation}
+so $\limsup_{m \to \infty} B_m(0)^{1/m} \le w^{-1}$.
+
+\emph{Step 3: Single-term lower bound at the moving node.}
+Put $x_* := \frac{1}{1 + w} \in (0, 1)$ (so $x_* \approx 0.7822$ and $1 - x_* = w x_*$). For every $m \ge 2$, define $i_m := \lfloor m x_* \rfloor \in \{1, \dots, m - 1\}$ and $j_m := i_m + 1 \in \{2, \dots, m\}$. For any integer $k \ge 1$, comparing $\log(k!) = \sum_{n=1}^k \log n$ with $\int_1^{k+1} \log t\dd t = (k + 1)\log(k + 1) - k$ and using $\log(k + 1) \le \log k + 1/k$ yields the elementary upper bound
+\[
+  \log(k!) \le (k + 1)\log k + \frac{k + 1}{k} - k \le (k + 1)\log k + 2 - k,
+\]
+so $k! \le e^2 k^{k+1} e^{-k}$. Applying this bound to $i_m!$ and $(m - i_m)!$ in $|L_{j_m}(0)| = (i_m + 1)^m / (i_m!\,(m - i_m)!)$ and writing $x_m := i_m / m \in (0, 1)$, all factors of $m^m$ cancel and we obtain
+\[
+  B_m(0) \ge |L_{j_m}(0)|
+  \ge \frac{e^m\, i_m^m}{e^4\, i_m^{i_m+1} (m - i_m)^{m - i_m + 1}}
+  \ge \frac{1}{e^4 m^2} \exp\!\bigl(m\, f(x_m)\bigr),
+\]
+where
+\[
+  f(x) := 1 + \log x - x\log x - (1 - x)\log(1 - x) \qquad (x \in (0, 1)).
+\]
+At $x = x_*$, since $1 - x_* = w x_* = w/(1 + w)$ and $\log w = -1 - w$, we have
+\[
+  f(x_*) = 1 + (1 - x_*)\log\!\left(\frac{x_*}{1 - x_*}\right) = 1 - \frac{w}{1 + w}\log w = 1 + w = -\log w.
+\]
+As $m \to \infty$, $x_m \to x_* \in (0, 1)$ and $(e^4 m^2)^{-1/m} \to 1$, so by continuity of $f$ on $(0, 1)$,
+\[
+  \liminf_{m \to \infty} B_m(0)^{1/m} \ge \liminf_{m \to \infty} |L_{j_m}(0)|^{1/m} \ge e^{f(x_*)} = \frac{1}{w}.
+\]
+Combining with~\eqref{eq:Bm-upper} yields both $\lim_{m \to \infty} B_m(0)^{1/m} = w^{-1}$ and $\lim_{m \to \infty} |L_{j_m}(0)|^{1/m} = w^{-1}$.
+
+\emph{Step 4: Shrinking disk $d > 0$.}
+Let $\Pi_m(d) := \prod_{h=1}^{m+1} (1 + hd/m)$. For every $2 \le j \le m + 1$, the omitted factor in~\eqref{eq:Bm-exact} satisfies $1 \le 1 + jd/m \le 1 + 2d$, so
+\[
+  \frac{\Pi_m(d)}{1 + 2d}\, B_m(0) \le B_m(d) \le \Pi_m(d)\, B_m(0).
+\]
+Set $\psi(x) := \log(1 + dx)$, which is nonnegative and nondecreasing on $[0, \infty)$. For each $1 \le h \le m$, monotonicity gives
+\[
+  \int_{(h-1)/m}^{h/m} \psi(x)\dd x \le \frac{1}{m}\psi\!\left(\frac{h}{m}\right) \le \int_{h/m}^{(h+1)/m} \psi(x)\dd x.
+\]
+Summing over $1 \le h \le m$ and adding the final term $\frac{1}{m}\psi((m + 1)/m) \in [0, \frac{1}{m}\log(1 + 2d)]$ yields
+\[
+  \int_0^1 \psi(x)\dd x
+  \le \frac{1}{m}\log \Pi_m(d)
+  \le \int_{1/m}^{1 + 1/m} \psi(x)\dd x + \frac{1}{m}\log(1 + 2d)
+  \le \int_0^1 \psi(x)\dd x + \frac{2}{m}\log(1 + 2d).
+\]
+Hence $\Pi_m(d)^{1/m} \to \exp\bigl(\int_0^1 \log(1 + dx)\dd x\bigr)$, and since $(1 + 2d)^{-1/m} \to 1$, \eqref{eq:triangular-limit} follows.
+
+\emph{Step 5: Radius of convergence and moving-node witness.}
+Under the hypotheses of~(2), $|P_m(0)| \le C R^{-m} B_m(0)$, so $\limsup_{m \to \infty} |P_m(0)|^{1/m} \le (Rw)^{-1}$, giving radius of convergence at least $Rw$. For~(3) (and sharpness in~(2)), set $P_1 \equiv 0$ and $P_m(t) := C R^{-m} L_{j_m}(t)$ for $m \ge 2$, where $j_m = \lfloor m/(1 + w) \rfloor + 1 \in \{2, \dots, m\}$. Then $\deg P_m = m$, $P_m(1) = 0$, $|P_m(1/j)| \in \{0, C R^{-m}\}$ for $1 \le j \le m + 1$, and $|P_m(0)|^{1/m} \to (Rw)^{-1}$, so $\sum_{m=1}^\infty P_m(0)\, u^m$ has radius of convergence exactly $Rw$. Yet for any fixed rank $j \ge 1$, we have $j_m > j$ (and $j \le m + 1$) for all sufficiently large $m$, whence $P_m(1/j) = 0$ for all sufficiently large $m$ and every fixed-rank series $q_j(u)$ is a polynomial.
+\end{proof}
+
+Theorem~\ref{thm:triangular}(3) illustrates why no finite collection of ranks can substitute for a bound uniform in rank: checking any fixed number of rows $q_1, \dots, q_J$ cannot distinguish an exponentially unstable triangular family from a uniformly bounded all-rank family, mirroring the equispaced sampling barriers of~\cite{platte2011,adcock2019}.
+
+\subsection{Comparison with an Elementary Small-Disk Forward-Difference Bound}
+
+On a sufficiently small subdisk $r < R/(12\sqrt{e})$, one can bypass Remez and Markov entirely by expanding $P_m$ in the reciprocal Newton basis $t^{m-k} \prod_{h=1}^k (1 - ht)$ and estimating coefficients by finite forward differences. We include this elementary bound to contrast its tight small-disk Gevrey base $4$ with its hard radius ceiling $R/(12\sqrt{e}) \approx 0.0505\, R$, showing why the Remez--Markov machinery of Sections~\ref{sec:remez-grid}--\ref{sec:proof-main} is indispensable for reaching the full open disk $|u| < R$.
+
+\begin{proposition}[Elementary forward-difference Gevrey-1 bound on small disks]
+\label{prop:small-disk}
+Let $C, R > 0$, and suppose $(P_m)_{m \ge 0}$ are real polynomials with $\deg P_m \le m$, $P_m(1) = 0$ for all $m \ge 1$, and $|P_m(1/j)| \le C R^{-m}$ for all $m \ge 0$ and $j \ge 1$. For $0 \le r < R/(12\sqrt{e})$, set
+\[
+  v := \frac{r}{R}, \qquad
+  M := \frac{3C}{1 - 2v}, \qquad
+  \theta := 12v, \qquad
+  y := \theta e^{1/2} < 1.
+\]
+Then for all integers $n, p \ge 1$ and all $u \in \C$ with $|u| \le r$,
+\begin{equation}
+\label{eq:small-disk-bound}
+  \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
+  \le \frac{2 M y}{1 - y} \left(\frac{4}{n}\right)^p p!.
+\end{equation}
+\end{proposition}
+
+\begin{proof}
+For $k \ge 1$, set $e_k(t) := \prod_{h=1}^k (1 - ht)$. For each $m \ge 1$, the reversed polynomial $Q_m(x) := x^m P_m(1/x)$ has degree at most $m$ and satisfies $Q_m(1) = 0$, so it expands uniquely in the falling-factorial basis centered at $x = 1$:
+\[
+  Q_m(x) = \sum_{k=1}^m a_{m,k} \prod_{h=1}^k (x - h).
+\]
+Applying the forward-difference operator $(\Delta f)(x) = f(x + 1) - f(x)$ satisfies $\Delta\bigl(\prod_{h=1}^k (x - h)\bigr) = k\prod_{h=1}^{k-1}(x - h)$. Iterating $k$ times and evaluating at $x = 1$ isolates $a_{m,k}$:
+\[
+  a_{m,k}
+  = \frac{(\Delta^k Q_m)(1)}{k!}
+  = \frac{1}{k!} \sum_{j=0}^k (-1)^{k-j} \binom{k}{j} (j + 1)^m P_m\!\left(\frac{1}{j + 1}\right).
+\]
+Since $|P_m(1/(j + 1))| \le C R^{-m}$ and $(j + 1)^m \le (k + 1)^m$ for $0 \le j \le k$,
+\begin{equation}
+\label{eq:amk-bound}
+  |a_{m,k}| \le \frac{C \cdot 2^k}{k!} \left(\frac{k + 1}{R}\right)^m
+  \qquad (1 \le k \le m).
+\end{equation}
+Reversing back gives $P_m(t) = \sum_{k=1}^m a_{m,k}\, t^{m-k} e_k(t)$.
+
+For each $k \ge 1$ and $|u| \le r$, define the coordinate power series
+\[
+  G_k(t, u) := e_k(t) \sum_{m=k}^\infty a_{m,k}\, u^m t^{m-k} = \sum_{s=0}^\infty c_{k,s}(u)\, t^s.
+\]
+We bound the $\ell^1$-majorant of $G_k(\cdot, u)$ on $|t| \le 1/k$ directly without Cauchy's integral formula. First, because $e_k(t) = \prod_{h=1}^k (1 - ht)$ has coefficients of alternating sign $(-1)^j$,
+\[
+  \sum_{j=0}^k |[X^j]e_k|\, k^{-j} = e_k(-1/k) = \prod_{h=1}^k \left(1 + \frac{h}{k}\right) \le 2^k.
+\]
+Second, by~\eqref{eq:amk-bound} and $\frac{k+1}{k} v \le 2v < 1$,
+\[
+  \sum_{m=k}^\infty |a_{m,k}|\, |u|^m k^{-(m-k)}
+  \le \frac{C \cdot 2^k (k + 1)^k}{k!}\, v^k \sum_{j=0}^\infty (2v)^j
+  = \frac{C \cdot 2^k (k + 1)^k}{k!\,(1 - 2v)}\, v^k.
+\]
+Since $(k + 1)^k / k! = (1 + 1/k)^k (k^k / k!) < e \cdot e^k = e^{k+1} < 3 \cdot 3^k$, taking the Cauchy product of the two series gives the majorant
+\begin{equation}
+\label{eq:Gk-majorant}
+  \sum_{s=0}^\infty |c_{k,s}(u)|\, k^{-s}
+  \le 2^k \cdot \frac{3C}{1 - 2v}\, (6v)^k
+  = M \theta^k \qquad (k \ge 1,\ |u| \le r).
+\end{equation}
+
+Define $g_{k,n}(u) := G_k(1/n, u)$ for $1 \le k < n$ and $g_{k,n}(u) := 0$ for $k \ge n$. Because $e_k(1/n) = 0$ whenever $k \ge n$, the double sum representing $q_n(u) - P_0(0) = \sum_{m=1}^\infty P_m(1/n)\, u^m$ is absolutely summable by~\eqref{eq:Gk-majorant}, and Fubini's theorem yields $q_n(u) - P_0(0) = \sum_{k=1}^\infty g_{k,n}(u)$. Similarly, for each $s \ge 0$, the bound $|c_{k,s}(u)| \le M \theta^k k^s$ from~\eqref{eq:Gk-majorant} ensures $\sum_{k=1}^\infty |c_{k,s}(u)| < \infty$, so termwise rearrangement gives $\sum_{k=1}^\infty c_{k,s}(u) = A_s(u) - \delta_{s,0} P_0(0)$. For every $p \ge 1$, the $P_0(0)$ terms cancel:
+\[
+  q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}
+  = \sum_{k=1}^\infty \left(g_{k,n}(u) - \sum_{s=0}^{p-1} c_{k,s}(u)\, n^{-s}\right).
+\]
+We bound the $k$-th coordinate in two regimes:
+\begin{itemize}
+  \item If $k \le n/2$, then $k < n$ and $k/n \le 1/2$, so $g_{k,n}(u) = \sum_{s=0}^\infty c_{k,s}(u) n^{-s}$ and~\eqref{eq:Gk-majorant} gives
+  \[
+    \left|g_{k,n}(u) - \sum_{s=0}^{p-1} c_{k,s}(u)\, n^{-s}\right|
+    \le \sum_{s=p}^\infty |c_{k,s}(u)| k^{-s} \left(\frac{k}{n}\right)^s
+    \le M \theta^k \left(\frac{k}{n}\right)^p
+    \le 2 M \theta^k \left(\frac{2k}{n}\right)^p.
+  \]
+  \item If $k > n/2$, then $2k/n > 1$. Since $|g_{k,n}(u)| \le M \theta^k \le M \theta^k (2k/n)^p$ (whether $k < n$ or $k \ge n$) and $(k/n)^s \le \max(1, k/n)^{p-1} \le (2k/n)^p$ for every $0 \le s \le p - 1$, applying~\eqref{eq:Gk-majorant} gives
+  \[
+    \left|g_{k,n}(u) - \sum_{s=0}^{p-1} c_{k,s}(u)\, n^{-s}\right|
+    \le M \theta^k \left(\frac{2k}{n}\right)^p + \left(\frac{2k}{n}\right)^p \sum_{s=0}^{p-1} |c_{k,s}(u)| k^{-s}
+    \le 2 M \theta^k \left(\frac{2k}{n}\right)^p.
+  \]
+\end{itemize}
+Finally, $(k/2)^p / p! \le e^{k/2}$ gives $k^p \le 2^p p!\, e^{k/2}$. Summing over $k \ge 1$ yields
+\[
+  \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
+  \le 2 M \left(\frac{4}{n}\right)^p p! \sum_{k=1}^\infty (\theta e^{1/2})^k
+  = \frac{2 M y}{1 - y} \left(\frac{4}{n}\right)^p p!,
+\]
+completing the proof.
+\end{proof}
+
+Proposition~\ref{prop:small-disk} delivers a remarkably small Gevrey base $4$ near $u = 0$, whereas the Remez--Markov bound~\eqref{eq:main-gevrey-one} has base $54L/d^3 \ge 54$ (or $27L/d^3$ with Remark~\ref{rem:markov-interior}). However, the forward-difference proof breaks down completely once $r \ge R/(12\sqrt{e})$, where the coordinate series $G_k$ fail to converge; reaching the entire open disk $|u| < R$ requires the shrinking-window Remez--Markov transfer.
+
+\subsection{Open Questions}
+
+We close with two natural problems left open by our analysis.
+
+First, Corollary~\ref{cor:explicit-rate-complex} gives the explicit boundary growth $H_r = O_\alpha(\delta^{-(2+3\alpha)})$ as $\delta = 1 - r/R \to 0^+$. The extra factor $\delta^{-2\alpha}$ comes directly from choosing $L \asymp \delta^{-2}$ to keep the Remez penalty $e^{c_\alpha/\sqrt{L}}$ below $1 + O(\delta)$. By contrast, at a fixed $L$ the geometric moment sum contributes only $d^{-(2+\alpha)} \asymp \delta^{-(2+\alpha)}$. Is $\delta^{-(2+3\alpha)}$ the optimal boundary exponent for the class of Theorem~\ref{thm:main}, or can an improved discrete Remez transfer—perhaps exploiting complex-analytic structure in $u$ directly rather than decoupling $L$ degree by degree—reduce $H_r$ toward $\delta^{-(2+\alpha)}$?
+
+Second, it is natural to ask for a multivariate analogue. Given exponents $\alpha_1, \dots, \alpha_\nu > 0$ and multivariate polynomials $P_m \in \R[X_1, \dots, X_\nu]$ of total degree at most $m$ satisfying $|P_m(k_1^{-\alpha_1}, \dots, k_\nu^{-\alpha_\nu})| \le C R^{-m}$ for all $k_1, \dots, k_\nu \ge 1$, can one combine the Brudnyi--Ganzburg multivariate Remez inequality~\cite{brudnyiganzburg1973,ganzburg2001} with multivariate Markov bounds on shrinking product boxes $\prod_{j=1}^\nu [0, (Lm)^{-\alpha_j}]$ to establish joint Gevrey-$(\alpha_1, \dots, \alpha_\nu)$ asymptotics on $|u| < R$? The main obstacle is replacing the one-dimensional Rolle gap count of Lemma~\ref{lem:antitone-measure} by a sharp measure bound for the bad set of a multivariate polynomial on a product reciprocal grid.
+
+\bibliographystyle{amsplain}
+\bibliography{references}
+
+\end{document}

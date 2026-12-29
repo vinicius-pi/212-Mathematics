@@ -1,8 +1,8 @@
-name: Verify Lean 4, Rocq 9.0 & Mathematical Probes
+name: Verify Lean 4, Paper & Tests
 
 on:
   push:
-    branches: [main, refactor/**, feat/**]
+    branches: [main, refactor/**, feat/**, v2.0-overhaul]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -29,14 +29,7 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Ensure pdftotext (poppler-utils) for blueprint PDF sync check
-        run: |
-          if ! command -v pdftotext >/dev/null 2>&1; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq poppler-utils
-          fi
-
-      - name: Run mathematical boundary probes & Lean/blueprint integrity audit
+      - name: Run numerical probes & structural integrity tests
         run: python3 -m unittest discover -s tests -p "test_*.py" -v
 
       - name: Verify pinned Mathlib manifest
@@ -66,14 +59,11 @@ jobs:
           use-mathlib-cache: "true"
           use-github-cache: "false"
           axiom-audit: "true"
-          # axiom-audit v0.1.2 filters by module prefix (Mathematics212.*), so
-          # auditing root "Mathematics212" covers every declaration across all
-          # 49 submodules (including the 11 sibling namespaces tracked in tests).
           axiom-audit-root: "Mathematics212"
           axiom-audit-allow: "propext,Classical.choice,Quot.sound"
           leanchecker: "true"
 
-  verify-rocq:
+  paper-pdf:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -82,6 +72,23 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Verify finite rational signed-square envelope in Rocq 9.0
+      - name: Install TeX Live
         run: |
-          python3 rocq/verify_rocq.py
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends \
+            texlive-latex-base texlive-latex-recommended texlive-latex-extra \
+            texlive-fonts-recommended texlive-bibtex-extra texlive-science
+
+      - name: Compile paper/main.tex with pdflatex and bibtex
+        working-directory: paper
+        shell: bash
+        run: |
+          set -euo pipefail
+          pdflatex -interaction=nonstopmode -halt-on-error main.tex
+          bibtex main
+          pdflatex -interaction=nonstopmode -halt-on-error main.tex
+          pdflatex -interaction=nonstopmode -halt-on-error main.tex
+          if grep -E "Warning: (Citation|Reference) .* undefined|There were undefined references" main.log; then
+            echo "Undefined LaTeX citations or references found in main.log" >&2
+            exit 1
+          fi

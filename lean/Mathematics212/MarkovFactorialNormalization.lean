@@ -70,8 +70,7 @@ theorem markov_normalized_product_le_degree_power
     (mul_le_mul_of_nonneg_right
       (markov_product_le_degree_power m s hs) (le_of_lt hden))
 
-/-- The rescaled algebraic Markov coefficient, for interval length 1/(L*m).
-The affine transport of the *derivative inequality* remains unproved. -/
+/-- The rescaled algebraic Markov coefficient for interval length `1 / (L * m)`. -/
 theorem markov_scaled_coefficient_le
     (m s L : ℕ) (hs : s ≤ m) :
     ((∏ j ∈ Finset.range s, ((m:ℝ)^2 - (j:ℝ)^2)) /
@@ -81,11 +80,8 @@ theorem markov_scaled_coefficient_le
   exact mul_le_mul_of_nonneg_right
     (markov_normalized_product_le_degree_power m s hs) (by positivity)
 
-/-- Cross-multiplied form of the exact reciprocal-sampling factorial bound.
-It avoids division by zero and shows precisely the constant from N=2m²:
-  [prod(m²-j²) / D_s] * (4m²)^s / s! ≤ 8^s m^(4s)/(2s)!.
-The latter quotient inequality follows because D_s, s! and (2s)! are
-strictly positive. No analytic derivative bound is asserted here. -/
+/-- Cross-multiplied form of the exact reciprocal-sampling factorial bound at scale `N = 2 m²`:
+`[∏_{j < s} (m² - j²) / D_s] * (4 m²)^s / s! ≤ 8^s m^(4s) / (2s)!`. -/
 theorem markov_sampling_factorial_cross_bound
     (m s : ℕ) (hs : s ≤ m) :
     (∏ j ∈ Finset.range s, ((m:ℝ)^2 - (j:ℝ)^2)) *
@@ -119,10 +115,10 @@ theorem markov_sampling_factorial_cross_bound
         mul_le_mul_of_nonneg_right hbase hscale
     _ = _ := hident
 
-/-- On a reciprocal interval of length 1/(L*m), the coarse Markov
-numerator contributes m^(2s), while affine rescaling contributes (2Lm)^s.
-Their product is (2L)^s m^(3s), not m^(4s). This cubic exponent is
-the algebraic prerequisite for the proposed all-radii Gevrey-1 route. -/
+/-- On a reciprocal interval of length `1 / (L * m)`, the coarse Markov
+numerator contributes `m^(2s)`, while affine rescaling contributes `(2 L m)^s`.
+Their product is `(2 L)^s m^(3s)`, giving the cubic exponent underlying
+the all-radii Gevrey-1 estimate. -/
 theorem markov_remez_cubic_scale (L : ℝ) (m s : ℕ) :
     (m:ℝ)^(2*s) * (2 * L * (m:ℝ))^s =
       (2 * L)^s * (m:ℝ)^(3*s) := by
@@ -132,10 +128,9 @@ theorem markov_remez_cubic_scale (L : ℝ) (m s : ℕ) :
   rw [hexp, pow_add]
   ring
 
-/-- Cross-multiplied factorial bound at the Remez sampling scale.
-For nonnegative L and s≤m this is equivalent, using positivity, to
-  [prod(m²-j²)/D_s] (2Lm)^s / s! ≤ (4L)^s m^(3s)/(2s)!.
-It proves the arithmetic normalization, NOT the analytic Markov inequality. -/
+/-- Cross-multiplied factorial bound at the Remez sampling scale `1 / (L * m)`:
+for nonnegative `L` and `s ≤ m`, equivalent to
+`[∏_{j < s} (m² - j²) / D_s] * (2 L m)^s / s! ≤ (4 L)^s m^(3s) / (2s)!`. -/
 theorem markov_remez_factorial_cross_bound
     (L : ℝ) (hL : 0 ≤ L) (m s : ℕ) (hs : s ≤ m) :
     (∏ j ∈ Finset.range s, ((m:ℝ)^2 - (j:ℝ)^2)) *
@@ -169,10 +164,8 @@ theorem markov_remez_factorial_cross_bound
           rw [markov_remez_cubic_scale]
         _ = _ := by rw [h4]; ring
 
-/-- Fully divided factorial normalization at the Remez scale.
-The coefficient of the *unproved analytic Markov inequality* would satisfy
-  [prod(m²-j²)/D_s] (2Lm)^s / s! ≤ (4L)^s m^(3s)/(2s)!.
-This theorem itself is a pure inequality of explicit real numbers. -/
+/-- Divided factorial normalization at the Remez scale `1 / (L * m)`:
+`[∏_{j < s} (m² - j²) / D_s] * (2 L m)^s / s! ≤ (4 L)^s m^(3s) / (2s)!`. -/
 theorem markov_remez_factorial_bound
     (L : ℝ) (hL : 0 ≤ L) (m s : ℕ) (hs : s ≤ m) :
     (((∏ j ∈ Finset.range s, ((m:ℝ)^2 - (j:ℝ)^2)) /
@@ -199,8 +192,8 @@ theorem markov_remez_factorial_bound
         apply (div_le_div_iff₀ (mul_pos hodd hfact) hfact2).2
         simpa [mul_comm, mul_left_comm, mul_assoc] using hcross
 
-/-- Explicitly conditional transfer of an exact derivative estimate to the
-coarse normalized coefficient. The hypothesis is NOT a proved Markov theorem. -/
+/-- Pointwise transfer from an exact Markov derivative estimate to the
+degree-power normalized bound. -/
 theorem markov_pointwise_from_exact_bound
     (P : Polynomial ℝ) (m s L : ℕ) (hs : s ≤ m)
     (B x : ℝ) (hB : 0 ≤ B)

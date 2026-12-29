@@ -1,7 +1,7 @@
 import Mathlib.Basic.Real.Basic
 import Mathlib.Tactic
-import Mathematics212.CoprimeMobiusFinite
-import Mathematics212.DivisorMomentBridge
+import Mathematics212Legacy.CoprimeMobiusFinite
+import Mathematics212Legacy.DivisorMomentBridge
 
 /-!
 # Local coprime filter weights, density bounds, and fractional-moment split envelopes

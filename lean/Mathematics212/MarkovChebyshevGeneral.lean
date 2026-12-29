@@ -1,7 +1,6 @@
 import Mathematics212.MarkovChebyshevEndpoint
 import Mathematics212.MarkovFactorialNormalization
 import Mathematics212.MarkovAffineTransport
-import Mathematics212.ChebyshevExponentialEnvelope
 import Mathlib.RingTheory.Polynomial.Chebyshev
 
 /-!
@@ -161,6 +160,95 @@ theorem markov_endpoint_abs_le
   exact ⟨h1, hR1⟩
 
 /-- Unconditional Taylor-coefficient Markov bound at `t = 0` for any polynomial
+of degree `≤ m` bounded by `M ≥ 0` on `[0, Δ]` (`Δ > 0`, `s ≤ m`):
+`|(P^(s))(0)| / s! ≤ M * ((4 / Δ)^s * m^(2 * s) / (2 * s)!)`. -/
+theorem markov_zero_interval_endpoint_factorial_bound
+    (P : Polynomial ℝ) (m s : ℕ) {Δ M : ℝ}
+    (hs : s ≤ m) (hΔ : 0 < Δ) (hM : 0 ≤ M)
+    (hdeg : P.degree ≤ m)
+    (hbounded : ∀ t ∈ Set.Icc (0 : ℝ) Δ, |P.eval t| ≤ M) :
+    |((derivative^[s]) P).eval 0| / (s.factorial : ℝ) ≤
+      M * (((4 / Δ) ^ s * (m : ℝ) ^ (2 * s)) / ((2 * s).factorial : ℝ)) := by
+  let a : ℝ := Δ / 2
+  have ha_pos : 0 < a := by dsimp [a]; positivity
+  let Q : Polynomial ℝ := P.comp (C a * Polynomial.X + C a)
+  have hQdeg : Q.degree ≤ m := degree_comp_linear_le P m a a hdeg
+  have hQbounded : ∀ y ∈ Set.Icc (-1 : ℝ) 1, |Q.eval y| ≤ M := by
+    intro y hy
+    rcases Set.mem_Icc.mp hy with ⟨hy1, hy2⟩
+    have hmem : a * y + a ∈ Set.Icc (0 : ℝ) Δ := by
+      dsimp [a]
+      constructor <;> nlinarith
+    simpa [Q, Polynomial.eval_comp] using hbounded (a * y + a) hmem
+  have hQ_neg1 := (markov_endpoint_abs_le Q m s hM hQdeg hQbounded).2
+  have hEval : ((derivative^[s]) Q).eval (-1) = a ^ s * ((derivative^[s]) P).eval 0 := by
+    have h := iterate_derivative_affine_eval P a a (-1) s
+    simpa [Q, show a * (-1 : ℝ) + a = 0 by ring] using h
+  rw [hEval, abs_mul, abs_of_nonneg (pow_nonneg ha_pos.le s)] at hQ_neg1
+  have h_inv_a : a⁻¹ = 2 / Δ := by
+    dsimp [a]
+    field_simp [hΔ.ne']
+  have hPs :
+      |((derivative^[s]) P).eval 0| ≤
+        M * ((2 / Δ) ^ s *
+          ((∏ j ∈ Finset.range s, ((m : ℝ) ^ 2 - (j : ℝ) ^ 2)) / markovOddDenom s)) := by
+    have ha_pow_pos : 0 < a ^ s := pow_pos ha_pos s
+    have hdiv := (le_div_iff₀' ha_pow_pos).mpr hQ_neg1
+    rw [div_eq_mul_inv, ← inv_pow, h_inv_a] at hdiv
+    simpa [mul_comm, mul_left_comm, mul_assoc] using hdiv
+  have hsfact_pos : (0 : ℝ) < (s.factorial : ℝ) := by positivity
+  have hdeg_pow := markov_normalized_product_le_degree_power m s hs
+  have hfact2 : ((2 * s).factorial : ℝ) =
+      (2 : ℝ) ^ s * (s.factorial : ℝ) * markovOddDenom s :=
+    markov_odd_factorial_identity s
+  have hodd_pos : 0 < markovOddDenom s := markovOddDenom_pos s
+  calc
+    |((derivative^[s]) P).eval 0| / (s.factorial : ℝ)
+        ≤ (M * ((2 / Δ) ^ s *
+            ((∏ j ∈ Finset.range s, ((m : ℝ) ^ 2 - (j : ℝ) ^ 2)) / markovOddDenom s))) /
+          (s.factorial : ℝ) := div_le_div_of_nonneg_right hPs hsfact_pos.le
+    _ ≤ (M * ((2 / Δ) ^ s * ((m : ℝ) ^ (2 * s) / markovOddDenom s))) /
+          (s.factorial : ℝ) := by gcongr
+    _ = M * (((4 / Δ) ^ s * (m : ℝ) ^ (2 * s)) / ((2 * s).factorial : ℝ)) := by
+        rw [hfact2, show (4 / Δ : ℝ) = 2 * (2 / Δ) by ring, mul_pow]
+        field_simp [hsfact_pos.ne', hodd_pos.ne']
+
+/-- Uniform Taylor-coefficient bound on `[0, Δ]` via half-interval reflection:
+`|(P^(s))(x)| / s! ≤ M * ((8 / Δ)^s * m^(2 * s) / (2 * s)!)` for all `x ∈ [0, Δ]`. -/
+theorem markov_zero_interval_factorial_bound
+    (P : Polynomial ℝ) (m s : ℕ) {Δ M x : ℝ}
+    (hs : s ≤ m) (hΔ : 0 < Δ) (hM : 0 ≤ M)
+    (hdeg : P.degree ≤ m)
+    (hbounded : ∀ t ∈ Set.Icc (0 : ℝ) Δ, |P.eval t| ≤ M)
+    (hx : x ∈ Set.Icc (0 : ℝ) Δ) :
+    |((derivative^[s]) P).eval x| / (s.factorial : ℝ) ≤
+      M * (((8 / Δ) ^ s * (m : ℝ) ^ (2 * s)) / ((2 * s).factorial : ℝ)) := by
+  have htransport (a : ℝ) (ha : |a| = 1)
+      (himage : ∀ t ∈ Set.Icc (0 : ℝ) (Δ / 2), a * t + x ∈ Set.Icc (0 : ℝ) Δ) :
+      |((derivative^[s]) P).eval x| / (s.factorial : ℝ) ≤
+        M * (((8 / Δ) ^ s * (m : ℝ) ^ (2 * s)) / ((2 * s).factorial : ℝ)) := by
+    let Q : Polynomial ℝ := P.comp (C a * Polynomial.X + C x)
+    have hQdeg : Q.degree ≤ m := degree_comp_linear_le P m a x hdeg
+    have hQbound : ∀ t ∈ Set.Icc (0 : ℝ) (Δ / 2), |Q.eval t| ≤ M := by
+      intro t ht
+      simpa [Q] using hbounded (a * t + x) (himage t ht)
+    have h := markov_zero_interval_endpoint_factorial_bound Q m s hs
+      (half_pos hΔ) hM hQdeg hQbound
+    have heval : |((derivative^[s]) Q).eval 0| = |((derivative^[s]) P).eval x| := by
+      rw [show ((derivative^[s]) Q).eval 0 = a ^ s * ((derivative^[s]) P).eval x by
+            simpa [Q] using iterate_derivative_affine_eval P a x 0 s]
+      rw [abs_mul, abs_pow, ha, one_pow, one_mul]
+    rw [heval] at h
+    simpa only [show (4 : ℝ) / (Δ / 2) = 8 / Δ by field_simp [hΔ.ne']; ring] using h
+  by_cases hleft : x ≤ Δ / 2
+  · apply htransport 1 (by norm_num)
+    intro t ht
+    exact ⟨by nlinarith [hx.1, ht.1], by nlinarith [ht.2]⟩
+  · apply htransport (-1) (by norm_num)
+    intro t ht
+    exact ⟨by nlinarith [ht.2], by nlinarith [hx.2, ht.1]⟩
+
+/-- Unconditional Taylor-coefficient Markov bound at `t = 0` for any polynomial
 of degree `≤ m` bounded by `M ≥ 0` on `[0, 1 / (L * m)]` (`L > 0`, `m ≥ 1`, `s ≤ m`):
 `|(P^(s))(0)| / s! ≤ M * ((4 * L)^s * m^(3 * s) / (2 * s)!)`. -/
 theorem markov_reciprocal_endpoint_factorial_bound
@@ -171,65 +259,15 @@ theorem markov_reciprocal_endpoint_factorial_bound
     |((derivative^[s]) P).eval 0| / (s.factorial : ℝ) ≤
       M * (((4 * L) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ)) := by
   have hmpos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm
-  let a : ℝ := 1 / (2 * L * (m : ℝ))
-  have ha_pos : 0 < a := by positivity
-  let Q : Polynomial ℝ := P.comp (C a * Polynomial.X + C a)
-  have hQdeg : Q.degree ≤ m := degree_comp_linear_le P m a a hdeg
-  have hQbounded : ∀ y ∈ Set.Icc (-1 : ℝ) 1, |Q.eval y| ≤ M := by
-    intro y hy
-    rcases Set.mem_Icc.mp hy with ⟨hy1, hy2⟩
-    have hmem : a * y + a ∈ Set.Icc (0 : ℝ) (1 / (L * (m : ℝ))) := by
-      refine Set.mem_Icc.mpr ⟨?_, ?_⟩
-      · have : 0 ≤ y + 1 := by linarith
-        nlinarith [mul_nonneg ha_pos.le this]
-      · have hle : a * y + a ≤ a * 2 := by nlinarith [ha_pos]
-        have h2a : a * 2 = 1 / (L * (m : ℝ)) := by
-          dsimp [a]
-          field_simp [hL.ne', hmpos.ne']
-        linarith
-    simpa [Q, Polynomial.eval_comp] using hbounded (a * y + a) hmem
-  have hQ_neg1 := (markov_endpoint_abs_le Q m s hM hQdeg hQbounded).2
-  have hEval : ((derivative^[s]) Q).eval (-1) = a ^ s * ((derivative^[s]) P).eval 0 := by
-    have h := iterate_derivative_affine_eval P a a (-1) s
-    simpa [Q, show a * (-1 : ℝ) + a = 0 by ring] using h
-  rw [hEval, abs_mul, abs_of_nonneg (pow_nonneg ha_pos.le s)] at hQ_neg1
-  have h_inv_a : a⁻¹ = 2 * L * (m : ℝ) := by
-    dsimp [a]
-    field_simp [hL.ne', hmpos.ne']
-  have hPs :
-      |((derivative^[s]) P).eval 0| ≤
-        M * ((2 * L * (m : ℝ)) ^ s *
-          ((∏ j ∈ Finset.range s, ((m : ℝ) ^ 2 - (j : ℝ) ^ 2)) / markovOddDenom s)) := by
-    have ha_pow_pos : 0 < a ^ s := pow_pos ha_pos s
-    have hdiv := (le_div_iff₀' ha_pow_pos).mpr hQ_neg1
-    rw [div_eq_mul_inv, ← inv_pow, h_inv_a] at hdiv
-    simpa [mul_comm, mul_left_comm, mul_assoc] using hdiv
-  have hsfact_pos : (0 : ℝ) < (s.factorial : ℝ) := by positivity
-  have hdeg_pow := markov_normalized_product_le_degree_power m s hs
-  have hodd_eq : markovOddDenom s = ((2 * s - 1).doubleFactorial : ℝ) := by
-    have h1 := markov_odd_factorial_identity s
-    have h2 : ((2 * s).factorial : ℝ) =
-        ((2 * s - 1).doubleFactorial : ℝ) * ((2 : ℝ) ^ s * (s.factorial : ℝ)) := by
-      exact_mod_cast markov_factorial_double_factorial s
-    have hp : (0 : ℝ) < (2 : ℝ) ^ s * (s.factorial : ℝ) := by positivity
-    nlinarith [h1, h2]
-  have h_upper :
-      |((derivative^[s]) P).eval 0| / (s.factorial : ℝ) ≤
-        M * (((2 * L * (m : ℝ)) ^ s * (m : ℝ) ^ (2 * s)) /
-          (((2 * s - 1).doubleFactorial : ℝ) * (s.factorial : ℝ))) := by
-    calc
-      |((derivative^[s]) P).eval 0| / (s.factorial : ℝ)
-          ≤ (M * ((2 * L * (m : ℝ)) ^ s *
-              ((∏ j ∈ Finset.range s, ((m : ℝ) ^ 2 - (j : ℝ) ^ 2)) / markovOddDenom s))) /
-            (s.factorial : ℝ) := div_le_div_of_nonneg_right hPs hsfact_pos.le
-      _ ≤ (M * ((2 * L * (m : ℝ)) ^ s * ((m : ℝ) ^ (2 * s) / markovOddDenom s))) /
-            (s.factorial : ℝ) := by
-          gcongr
-      _ = M * (((2 * L * (m : ℝ)) ^ s * (m : ℝ) ^ (2 * s)) /
-            (((2 * s - 1).doubleFactorial : ℝ) * (s.factorial : ℝ))) := by
-          rw [hodd_eq]
-          ring
-  exact markov_factored_bound_transfer _ M L (m : ℝ) s h_upper
+  have h := markov_zero_interval_endpoint_factorial_bound P m s hs
+    (by positivity : 0 < 1 / (L * (m : ℝ))) hM hdeg hbounded
+  refine h.trans_eq ?_
+  have hscale : (4 / (1 / (L * (m : ℝ)))) ^ s * (m : ℝ) ^ (2 * s) =
+      (4 * L) ^ s * (m : ℝ) ^ (3 * s) := by
+    rw [one_div, div_inv_eq_mul, show 4 * (L * (m : ℝ)) = (4 * L) * (m : ℝ) by ring, mul_pow,
+      show 3 * s = s + 2 * s by omega, pow_add]
+    ring
+  rw [hscale]
 
 /-- Uniform Taylor-coefficient bound on the reciprocal interval. At each point,
 translate or reflect a half-length segment to start at zero and apply the endpoint
@@ -244,39 +282,14 @@ theorem markov_reciprocal_interval_factorial_bound
     |((derivative^[s]) P).eval x| / (s.factorial : ℝ) ≤
       M * (((8 * L) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ)) := by
   have hmpos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm
-  have hhalf : 2 * (1 / ((2 * L) * (m : ℝ))) = 1 / (L * (m : ℝ)) := by
-    field_simp [hL.ne', hmpos.ne']
-  have htransport (a : ℝ) (ha : |a| = 1)
-      (himage : ∀ t ∈ Set.Icc (0 : ℝ) (1 / ((2 * L) * (m : ℝ))),
-        a * t + x ∈ Set.Icc (0 : ℝ) (1 / (L * (m : ℝ)))) :
-      |((derivative^[s]) P).eval x| / (s.factorial : ℝ) ≤
-        M * (((8 * L) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ)) := by
-    let Q : Polynomial ℝ := P.comp (C a * Polynomial.X + C x)
-    have hQdeg : Q.degree ≤ m := degree_comp_linear_le P m a x hdeg
-    have hQbound : ∀ t ∈ Set.Icc (0 : ℝ) (1 / ((2 * L) * (m : ℝ))),
-        |Q.eval t| ≤ M := by
-      intro t ht
-      simpa [Q] using hbounded (a * t + x) (himage t ht)
-    have h := markov_reciprocal_endpoint_factorial_bound Q m s hm hs
-      (by positivity : 0 < 2 * L) hM hQdeg hQbound
-    have heval : |((derivative^[s]) Q).eval 0| =
-        |((derivative^[s]) P).eval x| := by
-      rw [show ((derivative^[s]) Q).eval 0 =
-        a ^ s * ((derivative^[s]) P).eval x by
-          simpa [Q] using iterate_derivative_affine_eval P a x 0 s]
-      rw [abs_mul, abs_pow, ha, one_pow, one_mul]
-    rw [heval] at h
-    simpa only [show (4 : ℝ) * (2 * L) = 8 * L by ring] using h
-  by_cases hleft : x ≤ 1 / ((2 * L) * (m : ℝ))
-  · apply htransport 1 (by norm_num)
-    intro t ht
-    constructor
-    · nlinarith [hx.1, ht.1]
-    · nlinarith [ht.2]
-  · apply htransport (-1) (by norm_num)
-    intro t ht
-    constructor
-    · nlinarith [ht.2]
-    · nlinarith [hx.2, ht.1]
+  have h := markov_zero_interval_factorial_bound P m s hs
+    (by positivity : 0 < 1 / (L * (m : ℝ))) hM hdeg hbounded hx
+  refine h.trans_eq ?_
+  have hscale : (8 / (1 / (L * (m : ℝ)))) ^ s * (m : ℝ) ^ (2 * s) =
+      (8 * L) ^ s * (m : ℝ) ^ (3 * s) := by
+    rw [one_div, div_inv_eq_mul, show 8 * (L * (m : ℝ)) = (8 * L) * (m : ℝ) by ring, mul_pow,
+      show 3 * s = s + 2 * s by omega, pow_add]
+    ring
+  rw [hscale]
 
 end Mathematics212

@@ -1,6 +1,6 @@
-import Mathematics212.CoprimeMobiusSigned
-import Mathematics212.CoprimeMobiusFinite
-import Mathematics212.PrimePowerMellin
+import Mathematics212Legacy.CoprimeMobiusSigned
+import Mathematics212Legacy.CoprimeMobiusFinite
+import Mathematics212Legacy.PrimePowerMellin
 
 /-!
 # Coprime Signed-Square Algebra & Mellin–Zeta Bridges
