@@ -39,10 +39,14 @@
 \subjclass[2020]{41A17, 41A60, 30B10, 26D05}
 \keywords{Remez inequality, Markov inequality, Chebyshev polynomials, Gevrey asymptotics, reciprocal sampling}
 
+% Bind the tracked PDF to its actual sources for the repository check.
+\ifdefined\pdfmdfivesum
+  \pdfinfo{/SourceChecksums (\pdfmdfivesum file {main.tex} \pdfmdfivesum file {references.bib})}
+\fi
 \begin{document}
 
 \begin{abstract}
-Let $\alpha > 0$ and $C, R > 0$, and suppose $(P_m)_{m \ge 0}$ is a sequence of real polynomials with $\deg P_m \le m$ satisfying $|P_m(k^{-\alpha})| \le C R^{-m}$ for all integers $m \ge 0$ and $k \ge 1$. We prove that the sampled generating function $q_n(u) = \sum_{m=0}^\infty P_m(n^{-\alpha})\, u^m$ admits a Gevrey-$\alpha$ asymptotic expansion in $n^{-\alpha}$ as $n \to \infty$ whose coefficient functions $A_s(u) = \sum_{m=0}^\infty ([X^s]P_m)\, u^m$ are holomorphic on the entire open disk $|u| < R$. On every closed subdisk $|u| \le r < R$, a single scale parameter $L = L(r/R, \alpha) \ge 1$ yields uniform remainder control of order $K_r H_r^p \,\Gamma(\alpha p + 1)\, n^{-\alpha p}$; in the harmonic case $\alpha = 1$, the bounds take the explicit form $|A_s(u)| \le (C/d)(27L/d^3)^s s!$ and $|q_n(u) - \sum_{s=0}^{p-1} A_s(u) n^{-s}| \le (7C/6d)(27L/d^3)^p\, p!/n^p$ with $d = 1 - (r/R)e^{2/\sqrt{L}} > 0$. The Gevrey order $\alpha$ is sharp on every disk $r \in (0, R)$, as witnessed by $P_m(t) = R^{-m}\prod_{j=1}^m (1 - j^\alpha t)$. By contrast, if the sample bound at $\alpha = 1$ is imposed only on the minimal triangular array $1 \le k \le m + 1$, the guaranteed radius of convergence of $A_0(u)$ drops from $R$ to $Rw$, where $w e^w = e^{-1}$ ($w \approx 0.2785$), and this radius is sharp. All main theorems of the paper have been formally verified in Lean~4.
+Let $\alpha,C,R>0$ and let $P_m$ be real polynomials of degree at most $m$ satisfying $|P_m(k^{-\alpha})|\le C R^{-m}$ for every $m\ge0$ and $k\ge1$. We prove that $q_n(u)=\sum_{m\ge0}P_m(n^{-\alpha})u^m$ has a uniform Gevrey-$\alpha$ expansion in $n^{-\alpha}$ on each closed subdisk of $|u|<R$. Its coefficients $A_s(u)=\sum_{m\ge0}([X^s]P_m)u^m$ are holomorphic there. The product $R^{-m}\prod_{j=1}^m(1-j^\alpha t)$ shows that no smaller Gevrey order suffices. For $\alpha=1$ and $d=1-(r/R)e^{2/\sqrt L}>0$, the error after $p$ terms on $|u|\le r$ is at most $(7C/6d)(27L/d^3)^p p!/n^p$. If only the first $m+1$ reciprocal samples are bounded, the sharp guaranteed radius for $A_0$ falls to $Rw$, where $we^w=e^{-1}$. The accompanying Lean~4 library proves the real-family remainder and holomorphy results, the reciprocal estimates for complex families, the coefficient lower bounds and the triangular growth limits.
 \end{abstract}
 
 \maketitle
@@ -50,13 +54,13 @@ Let $\alpha > 0$ and $C, R > 0$, and suppose $(P_m)_{m \ge 0}$ is a sequence of 
 \section{Introduction}
 \label{sec:intro}
 
-Recovering analytic data or high-order derivatives of polynomials from discrete samples is notoriously unstable on equispaced grids: Runge's phenomenon and the impossibility theorem of Platte, Trefethen, and Kuijlaars~\cite{platte2011} (refined by Adcock, Platte, and Shadrin~\cite{adcock2019}) show that linear oversampling cannot avert exponential amplification. On reciprocal grids $\{k^{-\alpha} : k \ge 1\}$ ($\alpha > 0$), the behavior splits sharply between finite triangular arrays and full sequences.
+How much of a generating function can be recovered from bounds on polynomial samples? For equispaced samples, Platte, Trefethen and Kuijlaars~\cite{platte2011} showed that geometric convergence for analytic functions entails exponential ill-conditioning. Adcock, Platte and Shadrin~\cite{adcock2019} relate stable approximation rates to the sampling distribution. We study a different question on $\{k^{-\alpha}:k\ge1\}$, namely how the number of controlled ranks affects the guaranteed radius and the growth of the Taylor coefficients.
 
 Suppose $(P_m)_{m \ge 0}$ is a sequence of real polynomials with $\deg P_m \le m$ obeying a geometric sample envelope $|P_m(k^{-\alpha})| \le C R^{-m}$ ($C, R > 0$), and form the sampled generating series
 \[
   q_n(u) = \sum_{m=0}^\infty P_m(n^{-\alpha})\, u^m.
 \]
-When $\alpha = 1$ and the bound is imposed only on the minimal triangular array $1 \le k \le m + 1$ (matching the $m + 1$ degrees of freedom of $P_m$), classical reciprocal extrapolation~\cite{wimp1981,abate1995} still amplifies values exponentially at the origin: as shown in Section~\ref{sec:triangular}, the worst-case value $|P_m(0)|$ grows like $w^{-m}$, where $w \approx 0.2785$ is the unique positive root of $w e^w = e^{-1}$, shrinking the guaranteed radius of convergence of $A_0(u) = \sum_{m=0}^\infty P_m(0)\, u^m$ from $R$ to $Rw$.
+When $\alpha = 1$ and the bound is imposed only on the minimal triangular array $1 \le k \le m + 1$ (matching the $m + 1$ degrees of freedom of $P_m$), classical reciprocal extrapolation~\cite{wimp1981,abate1995} still amplifies values exponentially at the origin: as shown in Section~\ref{sec:triangular}, the maximal ratio $|P_m(0)|/(C R^{-m})$ has $m$-th root tending to $w^{-1}$, where $w \approx 0.2785$ is the unique positive root of $w e^w = e^{-1}$, shrinking the guaranteed radius of convergence of $A_0(u) = \sum_{m=0}^\infty P_m(0)\, u^m$ from $R$ to $Rw$.
 
 Imposing $|P_m(k^{-\alpha})| \le C R^{-m}$ for \emph{all} integers $k \ge 1$ removes this radius loss completely. Continuity at $0$ immediately forces $|P_m(0)| \le C R^{-m}$, restoring radius $R$ for $A_0(u)$. More surprisingly, because the successive gaps $j^{-\alpha} - (j+1)^{-\alpha}$ decrease toward $0$, the grid crowds the origin tightly enough to control every derivative of $P_m$ on a degree-dependent window $[0, (Lm)^{-\alpha}]$ with an exponential penalty per degree that can be made arbitrarily small. Every coefficient profile $A_s(u) = \sum_{m=0}^\infty ([X^s]P_m)\, u^m$ is therefore holomorphic on the entire open disk $|u| < R$, while $q_n(u)$ admits a uniform Gevrey-$\alpha$ asymptotic expansion~\cite{balser2000} in $n^{-\alpha}$ on every closed subdisk, with sharp Gevrey order $\alpha$.
 
@@ -91,15 +95,18 @@ Then:
 \end{enumerate}
 \end{theorem}
 
-The expansion~\eqref{eq:main-gevrey-alpha} is genuinely asymptotic in $n^{-\alpha}$: at fixed $n$, the remainder bound grows like $\Gamma(\alpha p + 1)$ as $p \to \infty$, with optimal truncation near $p \asymp n / H_r^{1/\alpha}$ achieving exponentially small error in $n$. By phase rotation ($t \mapsto \RePart(e^{i\theta} P_m(t))$) and the integral form of Taylor's remainder, all bounds in Theorem~\ref{thm:main} extend verbatim to complex polynomials $P_m \in \C[X]$ without losing a single constant (Corollary~\ref{cor:explicit-rate-complex}). Optimizing the window scale $L$ as a function of $\delta := 1 - r/R$ yields the explicit boundary rate $H_r = O_\alpha(\delta^{-(2+3\alpha)})$; for $\alpha = 1$, taking $L = \lceil 25/\delta^2 \rceil$ gives $H_r \le 3250/\delta^5$.
+By Stirling's formula, taking $p\sim n/(\alpha H_r^{1/\alpha})$ in~\eqref{eq:main-gevrey-alpha} gives exponentially small error as $n\to\infty$. By phase rotation ($t \mapsto \RePart(e^{i\theta} P_m(t))$) and the integral form of Taylor's remainder, all bounds in Theorem~\ref{thm:main} extend verbatim to complex polynomials $P_m \in \C[X]$ with the same constants (Corollary~\ref{cor:explicit-rate-complex}). Choosing the window scale $L$ as a function of $\delta := 1 - r/R$ yields the explicit boundary rate $H_r = O_\alpha(\delta^{-(2+3\alpha)})$; for $\alpha = 1$, taking $L = \lceil 25/\delta^2 \rceil$ gives $H_r \le 3250/\delta^5$.
 
-The origin of the Gevrey-$\alpha$ scaling $\Gamma(\alpha p + 1)$ can be read off in one line. Fix $L \ge 1$ and zoom in to the shrinking window $[0, (Lm)^{-\alpha}]$. Because $P_m'$ has at most $m - 1$ real roots, Rolle's theorem forbids $|P_m|$ from exceeding $B_m = C R^{-m}$ on more than $m - 1$ open grid gaps $((j+1)^{-\alpha}, j^{-\alpha})$ inside $[0, (Lm)^{-\alpha}]$. Even if the polynomial violates its bound on the $m$ widest gaps nearest the right endpoint, the good set $E = \{t \in [0, (Lm)^{-\alpha}] : |P_m(t)| \le B_m\}$ retains measure at least $((L+1)m)^{-\alpha}$, a fraction $(1 + 1/L)^{-\alpha}$ of the window. Remez's inequality therefore controls $|P_m|$ uniformly on $[0, (Lm)^{-\alpha}]$ up to a small exponential factor $e^{c_\alpha m/\sqrt{L}}$. Next, V.~A. Markov's inequality~\cite{markov1889,markov1892,duffinschaeffer1941} bounds the $s$-th derivative of a degree-$m$ polynomial on $[-1, 1]$ by $O(m^{2s}/(2s - 1)!!)$; rescaling to $[0, (Lm)^{-\alpha}]$ multiplies each derivative by $O((Lm)^\alpha)$, lifting the Taylor estimate to $O((4L^\alpha)^s m^{(2+\alpha)s}/(2s)!)$ uniformly across the window. Summing $m^{(2+\alpha)s} \sigma^m$ over degree $m$ generates $\Gamma((2+\alpha)s + 1)$, and the ratio
+To see where the Gevrey order comes from, fix an integer $L\ge\max(1,\alpha)$ and a degree bound $m\ge1$. A constant polynomial satisfies the sample bound throughout the window $[0,(Lm)^{-\alpha}]$. For nonconstant $P_m$, each gap where $|P_m|$ exceeds $B_m=C R^{-m}$ contains a distinct root of $P_m'$. There are at most $m-1$ such gaps. Discarding the lengths of the $m$ widest gaps leaves a good set of measure at least $((L+1)m)^{-\alpha}$. Remez's inequality gives a uniform bound on the window with penalty $e^{b_\alpha m/\sqrt L}$. Rescaling the Markov inequality~\cite{markov1890,markov1892,duffinschaeffer1941} gives a bound on the $s$-th Taylor coefficient with factor $(4L^\alpha)^s m^{(2+\alpha)s}/(2s)!$. The geometric moments in Section~\ref{sec:proof-main} lead to a factorial ratio whose scale is explained by Stirling's formula. For fixed $\alpha>0$ and $s\to\infty$,
 \[
-  \frac{\Gamma((2+\alpha)s + 1)}{(2s)!} \asymp c_\alpha^s\, \Gamma(\alpha s + 1)
+  \frac{\Gamma((2+\alpha)s+1)}{(2s)!\,\Gamma(\alpha s+1)}
+  \sim \sqrt{\frac{2+\alpha}{4\pi\alpha s}}\,
+  \left(\frac{(2+\alpha)^{2+\alpha}}{4\alpha^\alpha}\right)^s.
 \]
-is precisely Gevrey-$\alpha$ growth (for $\alpha = 1$, $(3s)!/(2s)! = \binom{3s}{s} s! \le (27/4)^s s!$). To pass from coefficient bounds to the remainder~\eqref{eq:main-gevrey-alpha}, we split the sum over $m$ at the threshold $Lm = n$: when $Lm \le n$, the sample point $n^{-\alpha}$ sits inside our Remez--Markov window $[0, (Lm)^{-\alpha}]$ and Taylor's remainder formula applies directly; when $n < Lm$, trading powers of $n^\alpha$ for powers of $(Lm)^\alpha$ controls the sample value and the truncated Taylor polynomial separately.
+For $\alpha=1$ the elementary bound $\binom{3s}{s}\le(27/4)^s$ suffices. To estimate the remainder we split at $Lm=n$. When $Lm\le n$, Taylor's formula applies inside the window. When $Lm>n$, we bound the sample and the truncated polynomial separately.
 
-All main theorems of this paper, together with the supporting Remez, Bernstein--van der Corput--Schaake~\cite{bernstein1912,vandercorput1935,vandercorput1936}, and A.~A. and V.~A. Markov inequalities, have been formally verified in Lean~4; the formal library and dependency blueprint are archived alongside the source repository. See also~\cite{greilhuber2026} for a recent Lean~4 formalization of multivariate Remez-type inequalities.
+\noindent\textit{Scope of the formalization.}
+Lean~4 proves the Remez and Markov estimates, the real-family expansion for every $\alpha>0$ and the reciprocal estimates for real and complex families. The library also includes the Bernstein--van der Corput--Schaake inequality~\cite{bernstein1912,vandercorput1935,vandercorput1936}. The fractional series in Lean start at $m=1$. Restoring the constant $P_0$ adds the same term to $q_n$ and $A_0$, so it cancels for $p\ge1$. The paper deduces optimal Gevrey order from the checked coefficient lower bound and the sharp radius from the checked root limits. The general complex extension and boundary-rate argument are given here, with the case $\alpha=1$ also formalized. The companion blueprint lists the declarations. For related multivariate formalization see~\cite{greilhuber2026}.
 
 
 
@@ -157,7 +164,7 @@ Expanding $P(b)$ via Lagrange interpolation at the nodes $x_0, \dots, x_m \in K$
 Since $t_0 < \dots < t_m = 1 \le Y$, the denominator $\prod_{i \ne k}(t_k - t_i)$ has $m - k$ negative factors, matching the alternating values $T_m(t_k) = (-1)^{m-k}$. The right-hand sum is therefore the Lagrange interpolant of $T_m$ at $t_0, \dots, t_m$ evaluated at $Y$, which equals $T_m(Y)B$. Finally, for $E = [a, a + \mu]$ and $P(t) = B\,T_m(2(t-a)/\mu - 1)$, $|P(t)| \le B$ on $E$ and $P(b) = B\,T_m(2(b-a)/\mu - 1)$, showing exact sharpness.
 \end{proof}
 
-Notice that the proof of Steps~2--3 remains valid verbatim for any $x \ge b$, recovering Chebyshev's classical exterior growth inequality $|P(x)| \le T_m(|x|)B$ when $E = [-1, 1]$. For broader background on Remez-type inequalities and their applications, see Ganzburg~\cite{ganzburg2001}. We now couple Theorem~\ref{thm:remez} with Rolle's theorem on any decreasing null sequence whose successive gaps shrink.
+Notice that the proof of Steps~2--3 gives $|P(x)|\le B\,T_m(2(x-a)/|E|^*-1)$ for $x\ge b$ by using $[a,x]$, recovering Chebyshev's classical exterior growth inequality $|P(x)| \le T_m(|x|)B$ when $E = [-1, 1]$. For broader background on Remez-type inequalities and their applications, see Ganzburg~\cite{ganzburg2001}. We now couple Theorem~\ref{thm:remez} with Rolle's theorem on any decreasing null sequence whose successive gaps shrink.
 
 \begin{lemma}[Antitone-gap good-set measure]
 \label{lem:antitone-measure}
@@ -340,15 +347,15 @@ Figure~\ref{fig:remez-grid} summarizes how Lemma~\ref{lem:antitone-measure} and 
 \label{cor:remez-window}
 Let $\alpha > 0$, let $L, m \ge 1$ be integers, and suppose $P \in \R[X]$ has $\deg P \le m$ and $|P(n^{-\alpha})| \le B$ ($B \ge 0$) for all $n \ge Lm$. Set
 \begin{equation}
-\label{eq:c-alpha}
-  c_\alpha := \begin{cases}
+\label{eq:window-constant}
+  b_\alpha := \begin{cases}
     2\sqrt{\alpha}, & 0 < \alpha \le 1, \\
     2\sqrt{2\alpha}, & \alpha > 1.
   \end{cases}
 \end{equation}
 Whenever $0 < \alpha \le 1$, or $\alpha > 1$ and $L \ge \alpha$, one has
 \[
-  \sup_{t \in [0, (Lm)^{-\alpha}]} |P(t)| \le \exp\!\left(\frac{c_\alpha m}{\sqrt{L}}\right) B.
+  \sup_{t \in [0, (Lm)^{-\alpha}]} |P(t)| \le \exp\!\left(\frac{b_\alpha m}{\sqrt{L}}\right) B.
 \]
 \end{corollary}
 
@@ -365,12 +372,12 @@ using $e^t \le 1 + (e - 1)t \le 1 + 2t$ on $[0, 1]$; thus the Chebyshev argument
 \[
   T_m(1 + \delta) = \cosh(m\eta) \le e^{m\eta} \le e^{m\sqrt{2\delta}}.
 \]
-Setting $\delta = 2\alpha/L$ for $0 < \alpha \le 1$ and $\delta = 4\alpha/L$ for $\alpha > 1$ yields $\sqrt{2\delta} = c_\alpha/\sqrt{L}$, and monotonicity of $T_m$ on $[1, \infty)$ completes the proof.
+Setting $\delta = 2\alpha/L$ for $0 < \alpha \le 1$ and $\delta = 4\alpha/L$ for $\alpha > 1$ yields $\sqrt{2\delta} = b_\alpha/\sqrt{L}$, and monotonicity of $T_m$ on $[1, \infty)$ completes the proof.
 \end{proof}
 
-Discrete Remez inequalities on fixed intervals were established by Yomdin~\cite{yomdin2011} using metric entropy, and dense-sample Markov transfers on finite grids also play a key role in~\cite[Lemma~4.2]{chen2026}. Our mechanism differs by letting the interval $[0, (Lm)^{-\alpha}]$ shrink with degree $m$, trading interval length for an arbitrarily small exponential factor $e^{c_\alpha m/\sqrt{L}}$ that preserves the full disk of holomorphy $|u| < R$.
+Discrete Remez inequalities on fixed intervals were established by Yomdin~\cite{yomdin2011} using metric entropy, and dense-sample Markov transfers on finite grids also play a key role in~\cite[Lemma~4.2]{chen2026}. Our mechanism differs by letting the interval $[0, (Lm)^{-\alpha}]$ shrink with degree $m$, trading interval length for an arbitrarily small exponential factor $e^{b_\alpha m/\sqrt{L}}$ that preserves the full disk of holomorphy $|u| < R$.
 
-Two explicit constructions show that neither the Gevrey order $\alpha$ nor the extra $m^\alpha$ derivative factor forced by shrinking the window can be improved on $\{n^{-\alpha}\}$.
+The first-derivative Markov factor at zero on $\{k^{-\alpha}:k\ge1\}\cup\{0\}$ has order $n^{2+\alpha}$ for degree bound $n$, by Erd\'elyi, Kro\'o and Szabados~\cite[Example~2]{erdelyi2000}. Part~(2) below gives an explicit witness for this order. Lean checks the derivative witnesses for $\alpha=1$ and $1/2$. Part~(1) gives a coefficient lower bound for every $\alpha>0$.
 
 \begin{proposition}[Sharpness of Gevrey order and derivative scaling on $\{n^{-\alpha}\}$]
 \label{prop:sharpness}
@@ -389,13 +396,13 @@ Let $\alpha > 0$.
 \end{proposition}
 
 \begin{proof}
-For both families, every factor $1 - j^\alpha k^{-\alpha}$ ($1 \le j \le m$) vanishes when $1 \le k \le m$ and lies in $(0, 1)$ when $k > m$. In~(2), when $k > m$ we also have $1 - 2(m/k)^\alpha \in (-1, 1)$, so $|T_m(1 - 2m^\alpha k^{-\alpha})| \le 1$, giving $|Q_m(k^{-\alpha})| \le 1$ for all $k \ge 1$.
+For $1\le k\le m$, the factor indexed by $j=k$ vanishes in both products. For $k>m$, every factor $1-j^\alpha k^{-\alpha}$ lies in $(0,1)$. In~(2), when $k > m$ we also have $1 - 2(m/k)^\alpha \in (-1, 1)$, so $|T_m(1 - 2m^\alpha k^{-\alpha})| \le 1$, giving $|Q_m(k^{-\alpha})| \le 1$ for all $k \ge 1$.
 
 In~(1), expanding the product shows that
 \[
   (-1)^s [X^s]P_m = R^{-m} \sum_{1 \le j_1 < \dots < j_s \le m} (j_1 \cdots j_s)^\alpha \ge 0
 \]
-for every $0 \le s \le m$ (and $0$ for $s > m$). Thus every term in $A_s(r) = \sum_{m=s}^\infty ([X^s]P_m)\, r^m$ has the same sign $(-1)^s$, so there is no cancellation across $m$. Keeping only the $m = s$ term yields $|A_s(r)| \ge (r/R)^s \prod_{j=1}^s j^\alpha = (r/R)^s (s!)^\alpha$.
+for every $0 \le s \le m$ (and $0$ for $s > m$). For fixed $s$, $|[X^s]P_m|\le R^{-m}\binom{m}{s}m^{\alpha s}$ for $m\ge1$, which gives absolute convergence at $r<R$. Thus every term in $A_s(r) = \sum_{m=s}^\infty ([X^s]P_m)\, r^m$ has the same sign $(-1)^s$, so there is no cancellation across $m$. Keeping only the $m = s$ term yields $|A_s(r)| \ge (r/R)^s \prod_{j=1}^s j^\alpha = (r/R)^s (s!)^\alpha$.
 
 In~(2), evaluating $T_m(1) = 1$ and $T_m'(1) = m^2$ (see~\eqref{eq:cheb-deriv-one} below) and differentiating $Q_m$ at $t = 0$ gives
 \[
@@ -451,7 +458,7 @@ Evaluating at $x = 1$ yields $(2j + 1) T_m^{(j+1)}(1) = (m^2 - j^2) T_m^{(j)}(1)
 \label{eq:cheb-deriv-one}
   T_m^{(s)}(1) = \frac{\prod_{j=0}^{s-1}(m^2 - j^2)}{(2s - 1)!!}.
 \end{equation}
-Extending the endpoint bound $|P^{(s)}(\pm 1)| \le B\,T_m^{(s)}(1)$ to every interior point $x \in [-1, 1]$ is V.~A. Markov's theorem~\cite{markov1892}, proved via Chebyshev-node majorization by Duffin and Schaeffer~\cite{duffinschaeffer1941}; this establishes~\eqref{eq:markov-interior}.
+For $s\ge1$, Duffin and Schaeffer~\cite{duffinschaeffer1941} prove~\eqref{eq:markov-interior} assuming the bound only at the $m+1$ Chebyshev extrema. The Lean proof follows Shadrin's interpolation and interlacing argument~\cite{shadrin1992}. At $s=0$ the full interval hypothesis gives the assertion directly.
 
 \emph{Part (2).} Let $h > 0$, let $x \in [0, h]$, and suppose $|P(t)| \le M$ on $[0, h]$. If $s > m$, then $P^{(s)} \equiv 0$ and~\eqref{eq:markov-window} is trivial; assume $0 \le s \le m$. Set $Q(y) := P\bigl(\frac{h}{2}(y + 1)\bigr)$ and $y_0 := \frac{2x}{h} - 1 \in [-1, 1]$. Then $\deg Q \le m$, $|Q(y)| \le M$ on $[-1, 1]$, and $Q^{(s)}(y_0) = (h/2)^s P^{(s)}(x)$. Applying~\eqref{eq:markov-interior} at $y_0$ and using $\prod_{j=0}^{s-1}(m^2 - j^2) \le m^{2s}$ together with $2^s s!\, (2s - 1)!! = (2s)!$ yields
 \begin{equation}
@@ -534,7 +541,7 @@ Let $\alpha > 0$, $C, R > 0$, and $0 \le r < R$, and suppose $(P_m)_{m \ge 0}$ a
 \[
   \sigma := \frac{r}{R} \exp\!\left(\frac{c_\alpha}{\sqrt{L}}\right) < 1,
 \]
-where $c_\alpha$ is given by~\eqref{eq:c-alpha}, and set $d := 1 - \sigma \in (0, 1]$. Define
+where $c_1=2$ and $c_\alpha=2\sqrt{2\alpha}$ for $\alpha\ne1$. Set $d := 1 - \sigma \in (0, 1]$. Define
 \[
   \Lambda_\alpha := \frac{e^\alpha (2 + \alpha)^{2+\alpha}}{\alpha^\alpha}.
 \]
@@ -564,8 +571,11 @@ Then:
 \end{enumerate}
 \end{proposition}
 
+\noindent The parameterized fractional theorem in Lean uses $2\sqrt{2\alpha}$ for every $\alpha>0$. At $\alpha=1$ we use the separate reciprocal theorem with $c_1=2$. For $0<\alpha<1$ the stronger window estimate~\eqref{eq:window-constant} also permits $2\sqrt{\alpha}$ in the argument below. The fractional remainder theorem bounds the modulus of the summed error. The bound on the absolute sum in~\eqref{eq:prop-rem-alpha} is a stronger intermediate estimate proved here.
+
 \begin{proof}
-For every $m \ge 1$, Corollary~\ref{cor:remez-window} with $B = C R^{-m}$ yields $\sup_{t \in [0, (Lm)^{-\alpha}]} |P_m(t)| \le M_m := C R^{-m} e^{c_\alpha m/\sqrt{L}}$. Note that $M_m r^m = C \sigma^m$.
+Since $b_\alpha\le c_\alpha$, Corollary~\ref{cor:remez-window} with $B = C R^{-m}$ yields for every $m\ge1$
+$\sup_{t \in [0, (Lm)^{-\alpha}]} |P_m(t)| \le M_m := C R^{-m} e^{c_\alpha m/\sqrt{L}}$. Note that $M_m r^m = C \sigma^m$.
 
 \emph{Coefficient profiles.} For $s = 0$, continuity of $P_m$ at $0$ gives $|[X^0]P_m| = |P_m(0)| \le C R^{-m}$ for every $m \ge 0$, so
 \[
@@ -683,7 +693,7 @@ for every $p \ge 1$. On the other hand, Proposition~\ref{prop:sharpness}(1) give
 since $\alpha > \beta$ forces $p^\alpha/(\beta p + 1)^\beta \to \infty$, contradicting $|A_p(r)| \le K H^p\,\Gamma(\beta p + 1)$. Hence no Gevrey exponent $\beta < \alpha$ can hold.
 \end{proof}
 
-Optimizing $L$ in terms of the boundary distance $\delta = 1 - r/R$ removes the implicit scale parameter, while a phase-rotation argument extends all estimates verbatim to complex polynomials.
+Choosing $L$ in terms of the boundary distance $\delta = 1 - r/R$ removes the implicit scale parameter, while a phase-rotation argument extends all estimates verbatim to complex polynomials.
 
 \begin{corollary}[Explicit boundary rate and complex polynomial families]
 \label{cor:explicit-rate-complex}
@@ -705,7 +715,7 @@ Let $\alpha > 0$ and $C, R > 0$, and suppose $(P_m)_{m \ge 0}$ are \emph{complex
 \end{corollary}
 
 \begin{proof}
-\emph{Part (1).} Fix $P \in \C[X]$ with $\deg P \le m$ and $|P(k^{-\alpha})| \le B$ for all $k \ge 1$. For any $x \in [0, (Lm)^{-\alpha}]$, choose $\varphi \in \R$ such that $e^{i\varphi} P(x) = |P(x)|$, and set $Q(t) := \RePart(e^{i\varphi} P(t)) \in \R[X]$. Then $\deg Q \le m$ and $|Q(k^{-\alpha})| \le |P(k^{-\alpha})| \le B$ for all $k \ge 1$, so Corollary~\ref{cor:remez-window} applied to $Q$ gives $|P(x)| = Q(x) \le e^{c_\alpha m/\sqrt{L}} B$. Hence $\sup_{[0,(Lm)^{-\alpha}]} |P| \le M := e^{c_\alpha m/\sqrt{L}} B$ with no loss. Applying the same phase rotation to $P^{(s)}(x)$ extends~\eqref{eq:markov-window} verbatim to $\C[X]$. Finally, for $Lm \le n$, the integral form of Taylor's theorem gives
+\emph{Part (1).} Fix $P \in \C[X]$ with $\deg P \le m$ and $|P(k^{-\alpha})| \le B$ for all $k \ge 1$. For any $x \in [0, (Lm)^{-\alpha}]$, choose $\varphi \in \R$ such that $e^{i\varphi} P(x) = |P(x)|$, and set $Q(t) := \RePart(e^{i\varphi} P(t)) \in \R[X]$. Then $\deg Q \le m$ and $|Q(k^{-\alpha})| \le |P(k^{-\alpha})| \le B$ for all $k \ge 1$, so Corollary~\ref{cor:remez-window} applied to $Q$ gives $|P(x)| = Q(x) \le e^{c_\alpha m/\sqrt{L}} B$. Hence $\sup_{[0,(Lm)^{-\alpha}]} |P| \le M := e^{c_\alpha m/\sqrt{L}} B$ with the same constant. Applying the same phase rotation to $P^{(s)}(x)$ extends~\eqref{eq:markov-window} verbatim to $\C[X]$. Finally, for $Lm \le n$, the integral form of Taylor's theorem gives
 \[
   P_m(n^{-\alpha}) - \sum_{s=0}^{p-1} ([X^s]P_m)\, n^{-\alpha s}
   = \frac{1}{(p - 1)!} \int_0^{n^{-\alpha}} (n^{-\alpha} - y)^{p-1} P_m^{(p)}(y)\dd y,
@@ -736,7 +746,7 @@ along with $C/d \le 5C/(3\delta)$ and $7C/(6d) \le 35C/(18\delta)$.
 \section{Triangular Sampling Loss, Small-Disk Comparison, and Open Questions}
 \label{sec:triangular}
 
-Theorem~\ref{thm:main} imposes the envelope $|P_m(k^{-\alpha})| \le C R^{-m}$ at every rank $k \ge 1$. Two comparisons clarify why both the all-rank hypothesis and the Remez--Markov transfer are essential (see Figure~\ref{fig:disks}): restricting to the minimal triangular array $1 \le k \le m + 1$ shrinks the guaranteed disk of convergence by an exact Lambert-$W$ factor, while an elementary forward-difference argument achieves a smaller Gevrey base near $u = 0$ at the cost of a hard radius ceiling well inside $|u| < R$.
+Figure~\ref{fig:disks} compares two changes to Theorem~\ref{thm:main}. Restricting the hypothesis to the first $m+1$ reciprocal samples changes the sharp guaranteed radius for $A_0$. Keeping all samples and using a forward-difference estimate gives a smaller Gevrey base near the origin on a sufficient subdisk.
 
 \begin{figure}[tb]
 \centering
@@ -759,7 +769,7 @@ Theorem~\ref{thm:main} imposes the envelope $|P_m(k^{-\alpha})| \le C R^{-m}$ at
   \fill[figtintred] (0,0) circle (0.808);
   \draw[figcrimson, line width=0.95pt] (0,0) circle (0.808);
 
-  % Inner disk |u| < R / (12 sqrt e) (forward-difference ceiling)
+  % Inner disk |u| < R / (12 sqrt e) (forward-difference guarantee)
   \fill[figink] (0,0) circle (0.147);
 
   % Coordinate axes
@@ -787,7 +797,7 @@ Theorem~\ref{thm:main} imposes the envelope $|P_m(k^{-\alpha})| \le C R^{-m}$ at
   \fill[fignavy] (1.889, 2.20) circle (1.5pt);
   \node[anchor=west, align=left, text width=6.75cm, inner sep=0pt] at (4.48, 2.15) {%
     \textcolor{fignavy}{\textbf{All-rank sampling ($k \ge 1$): $|u| < R$}}\\[1pt]
-    {\scriptsize Theorem~\ref{thm:main}; every $A_s$ holomorphic, uniform Gevrey-$\alpha$ expansion (sharp order $\alpha$), $H_r = O_\alpha(\delta^{-(2+3\alpha)})$.}%
+    {\scriptsize Theorem~\ref{thm:main} gives holomorphic profiles and a uniform expansion of sharp Gevrey order $\alpha$ on each strict subdisk.}%
   };
 
   % Callout 2: Middle disk |u| < Rw (y = +0.58, hits circle at x = sqrt(0.808^2 - 0.58^2) = 0.563)
@@ -796,7 +806,7 @@ Theorem~\ref{thm:main} imposes the envelope $|P_m(k^{-\alpha})| \le C R^{-m}$ at
   \fill[figcrimson] (0.563, 0.58) circle (1.5pt);
   \node[anchor=west, align=left, text width=6.75cm, inner sep=0pt] at (4.48, 0.53) {%
     \textcolor{figcrimson}{\textbf{Triangular ($1 \le k \le m{+}1$): $|u| < Rw$}}\\[1pt]
-    {\scriptsize Theorem~\ref{thm:triangular}; $w \approx 0.2785$ ($we^w = e^{-1}$), sharp radius ceiling for $A_0(u)$ even when every $q_j$ is a polynomial.}%
+    {\scriptsize Theorem~\ref{thm:triangular} gives the sharp radius $Rw$ for $A_0$, even for polynomial rows $q_j$ ($w\approx 0.2785$).}%
   };
 
   % Callout 3: Inner disk |u| < R / (12 sqrt e) (y = -1.30)
@@ -804,11 +814,11 @@ Theorem~\ref{thm:main} imposes the envelope $|P_m(k^{-\alpha})| \le C R^{-m}$ at
     (4.30, -1.30) -- (1.30, -1.30) -- (0.17, -0.17);
   \node[anchor=west, align=left, text width=6.75cm, inner sep=0pt] at (4.48, -1.35) {%
     \textcolor{figink}{\textbf{Forward-difference bound: $|u| < R/(12\sqrt{e})$}}\\[1pt]
-    {\scriptsize Proposition~\ref{prop:small-disk} ($\approx 0.0505\,R$); elementary Newton-basis proof with Gevrey base $4$, diverging outside this disk.}%
+    {\scriptsize Proposition~\ref{prop:small-disk} gives Gevrey base $4$ on this sufficient subdisk ($\approx 0.0505\,R$).}%
   };
 
 \end{tikzpicture}
-\caption{To-scale comparison of the three analytic regimes in the complex $u$-plane for a polynomial family satisfying $|P_m(k^{-1})| \le C R^{-m}$. Imposing the sample bound on all ranks $k \ge 1$ via the shrinking-window Remez--Markov transfer restores the full disk $|u| < R$, whereas triangular sampling caps the guaranteed radius of $A_0$ at $Rw \approx 0.2785\,R$ and the elementary forward-difference expansion converges only on $|u| < R/(12\sqrt{e}) \approx 0.0505\,R$.}
+\caption{Reciprocal sampling, drawn to scale. All ranks give estimates on every strict subdisk of $|u|<R$. The triangular guarantee for $A_0$ is sharp at $Rw\approx0.2785\,R$. The inner circle records the range of the geometric majorant in Proposition~\ref{prop:small-disk}.}
 \label{fig:disks}
 \end{figure}
 
@@ -818,7 +828,7 @@ For each integer $m \ge 1$, let $\mathcal{P}_m$ be the class of complex polynomi
 \[
   B_m(d) := \sup_{P \in \mathcal{P}_m} \sup_{|t| \le d/m} |P(t)|.
 \]
-Classical reciprocal extrapolation formulas due to Salzer and Wimp~\cite{wimp1981,abate1995} exhibit exponential coefficient growth as $m \to \infty$; the next theorem determines the exact exponential growth rate of $B_m(d)$ and shows that triangular sampling shrinks the guaranteed radius of convergence of $A_0(u)$ by an exact Lambert-$W$ factor, even when every fixed-rank series is a polynomial.
+Classical reciprocal extrapolation formulas due to Salzer and Wimp~\cite{wimp1981} (see also~\cite[equations (1.13)--(1.14)]{abate1995} with $n=m+1$ and reversed indices) exhibit exponential coefficient growth as $m \to \infty$; the next theorem determines the exact exponential growth rate of $B_m(d)$ and shows that triangular sampling shrinks the guaranteed radius of convergence of $A_0(u)$ by an exact Lambert-$W$ factor, even when every fixed-rank series is a polynomial.
 
 \begin{theorem}[Triangular reciprocal sampling radius loss]
 \label{thm:triangular}
@@ -859,7 +869,7 @@ Note that the $j = 1$ summand satisfies
 \[
   |L_1(-d/m)| = \frac{1}{m!} \prod_{h=2}^{m+1} \left(1 + \frac{hd}{m}\right) \le \frac{(1 + 2d)^m}{m!} \longrightarrow 0 \qquad (m \to \infty),
 \]
-so it is super-exponentially negligible compared with $B_m(d) \ge 1$ (imposing $P(1) = 0$ would omit only this vanishing term and leave $B_m(d)^{1/m}$ unchanged). At $d = 0$, putting $i = j - 1 \in \{0, 1, \dots, m\}$ gives
+so it is super-exponentially negligible compared with $B_m(d) \ge 1$ (imposing $P(1) = 0$ would omit only this vanishing term and leave the limit of $B_m(d)^{1/m}$ unchanged). At $d = 0$, putting $i = j - 1 \in \{0, 1, \dots, m\}$ gives
 \[
   B_m(0) = \sum_{i=0}^m \binom{m}{i} \frac{(i + 1)^m}{m!}.
 \]
@@ -925,14 +935,14 @@ Summing over $1 \le h \le m$ and adding the final term $\frac{1}{m}\psi((m + 1)/
 Hence $\Pi_m(d)^{1/m} \to \exp\bigl(\int_0^1 \log(1 + dx)\dd x\bigr)$, and since $(1 + 2d)^{-1/m} \to 1$, \eqref{eq:triangular-limit} follows.
 
 \emph{Step 5: Radius of convergence and moving-node witness.}
-Under the hypotheses of~(2), $|P_m(0)| \le C R^{-m} B_m(0)$, so $\limsup_{m \to \infty} |P_m(0)|^{1/m} \le (Rw)^{-1}$, giving radius of convergence at least $Rw$. For~(3) (and sharpness in~(2)), set $P_1 \equiv 0$ and $P_m(t) := C R^{-m} L_{j_m}(t)$ for $m \ge 2$, where $j_m = \lfloor m/(1 + w) \rfloor + 1 \in \{2, \dots, m\}$. Then $\deg P_m = m$, $P_m(1) = 0$, $|P_m(1/j)| \in \{0, C R^{-m}\}$ for $1 \le j \le m + 1$, and $|P_m(0)|^{1/m} \to (Rw)^{-1}$, so $\sum_{m=1}^\infty P_m(0)\, u^m$ has radius of convergence exactly $Rw$. Yet for any fixed rank $j \ge 1$, we have $j_m > j$ (and $j \le m + 1$) for all sufficiently large $m$, whence $P_m(1/j) = 0$ for all sufficiently large $m$ and every fixed-rank series $q_j(u)$ is a polynomial.
+Under the hypotheses of~(2), $|P_m(0)| \le C R^{-m} B_m(0)$, so $\limsup_{m \to \infty} |P_m(0)|^{1/m} \le (Rw)^{-1}$, giving radius of convergence at least $Rw$. For~(3) (and sharpness in~(2)), set $P_1 \equiv 0$ and $P_m(t) := C R^{-m} L_{j_m}(t)$ for $m \ge 2$, where $j_m = \lfloor m/(1 + w) \rfloor + 1 \in \{2, \dots, m\}$. Thus $\deg P_m=m$ for $m\ge2$. For all $m\ge1$ we have $P_m(1) = 0$, $|P_m(1/j)| \in \{0, C R^{-m}\}$ for $1 \le j \le m + 1$, and $|P_m(0)|^{1/m} \to (Rw)^{-1}$, so $\sum_{m=1}^\infty P_m(0)\, u^m$ has radius of convergence exactly $Rw$. Yet for any fixed rank $j \ge 1$, we have $j_m > j$ (and $j \le m + 1$) for all sufficiently large $m$, whence $P_m(1/j) = 0$ for all sufficiently large $m$ and every fixed-rank series $q_j(u)$ is a polynomial.
 \end{proof}
 
-Theorem~\ref{thm:triangular}(3) illustrates why no finite collection of ranks can substitute for a bound uniform in rank: checking any fixed number of rows $q_1, \dots, q_J$ cannot distinguish an exponentially unstable triangular family from a uniformly bounded all-rank family, mirroring the equispaced sampling barriers of~\cite{platte2011,adcock2019}.
+For a prescribed finite set of ranks, Theorem~\ref{thm:triangular}(3) gives eventual zeros at all those ranks. Setting the finitely many earlier polynomials to zero leaves the radius unchanged and makes every specified row identically zero.
 
 \subsection{Comparison with an Elementary Small-Disk Forward-Difference Bound}
 
-On a sufficiently small subdisk $r < R/(12\sqrt{e})$, one can bypass Remez and Markov entirely by expanding $P_m$ in the reciprocal Newton basis $t^{m-k} \prod_{h=1}^k (1 - ht)$ and estimating coefficients by finite forward differences. Contrasting this elementary bound's small Gevrey base ($4$) with its hard radius ceiling $R/(12\sqrt{e}) \approx 0.0505\, R$ highlights why the shrinking-window Remez--Markov transfer of Sections~\ref{sec:remez-grid}--\ref{sec:proof-main} is needed to reach $|u| < R$.
+On a sufficiently small subdisk $r < R/(12\sqrt{e})$, one can bypass Remez and Markov entirely by expanding $P_m$ in the reciprocal Newton basis $t^{m-k} \prod_{h=1}^k (1 - ht)$ and estimating coefficients by finite forward differences. The following estimate uses a geometric majorant whose ratio is $12\sqrt e\,r/R$.
 
 \begin{proposition}[Elementary forward-difference Gevrey-1 bound on small disks]
 \label{prop:small-disk}
@@ -991,6 +1001,8 @@ Since $(k + 1)^k / k! = (1 + 1/k)^k (k^k / k!) < e \cdot e^k = e^{k+1} < 3 \cdot
   \le 2^k \cdot \frac{3C}{1 - 2v}\, (6v)^k
   = M \theta^k \qquad (k \ge 1,\ |u| \le r).
 \end{equation}
+The product of the two absolute sums also bounds the contributions \emph{before} collecting powers of $t$. For fixed $s$, summing the absolute contributions with $j+m-k=s$ therefore costs at most $M\theta^k k^s$ for each $k$. This is summable over $k$, justifying the coefficient rearrangement below.
+
 
 Define $g_{k,n}(u) := G_k(1/n, u)$ for $1 \le k < n$ and $g_{k,n}(u) := 0$ for $k \ge n$. Because $e_k(1/n) = 0$ whenever $k \ge n$, the double sum representing $q_n(u) - P_0(0) = \sum_{m=1}^\infty P_m(1/n)\, u^m$ is absolutely summable by~\eqref{eq:Gk-majorant}, and Fubini's theorem yields $q_n(u) - P_0(0) = \sum_{k=1}^\infty g_{k,n}(u)$. Similarly, for each $s \ge 0$, the bound $|c_{k,s}(u)| \le M \theta^k k^s$ from~\eqref{eq:Gk-majorant} ensures $\sum_{k=1}^\infty |c_{k,s}(u)| < \infty$, so termwise rearrangement gives $\sum_{k=1}^\infty c_{k,s}(u) = A_s(u) - \delta_{s,0} P_0(0)$. For every $p \ge 1$, the $P_0(0)$ terms cancel:
 \[
@@ -1032,12 +1044,21 @@ The condition $P_m(1) = 0$ in Proposition~\ref{prop:small-disk} is purely a conv
 \]
 \end{remark}
 
-Near $u = 0$, Proposition~\ref{prop:small-disk} achieves a much smaller Gevrey base ($4$) than the Remez--Markov bound~\eqref{eq:main-gevrey-one} ($27L/d^3 \ge 27$). Once $r \ge R/(12\sqrt{e})$, however, the coordinate series $G_k$ diverge; reaching the entire open disk $|u| < R$ requires the shrinking-window Remez--Markov transfer.
+\begin{remark}[Range of the Newton estimate]
+The condition $y<1$ ensures convergence of the last geometric majorant. It imposes no divergence threshold on the individual $G_k$. Indeed the ratio used for the inner series is at most $2v$, so every fixed coordinate converges absolutely on $|t|\le1/k$ whenever $v<1/2$.
+
+There is also a direct improvement for normalized families. Keep the degree, normalization and all-rank sample hypotheses of Proposition~\ref{prop:small-disk}, now allowing $0\le v<1/12$. The absolute product bounds still justify both rearrangements. Split at $k=n$. For $k<n$, the tail has $(k/n)^s\le(k/n)^p$ for $s\ge p$. For $k\ge n$, $g_{k,n}=0$ and the retained terms satisfy $(k/n)^s\le(k/n)^p$ for $s<p$. Thus each coordinate error is at most $M\theta^k(k/n)^p$. For $\tau>0$ with $z=\theta e^\tau<1$, summing with $(\tau k)^p\le p!e^{\tau k}$ gives
+\[
+  \left|q_n(u)-\sum_{s<p}A_s(u)n^{-s}\right|
+  \le \frac{Mz}{1-z}\,\frac{p!}{(\tau n)^p}.
+\]
+Taking $\tau=1/4$ retains base $4$ up to $r/R<e^{-1/4}/12\approx0.0649$. This refinement is a paper deduction. Lean verifies Proposition~\ref{prop:small-disk} and the preceding unnormalized estimate.
+\end{remark}
 
 \subsection{Open Questions}
 \begin{enumerate}
-  \item \emph{Boundary growth rate.} Corollary~\ref{cor:explicit-rate-complex} gives $H_r = O_\alpha(\delta^{-(2+3\alpha)})$ as $\delta = 1 - r/R \to 0^+$. The extra factor $\delta^{-2\alpha}$ arises from choosing $L \asymp \delta^{-2}$ to keep the Remez penalty $e^{c_\alpha/\sqrt{L}}$ below $1 + O(\delta)$, whereas at fixed $L$ the geometric moment sum contributes only $d^{-(2+\alpha)} \asymp \delta^{-(2+\alpha)}$. Is $\delta^{-(2+3\alpha)}$ sharp for the class of Theorem~\ref{thm:main}, or can an argument that couples the $u$-dependence directly (rather than choosing $L$ degree by degree) reduce the boundary exponent toward $2 + \alpha$?
-  \item \emph{Multivariate reciprocal grids.} Given $\alpha_1, \dots, \alpha_\nu > 0$ and polynomials $P_m \in \R[X_1, \dots, X_\nu]$ of total degree at most $m$ satisfying $|P_m(k_1^{-\alpha_1}, \dots, k_\nu^{-\alpha_\nu})| \le C R^{-m}$ for all $k_1, \dots, k_\nu \ge 1$, can one combine the Brudnyi--Ganzburg multivariate Remez inequality~\cite{brudnyiganzburg1973,ganzburg2001} with multivariate Markov bounds on shrinking product boxes $\prod_{j=1}^\nu [0, (Lm)^{-\alpha_j}]$ to establish joint Gevrey-$(\alpha_1, \dots, \alpha_\nu)$ asymptotics on $|u| < R$? The main obstacle is replacing the one-dimensional Rolle gap count of Lemma~\ref{lem:antitone-measure} by a measure bound for the bad set of a multivariate polynomial on a product reciprocal grid.
+  \item \emph{Boundary growth rate.} In Corollary~\ref{cor:explicit-rate-complex} we choose one $L\asymp_\alpha\delta^{-2}$ per disk, independently of degree. Then $d\asymp_\alpha\delta$ and $L^\alpha d^{-(2+\alpha)}$ has order $\delta^{-(2+3\alpha)}$. A fixed $L$ eventually gives $d<0$ as $\delta\downarrow0$. What is the smallest possible growth rate of $H_r$ for the class in Theorem~\ref{thm:main}?
+  \item \emph{Product grids.} Suppose $\deg P_m\le m$ in $\nu$ variables and $|P_m(k_1^{-\alpha_1},\ldots,k_\nu^{-\alpha_\nu})|\le CR^{-m}$ for all positive ranks. Fixing the other coordinates and iterating Corollary~\ref{cor:remez-window} gives a box estimate with the product of the one-dimensional penalties. For rectangular truncation $0\le s_j<p_j$, what dependence on the orders $p_j$ and ranks $n_j$ is optimal for the joint remainder? Can multivariate estimates such as~\cite{brudnyiganzburg1973,ganzburg2001} improve the dependence on dimension?
 \end{enumerate}
 
 \bibliographystyle{amsplain}

@@ -350,7 +350,7 @@ theorem markov_reciprocal_endpoint_factorial_bound
   rw [hscale]
 
 /-- Uniform Taylor-coefficient bound on the reciprocal interval via half-interval
-reflection (`8 * L` scale). For the sharp `4 * L` interior bound on all of
+reflection (`8 * L` scale). For the uniform `4 * L` interior bound on all of
 `[0, 1 / (L * m)]`, see `markov_zero_interval_sharp_factorial_bound` in
 `Mathematics212.Markov.HigherInterior`. -/
 theorem markov_reciprocal_interval_factorial_bound

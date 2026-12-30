@@ -13,7 +13,7 @@ def poly_mul(a: list[float], b: list[float]) -> list[float]:
 
 
 class PolynomialFamilyTests(unittest.TestCase):
-    def test_normalization_and_sharp_27L_monomial_family(self):
+    def test_normalization_and_explicit_27L_monomial_family(self):
         for L in (1, 4, 25):
             C, R = 2.0, 3.0
             for ratio in (0.0, 0.2, 0.75):

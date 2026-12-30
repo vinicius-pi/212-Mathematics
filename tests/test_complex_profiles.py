@@ -69,7 +69,7 @@ class ComplexProfileProbes(unittest.TestCase):
             power = mul(power, u)
             self.assertEqual(norm_sq(power), 1)
 
-    def test_sharp_27L_profile_and_remainder_bounds_on_nonreal_subdisks(self):
+    def test_explicit_27L_profile_and_remainder_bounds_on_nonreal_subdisks(self):
         # Test |A_s(u)| <= (C/d) * (27L/d^3)^s * s! and
         # |q_n(u) - sum_{s<p} A_s(u) n^(-s)| <= (7C/(6d)) * (27L/d^3)^p * p! / n^p
         # together with the explicit 3250/delta^5 boundary rate on non-real complex polynomials
@@ -105,7 +105,7 @@ class ComplexProfileProbes(unittest.TestCase):
                     self.assertLessEqual(abs(partial), prof_bound)
                     self.assertLessEqual(abs(partial), explicit_prof)
 
-                # Verify sharp 27L/d^3 and 3250/delta^5 remainder bounds on complex polynomials.
+                # Verify explicit 27L/d^3 and 3250/delta^5 remainder bounds on complex polynomials.
                 for n in (1, 4, 12):
                     q_n = sum(
                         (eval_poly_complex(complex_polys[m], 1.0 / n) * (u**m) for m in range(len(complex_polys))),

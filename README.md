@@ -8,7 +8,11 @@ Let $\alpha > 0$ and $C, R > 0$, and let $P_m \in \mathbb{R}[X]$ ($m \ge 0$) sat
 $$q_n(u) = \sum_{m=0}^{\infty} P_m(n^{-\alpha})\, u^m, \qquad A_s(u) = \sum_{m=0}^{\infty} ([X^s]P_m)\, u^m.$$
 Then every coefficient profile $A_s$ is holomorphic on $|u| < R$, and $q_n(u)$ admits a uniform Gevrey-$\alpha$ asymptotic expansion in $n^{-\alpha}$ on every closed subdisk $|u| \le r < R$. In the reciprocal case $\alpha = 1$, choosing $L \in \mathbb{N}_{>0}$ with $d := 1 - (r/R)e^{2/\sqrt{L}} > 0$ yields
 $$\left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right| \le \frac{7C}{6d}\left(\frac{27L}{d^3}\right)^p \frac{p!}{n^p} \qquad (n, p \ge 1,\ |u| \le r),$$
-with matching Gevrey-$\alpha$ sharpness witnessed by $P_m(t) = R^{-m}\prod_{j=1}^m (1 - j^\alpha t)$.
+where the constants are sufficient upper bounds. For general $\alpha$, the witness for optimal order is $P_m(t) = R^{-m}\prod_{j=1}^m (1 - j^\alpha t)$.
+
+Lean proves profile holomorphy and the remainder estimate for real polynomial families for all $\alpha>0$. Its fractional series start at $m=1$. The constant $P_0$ cancels from the remainder. The reciprocal estimates also cover complex coefficients. The [paper](paper/main.pdf) gives the general complex extension, the exclusion of smaller Gevrey orders from the coefficient lower bound, and the radius deduction from triangular growth. See the [blueprint](blueprint/src/print.pdf) for the exact hypotheses.
+
+The derivative examples for $\alpha=1$ and $1/2$ realize known sharp orders from [Erdélyi, Kroó and Szabados, Example 2](https://people.tamu.edu/~terdelyi/papers-online/discrete_rev.pdf#page=6).
 
 ## Contents
 
@@ -18,10 +22,17 @@ with matching Gevrey-$\alpha$ sharpness witnessed by $P_m(t) = R^{-m}\prod_{j=1}
 
 ## Verification
 
+Run from the repository root. The cache download is only needed for a fresh checkout.
+
 ```bash
-cd lean && lake exe cache get && lake build && lake env leanchecker Mathematics212
-python3 -m unittest discover -s tests -p "test_*.py" -v
+(cd lean && lake exe cache get && lake build Mathematics212 && lake env leanchecker Mathematics212)
+python3 -B -m unittest discover -s tests -p "test_*.py" -v
+python3 -B -m unittest discover -s legacy/tests -p "test_*.py" -v
 ```
+
+After changing TeX or BibTeX sources, run `bash scripts/build_pdfs.sh` before the tests. The script runs pdfLaTeX and BibTeX until the references stabilize. The tests compare the source checksums embedded in both tracked PDFs.
+
+[Site build](.github/workflows/blueprint-site.yml) · [Archived Lean and Rocq checks](.github/workflows/verify-legacy.yml)
 
 ## License & Provenance
 

@@ -10,7 +10,7 @@ import Mathlib.LinearAlgebra.Lagrange
 /-!
 # Markov's Interior Derivative Inequality on `[-1, 1]`
 
-Formalizes A. A. Markov's 1889 interior derivative inequality and the
+Formalizes A. A. Markov's interior derivative inequality and the
 Bernstein / Van der Corput–Schaake inequality for real polynomials:
 
 * `van_der_corput_schaake`: for every `θ : ℝ` and `P : ℝ[X]` with `deg P ≤ n` and
@@ -1070,7 +1070,7 @@ private lemma markov_deg_le_one {P : Polynomial ℝ} {B : ℝ}
       _ = 2 * B := by ring
   linarith
 
-/-- **A. A. Markov's Interior Derivative Inequality (1889):**
+/-- **A. A. Markov's Interior Derivative Inequality (published 1890):**
 if `P : Polynomial ℝ` has `P.natDegree ≤ n` and `|P.eval t| ≤ B` for all
 `t ∈ [-1, 1]` (`0 ≤ B`), then for every `x ∈ [-1, 1]`,
   `|(Polynomial.derivative P).eval x| ≤ (n : ℝ) ^ 2 * B`. -/

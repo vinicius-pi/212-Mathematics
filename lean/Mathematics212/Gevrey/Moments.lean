@@ -12,7 +12,7 @@ cubic geometric majorant:
 1. Tight binomial/factorial inequalities `(3s)! / (2s)! ≤ (27 / 4)^s * s!` and
    `(p + 2s)! / (2s)! ≤ 3^p * (9 / 4)^s * p!`, plus negative-binomial geometric
    power moments `∑' n, (n + 1)^j * σ^(n + 1) ≤ j! / (1 - σ)^(j + 1)`.
-2. Cubic geometric Gevrey-1 majorants yielding the sharp `27 * L / (1 - σ)^3`
+2. Cubic geometric Gevrey-1 majorants yielding the explicit `27 * L / (1 - σ)^3`
    profile constant across all strict subradii `0 ≤ r < R`.
 -/
 
@@ -90,7 +90,7 @@ theorem factorial_three_div_two_le_eight_factorial (s : ℕ) :
   simpa [mul_comm, mul_left_comm, mul_assoc] using
     (factorial_three_mul_le_eight_pow_real s)
 
-/-- Stirling-exact elementary binomial bound: for any `t > 0`,
+/-- Weighted elementary binomial bound: for any `t > 0`,
 `C(k + m, k) ≤ (1 + t)^(k + m) / t^k = ((1 + t) / t)^k * (1 + t)^m`. -/
 theorem choose_add_le_weighted (k m : ℕ) {t : ℝ} (ht : 0 < t) :
     ((k + m).choose k : ℝ) ≤ ((1 + t) / t) ^ k * (1 + t) ^ m := by
@@ -193,7 +193,7 @@ end FactorialMoments
 section ReciprocalGevreyMajorant
 
 /-- General scaled cubic geometric majorant using the tight binomial bound
-`(3s)! / (2s)! ≤ (27 / 4)^s * s!`. For scale `κ = 4` (endpoint / sharp interior)
+`(3s)! / (2s)! ≤ (27 / 4)^s * s!`. For scale `κ = 4` (endpoint / full interval)
 this gives `27 * L`. -/
 theorem cubic_geometric_gevrey_majorant_of_scale
     (a : ℕ → ℝ) (s : ℕ) {C κ L σ : ℝ}
@@ -241,7 +241,7 @@ theorem cubic_geometric_gevrey_majorant_of_scale
             (s.factorial : ℝ) := by ring
         _ = _ := by rw [hp]
 
-/-- A nonnegative sequence dominated by the sharp endpoint (`4 * L`) reciprocal
+/-- A nonnegative sequence dominated by the endpoint (`4 * L`) reciprocal
 cubic-degree majorant is summable, with tightened Gevrey-1 constant `27 * L / (1 - σ)^3`. -/
 theorem cubic_geometric_gevrey_majorant
     (a : ℕ → ℝ) (s : ℕ) {C L σ : ℝ}
@@ -333,7 +333,7 @@ theorem reciprocal_exponential_weight (m : ℕ) (r R L : ℝ) :
   congr 1
   ring
 
-/-- Sharp endpoint sampled polynomial estimate at `x = 0` (`4 * L` via
+/-- Endpoint sampled polynomial estimate at `x = 0` (`4 * L` via
 `polynomial_reciprocal_endpoint_factorial_bound`), including derivative orders above the degree. -/
 theorem polynomial_reciprocal_family_pointwise
     (P : ℕ → Polynomial ℝ) (m s L : ℕ) {C R r : ℝ}

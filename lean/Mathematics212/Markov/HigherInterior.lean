@@ -14,11 +14,11 @@ Duffin–Schaeffer (1941) nodewise refinement via Shadrin's (1992) Lagrange
 interpolation and interlacing proof:
 
 * `duffin_schaeffer_higher_interior_abs_le`: if `P.natDegree ≤ n` and
-  `|P(cos(jπ/n))| ≤ B` at the `n + 1` Chebyshev extrema, then for ALL `s : ℕ`
-  and ALL `x ∈ [-1, 1]`, `|P^(s)(x)| ≤ T_n^(s)(1) * B`.
+  `|P(cos(jπ/n))| ≤ B` at the `n + 1` Chebyshev extrema, then for `1 ≤ s`
+  and every `x ∈ [-1, 1]`, `|P^(s)(x)| ≤ T_n^(s)(1) * B`.
 * `markov_higher_interior_abs_le`: the classical V. A. Markov 1892 theorem for
-  all `x ∈ [-1, 1]` and all `s : ℕ`.
-* `markov_zero_interval_sharp_factorial_bound`: sharp `[0, h]` Taylor-coefficient
+  all `x ∈ [-1, 1]` and all `s : ℕ`, assuming the bound on the entire interval.
+* `markov_zero_interval_sharp_factorial_bound`: uniform `[0, h]` Taylor-coefficient
   bound with `(4 / h)^s` (eliminating the `2^s` half-interval reflection loss)
   for ALL `x ∈ [0, h]` and ALL `s : ℕ`.
 -/
@@ -2330,7 +2330,7 @@ private theorem abs_eval_shadrinZ_le {n k : ℕ} (hk1 : 1 ≤ k) (hkn : k ≤ n)
 
 end ShadrinZBound
 
-/-! ## Section 6: Main Theorems — Duffin–Schaeffer, V. A. Markov (1892), and Sharp `[0, h]` Bound -/
+/-! ## Section 6: Main Theorems — Duffin–Schaeffer, V. A. Markov (1892), and Uniform `[0, h]` Bound -/
 
 section MainTheorems
 
@@ -2510,9 +2510,10 @@ theorem markov_higher_interior_abs_le
   · exact duffin_schaeffer_higher_interior_abs_le P n s B hs_pos hdeg hB
       (fun j => hbound _ Chebyshev.node_mem_Icc)
 
-/-- **Sharp `[0, h]` Taylor-coefficient bound for all `x ∈ [0, h]` and all `s : ℕ`**:
+/-- **Uniform `[0, h]` Taylor-coefficient bound for all `x ∈ [0, h]` and all `s : ℕ`**:
 eliminates the `2^s` half-interval reflection loss completely, achieving `(4 / h)^s`
-on the ENTIRE interval `[0, h]`. -/
+on the entire interval `[0, h]`. Replacing the Chebyshev product by `m^(2*s)`
+introduces slack for `2 ≤ s ≤ m`. -/
 theorem markov_zero_interval_sharp_factorial_bound
     (P : Polynomial ℝ) (m s : ℕ) {h M : ℝ}
     (hh : 0 < h) (hm : 1 ≤ m) (hM : 0 ≤ M)

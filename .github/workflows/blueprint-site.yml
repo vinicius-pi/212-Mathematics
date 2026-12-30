@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["blueprint/**", "paper/**"]
+    paths: ["blueprint/**", "paper/**", "lean/Mathematics212/**", "scripts/build_pdfs.sh", ".github/workflows/blueprint-site.yml"]
 
 permissions:
   contents: read
@@ -43,33 +43,22 @@ jobs:
           SITE="$RUNNER_TEMP/blueprint-site"
           mkdir -p "$SITE/blueprint"
 
-          # 1. Build standalone manuscript PDF from paper/main.tex
-          paper_work="$RUNNER_TEMP/paper-build"
-          mkdir -p "$paper_work"
-          git archive HEAD paper | tar -x -C "$paper_work"
-          (
-            cd "$paper_work/paper"
-            pdflatex -interaction=nonstopmode -halt-on-error main.tex
-            bibtex main
-            pdflatex -interaction=nonstopmode -halt-on-error main.tex
-            pdflatex -interaction=nonstopmode -halt-on-error main.tex
-          )
-          cp "$paper_work/paper/main.pdf" "$SITE/main.pdf"
+          bash scripts/build_pdfs.sh
+          cp paper/main.pdf blueprint/src/print.pdf "$SITE/"
 
-          # 2. Build Blueprint HTML and dependency graph (no doc-gen4)
+          # Build the interactive blueprint from the same checkout.
           python3 -m venv "$RUNNER_TEMP/blueprint-env"
           "$RUNNER_TEMP/blueprint-env/bin/python" -m pip install \
             leanblueprint==0.0.20 plasTeX==3.1 plastexdepgraph==0.0.5 pygraphviz==2.0.4
-          work="$RUNNER_TEMP/blueprint-source"
-          mkdir -p "$work"
-          git archive HEAD blueprint | tar -x -C "$work"
           (
-            cd "$work/blueprint/src"
-            printf '%s\n' '\citation{*}' '\bibstyle{amsplain}' '\bibdata{references}' > web.aux
+            cd blueprint/src
+            printf '%s\n' '\citation{*}' '\bibstyle{plain}' '\bibdata{references}' > web.aux
             bibtex web
             "$RUNNER_TEMP/blueprint-env/bin/plastex" --imager none --vector-imager none \
               --plugins leanblueprint -c ../plastex.cfg --dir "$SITE/blueprint" web.tex
           )
+
+          python3 blueprint/link_sources.py "$SITE/blueprint"
 
           cat > "$SITE/index.html" <<'EOF'
           <!doctype html>
@@ -89,6 +78,7 @@ jobs:
             <p>Reciprocal- and fractional-grid Gevrey expansions of polynomial families, together with Bernstein, Markov, and measurable Remez inequalities in Lean 4.</p>
             <ul>
               <li><a href="main.pdf">Manuscript PDF (main.pdf)</a></li>
+              <li><a href="print.pdf">Blueprint PDF</a></li>
               <li><a href="blueprint/index.html">Lean 4 Blueprint &amp; Dependency Graph</a></li>
               <li><a href="https://github.com/vinicius-pi/212-Mathematics">GitHub Repository</a></li>
             </ul>

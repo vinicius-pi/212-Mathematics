@@ -12,7 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 /-!
 # Full Fractional Gevrey-α Expansion for All `α > 0`
 
-Closes Open Question 6.1 unconditionally for **every** `α > 0`:
+Answers the fractional-grid question in the v1 blueprint for **every** `α > 0`:
 if `P : ℕ → Polynomial ℝ` satisfies `(P m).natDegree ≤ m` and
 `|(P m).eval (k^(-α))| ≤ C * (1 / R)^m` for all `m, k ≥ 1`, then:
 
@@ -28,9 +28,9 @@ if `P : ℕ → Polynomial ℝ` satisfies `(P m).natDegree ≤ m` and
 
 The proof combines:
 * `polynomial_fractional_remez_exponential_all_pos` from `AntitoneGapRemez.lean`,
-* V. A. Markov's sharp `[0, Δ]` interior derivative bound `markov_zero_interval_sharp_factorial_bound`
-  from `MarkovHigherInterior.lean` (achieving `4 * L^α` uniformly on `[0, (L * m)^(-α)]`),
-* ceiling-index reduction `k = ⌈α * p⌉₊` with Stirling-exact binomial bound
+* V. A. Markov's uniform `[0, Δ]` interior derivative bound `markov_zero_interval_sharp_factorial_bound`
+  from `Markov/HigherInterior.lean` (achieving `4 * L^α` uniformly on `[0, (L * m)^(-α)]`),
+* ceiling-index reduction `k = ⌈α * p⌉₊` with weighted binomial bound
   `C(k + 2*s, k) ≤ ((2 + α) / α)^k * ((2 + α) / 2)^(2*s)`, and
 * Gamma monotonicity on `[2, ∞)` via `Real.convexOn_log_Gamma`, giving
   `(⌈x⌉₊)! ≤ (x + 1) * Γ(x + 1) ≤ Real.exp x * Γ(x + 1)` for all `x ≥ 0`.
@@ -133,7 +133,7 @@ theorem ceil_factorial_le_exp_mul_gamma {x : ℝ} (hx : 0 ≤ x) :
   refine (ceil_factorial_le_add_one_mul_gamma hx).trans ?_
   exact mul_le_mul_of_nonneg_right (Real.add_one_le_exp x) (Real.Gamma_pos_of_pos (by linarith)).le
 
-/-- Stirling-exact binomial bound specialized to `t = α / 2`:
+/-- Weighted binomial bound specialized to `t = α / 2`:
 `C(k + 2*s, k) ≤ ((2 + α) / α)^k * ((2 + α) / 2)^(2*s)` for all `α > 0`. -/
 theorem choose_add_two_mul_le_fractional (k s : ℕ) {α : ℝ} (hα : 0 < α) :
     ((k + 2 * s).choose k : ℝ) ≤ ((2 + α) / α) ^ k * ((2 + α) / 2) ^ (2 * s) := by
@@ -143,7 +143,7 @@ theorem choose_add_two_mul_le_fractional (k s : ℕ) {α : ℝ} (hα : 0 < α) :
   have h2 : 1 + α / 2 = (2 + α) / 2 := by ring
   rw [h1, h2]
 
-/-- Stirling-exact factorial ratio for general `α > 0`:
+/-- Weighted factorial ratio for general `α > 0`:
 `(k + 2*s)! / (2*s)! ≤ ((2 + α) / α)^k * ((2 + α) / 2)^(2*s) * k!`. -/
 theorem factorial_add_two_mul_div_le_fractional (k s : ℕ) {α : ℝ} (hα : 0 < α) :
     ((k + 2 * s).factorial : ℝ) / ((2 * s).factorial : ℝ) ≤
@@ -218,7 +218,7 @@ private lemma inv_rpow_neg_eq {x α : ℝ} (hx : 0 < x) :
     1 / x ^ (-α) = x ^ α := by
   rw [one_div, Real.rpow_neg hx.le, inv_inv]
 
-/-- Sharp endpoint (`4 * L^α`) coefficient bound at `x = 0` from `{k^(-α)}` samples
+/-- Endpoint (`4 * L^α`) coefficient bound at `x = 0` from `{k^(-α)}` samples
 for all `α > 0` and `L ≥ α`. -/
 theorem polynomial_fractional_coeff_bound
     (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ) {α : ℝ}
@@ -256,7 +256,7 @@ theorem polynomial_fractional_coeff_bound
     rw [hc0, abs_zero]
     positivity
 
-/-- Sharp uniform interior (`4 * L^α`) derivative bound on ALL of `[0, (L * m)^(-α)]`
+/-- Uniform interior (`4 * L^α`) derivative bound on ALL of `[0, (L * m)^(-α)]`
 from `{k^(-α)}` samples for all `α > 0` and `L ≥ α` via V. A. Markov's 1892 theorem. -/
 theorem polynomial_fractional_interior_derivative_bound
     (P : Polynomial ℝ) (B : ℝ) (L m p : ℕ) {α : ℝ}
@@ -505,7 +505,7 @@ private lemma fractional_remainder_identity
       congr 1
       refine Finset.sum_congr rfl fun s _ => by ring
 
-/-- **Parameterized Sharp Gevrey-`α` Remainder Bound for ALL `α > 0`:**
+/-- **Parameterized Gevrey-`α` Remainder Bound for ALL `α > 0`:**
 using V. A. Markov's sharp 1892 interior derivative bound (`4 * L^α`), the remainder
 base `H_r = ((2 + α)^2 * L^α / d^2) * ((2 + α) / (α * d))^α * exp α` matches the
 coefficient-profile base `B_prof` identically (eliminating the factor of `2`), with
@@ -725,7 +725,7 @@ theorem polynomial_fractional_gevrey_expansion_of_param
             dsimp [m]
             gcongr
       linarith
-  -- Sum S, T, U and compare with sharp `H_k` (matching `B_prof`, no factor of 2!).
+  -- Sum S, T, U and compare with `H_k` (matching `B_prof`, no factor of 2!).
   let H_k : ℝ := (C / d) * ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p *
     ((2 + α) / (α * d)) ^ k * (k.factorial : ℝ)
   have hH_k_nn : 0 ≤ H_k := by dsimp [H_k]; positivity

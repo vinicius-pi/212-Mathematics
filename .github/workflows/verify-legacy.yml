@@ -26,6 +26,9 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Run the archived numerical probes
+        run: python3 -B -m unittest discover -s legacy/tests -p "test_*.py" -v
+
       - name: Build legacy companions package, run leanchecker, and audit axioms
         uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
         env:

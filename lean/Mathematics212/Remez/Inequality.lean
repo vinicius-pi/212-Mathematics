@@ -680,7 +680,7 @@ theorem remez_exponential_inequality (P : Polynomial ℝ) (n : ℕ) {a b L B : �
   have hrem := remez_inequality P n hab hB hdeg hEsub he_pos hEbnd hx
   exact le_trans hrem (mul_le_mul_of_nonneg_right (hT_mono.trans hT_exp) hB)
 
-/-- **Combined Outer-Measure Remez + V. A. Markov (1892) Sharp Higher-Order Interior Bound:**
+/-- **Combined Outer-Measure Remez and V. A. Markov Interior Bound:**
 for any `P` of degree `≤ n` bounded by `B ≥ 0` on an arbitrary subset `E ⊆ [a, b]`
 (`a < b`, `0 < volume.real E`), all `s`-th derivatives at every `x ∈ [a, b]` obey
   `|(P^(s))(x)| ≤ (2 / (b - a))^s * T_n^(s)(1) * T_n(2(b-a)/|E| - 1) * B`. -/

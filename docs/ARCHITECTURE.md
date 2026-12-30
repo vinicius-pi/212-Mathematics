@@ -8,20 +8,20 @@
 lean/Mathematics212/
   Remez/
     ChebyshevEnvelope.lean   # Remez argument normalization & Chebyshev exponential envelope
-    Inequality.lean          # Outer-measure Remez inequality, exterior growth, sharpness, sharp Remez–Markov
+    Inequality.lean          # Outer-measure Remez inequality, exterior growth, sharpness, combined Remez–Markov
   Markov/
     Endpoint.lean            # Algebraic Markov factors, factorial normalization, Chebyshev endpoint bounds
     AffineTransport.lean     # Affine derivative transport & scaled exterior/endpoint Markov bounds
-    Interior.lean            # Bernstein (van der Corput–Schaake) & A. A. Markov (1889) interior bounds
+    Interior.lean            # Bernstein (van der Corput–Schaake) & A. A. Markov (1890) interior bounds
     HigherInterior.lean      # Duffin–Schaeffer (1941) & V. A. Markov (1892) sharp higher-order interior bounds
   Grid/
     AntitoneGapRemez.lean    # Unified antitone-gap Rolle counting & {1/n}, {n^{-α}} specializations
-    Sharpness.lean           # Reciprocal cubic, √n, and exact Gevrey-α lower-bound sharpness witnesses
+    Sharpness.lean           # Derivative growth of orders 3 and 5/2, Gevrey-α coefficient lower bounds
   Gevrey/
     Moments.lean             # Tight factorial/binomial moments & cubic geometric Gevrey-1 majorants
     CoefficientProfile.lean  # Open-disk holomorphy of reciprocal coefficient profiles on |u| < R
-    ReciprocalExpansion.lean # Sharp 27L/d³ & explicit 3250/δ⁵ real/complex Gevrey-1 expansions
-    FractionalExpansion.lean # Full fractional-grid Gevrey-α expansions for all α > 0
+    ReciprocalExpansion.lean # Explicit 27L/d³ & 3250/δ⁵ real/complex Gevrey-1 expansions
+    FractionalExpansion.lean # Real-polynomial fractional-grid Gevrey-α expansions for all α > 0
     SmallDiskNewton.lean     # Elementary 2My/(1-y) small-disk Newton-series & unconstrained expansions
   NewtonBasis/
     GradedAlgebra.lean       # Reciprocal Newton basis & exp(1/4)-submultiplicative graded algebra norm
@@ -29,6 +29,15 @@ lean/Mathematics212/
     LagrangeExtremizer.lean  # Triangular-array Lagrange basis & exact disk extremizer (full + P(1)=0)
     LambertSharpness.lean    # Lambert-W exponential radius loss (w e^w = e^{-1}, full + moving-node)
 ```
+
+### What the statements cover
+
+- The proof of the higher-order node estimate follows [Shadrin’s interpolation argument](https://www.damtp.cam.ac.uk/user/na/people/Alexei/papers/markov.pdf#page=49). The Chebyshev product is sharp. Simplifying the product and composing inequalities can introduce slack.
+- The derivative examples realize the known orders of [Erdélyi, Kroó and Szabados, Example 2](https://people.tamu.edu/~terdelyi/papers-online/discrete_rev.pdf#page=6). Lean checks the cases $\alpha=1$ and $1/2$. The [paper](../paper/main.pdf) supplies the general derivative construction and the argument excluding every smaller Gevrey order.
+- The fractional expansion uses positive indices, real coefficients, complex $u$ and $\sigma=(r/R)\exp(2\sqrt{2\alpha/L})<1$. The $\alpha\le1$ window lemma permits a smaller exponent. The exported fractional theorem bounds the modulus of the sum. The paper proves the absolute error sum, complex extension and general boundary rate. The reciprocal library separately handles complex families and explicit rates.
+- The triangular theorems give extremizers, root limits and eventual zeros. The paper applies Cauchy–Hadamard. For Newton coordinates the paper separately derives a wider sufficient disk by splitting at $k=n$. The graded multiplication estimate assumes degree bounds and vanishing at 1.
+
+The [v1 evaluation calculation](https://github.com/vinicius-pi/212-Mathematics/blob/v1.0.1/docs/SMALL_DISK_AND_GRADED_REMARK.md#L49) explains why multiplication control alone cannot give uniform sample bounds. At $1/2$ only $\Phi_{m,1}$ survives, with value $2^{-m}$. Dividing by its weight $2/(m!(m+1)!)$ gives evaluation norm $m!(m+1)!/2^{m+1}$ for $m\ge1$. This is a written deduction with rational regression tests. Lean verifies the multiplication bound.
 
 ### Domain Breakdown
 
@@ -38,17 +47,17 @@ lean/Mathematics212/
 - **`Markov/` (4 modules):**
   - `Markov.Endpoint` — Algebraic Markov product envelopes $\prod_{j < s}(m^2 - j^2) \le m^{2s}$, odd-denominator factorial normalization $(2s)! = 2^s s!\,(2s-1)!!$, and two-sided Chebyshev endpoint/exterior derivative bounds on $[1, \infty)$.
   - `Markov.AffineTransport` — Exact affine chain rule for iterated polynomial derivatives, closed-form $T_m^{(s)}(1)$ formula, exterior Chebyshev growth $|P(x)| \le B\,T_m(|x|)$, endpoint Markov bounds at $\pm 1$, and interval transport to $[0, \Delta]$ and $[0, 1/(Lm)]$.
-  - `Markov.Interior` — van der Corput–Schaake form of Bernstein's inequality and A. A. Markov's 1889 interior derivative bound $|P'(x)| \le n^2 B$ (plus iterated interior bounds).
-  - `Markov.HigherInterior` — Duffin–Schaeffer (1941) nodewise bound (`duffin_schaeffer_higher_interior_abs_le`), V. A. Markov's 1892 sharp higher-order interior bound $|P^{(s)}(x)| \le T_n^{(s)}(1)\,B$ (`markov_higher_interior_abs_le`) via Shadrin's interlacing proof, and sharp $[0, h]$ Taylor-coefficient transport (`markov_zero_interval_sharp_factorial_bound`).
+  - `Markov.Interior` — van der Corput–Schaake form of Bernstein's inequality and A. A. Markov's interior derivative bound $|P'(x)| \le n^2 B$ (plus iterated interior bounds).
+  - `Markov.HigherInterior` — Duffin–Schaeffer (1941) nodewise bound for $s\ge1$ (`duffin_schaeffer_higher_interior_abs_le`), V. A. Markov's 1892 sharp bound $|P^{(s)}(x)| \le T_n^{(s)}(1)\,B$ for $s\ge0$ assuming $|P|\le B$ on $[-1,1]$ (`markov_higher_interior_abs_le`) via Shadrin's interlacing proof, and uniform $[0, h]$ Taylor-coefficient transport (`markov_zero_interval_sharp_factorial_bound`).
 - **`Grid/` (2 modules):**
   - `Grid.AntitoneGapRemez` — Unified Rolle bad-gap counting and outer-measure Remez theorem (`polynomial_antitone_gap_good_measure`, `polynomial_antitone_gap_grid_remez`) for general antitone-gap grids, with direct specializations to `{1/n}` (`polynomial_reciprocal_good_measure`, `polynomial_reciprocal_endpoint_factorial_bound`, `polynomial_reciprocal_sample_factorial_bound`) and `{n^{-\alpha}}` for all $\alpha > 0$ (`polynomial_fractional_good_measure`, `fractional_remez_chebyshev_envelope`, `fractional_remez_discharged`, `polynomial_fractional_remez_exponential_le_one`, `polynomial_fractional_remez_exponential_all_pos`).
-  - `Grid.Sharpness` — Explicit discrete-grid sharpness witnesses: cubic derivative witness on `{1/n}` (`reciprocalSharpnessWitness_cubic_lower_bound`), $2m^{5/2}$ witness on `{1/\sqrt{n}}` (`sqrtSharpnessWitness_derivative_at_zero`), and exact Gevrey-$\alpha$ lower-bound sharpness for all $\alpha > 0$ (`gevreySharpnessPoly_real_lower_bound`, `gevreySharpnessPoly_complex_lower_bound`).
+  - `Grid.Sharpness` — Explicit discrete-grid sharpness witnesses: cubic derivative witness on `{1/n}` (`reciprocalSharpnessWitness_cubic_lower_bound`), $2m^{5/2}$ witness on `{1/\sqrt{n}}` (`sqrtSharpnessWitness_derivative_at_zero`), and a Gevrey-$\alpha$ coefficient lower bound for all $\alpha > 0$ (`gevreySharpnessPoly_real_lower_bound`, `gevreySharpnessPoly_complex_lower_bound`).
 - **`Gevrey/` (5 modules):**
-  - `Gevrey.Moments` — Negative-binomial geometric power moments, tight weighted binomial/factorial ratios $(3s)!/(2s)! \le (27/4)^s s!$ and $(p+2s)!/(2s)! \le 3^p (9/4)^s p!$, and sharp $27L/d^3$ cubic geometric Gevrey-1 majorants.
+  - `Gevrey.Moments` — Negative-binomial geometric power moments, tight weighted binomial/factorial ratios $(3s)!/(2s)! \le (27/4)^s s!$ and $(p+2s)!/(2s)! \le 3^p (9/4)^s p!$, and explicit $27L/d^3$ cubic geometric Gevrey-1 majorants.
   - `Gevrey.CoefficientProfile` — Uniform convergence on closed subdisks and open-disk holomorphy of reciprocal coefficient profiles on $|u| < R$.
-  - `Gevrey.ReciprocalExpansion` — Finite Lagrange and integral Taylor remainders, family-independent additive remainder majorant, sharp $(7C/6d)(27L/d^3)^p p!/n^p$ Gevrey-1 expansions (positive-index, zero-indexed, and 100% lossless complex-polynomial forms), and explicit $L = \lceil 25/\delta^2 \rceil$ rate corollaries with constant $3250/\delta^5$.
-  - `Gevrey.FractionalExpansion` — Full fractional-grid Gevrey-$\alpha$ profile holomorphy and sharp remainder expansions for all $\alpha > 0$ (`polynomial_fractional_gevrey_expansion_of_param`, `polynomial_fractional_gevrey_expansion`), using V. A. Markov's sharp interior bound so the remainder base matches the profile base identically.
-  - `Gevrey.SmallDiskNewton` — Elementary small-disk Newton-series holomorphy and Gevrey-1 expansion with sharp prefactor $2My/(1-y)$ (`smallDisk_gevrey_expansion`, `smallDisk_gevrey_expansion_explicit`, and the unconstrained extension `smallDisk_gevrey_expansion_unconstrained` dropping $P_m(1) = 0$).
+  - `Gevrey.ReciprocalExpansion` — Finite Lagrange and integral Taylor remainders, family-independent additive remainder majorant, explicit $(7C/6d)(27L/d^3)^p p!/n^p$ Gevrey-1 expansions (positive-index, zero-indexed, and complex-polynomial forms with the same constants), and explicit $L = \lceil 25/\delta^2 \rceil$ rate corollaries with constant $3250/\delta^5$.
+  - `Gevrey.FractionalExpansion` — Fractional-grid Gevrey-$\alpha$ profile holomorphy and remainder estimates for real families and all $\alpha > 0$ (`polynomial_fractional_gevrey_expansion_of_param`, `polynomial_fractional_gevrey_expansion`), using V. A. Markov's sharp interior bound so the remainder base matches the profile base identically.
+  - `Gevrey.SmallDiskNewton` — Elementary small-disk Newton-series Gevrey-1 expansion with sufficient prefactor $2My/(1-y)$ (`smallDisk_gevrey_expansion`, `smallDisk_gevrey_expansion_explicit`, and the unconstrained extension `smallDisk_gevrey_expansion_unconstrained` with prefactor $4My/(1-y)$ and a geometric tail).
 - **`NewtonBasis/` (1 module):**
   - `NewtonBasis.GradedAlgebra` — Reciprocal Newton basis $\Phi_{m,a}(X) = X^{m-a}\prod_{h=1}^a(1 - hX)$, falling-factorial multiplication law, forward-difference coordinate expansion, and $e^{1/4}$-submultiplicative graded Newton algebra norm (`gradedNewtonNorm_mul_le`).
 - **`Triangular/` (2 modules):**

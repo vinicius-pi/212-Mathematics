@@ -1,6 +1,7 @@
 \documentclass[11pt]{amsart}
 \usepackage{microtype}
-\usepackage[margin=1in]{geometry}
+\usepackage{etoolbox}
+\usepackage[hmargin=1in,vmargin=0.93in]{geometry}
 \usepackage{amsmath,amssymb,amsthm,mathtools,xurl}
 \usepackage[hidelinks]{hyperref}
 
@@ -22,6 +23,7 @@
 \raggedbottom
 \providecommand{\lean}[1]{\par{\raggedright\noindent\footnotesize\upshape\texttt{Lean:} \leanurl{#1}\par}}
 \providecommand{\leanok}{\par\noindent{\footnotesize\upshape\textbf{[Formalized in Lean 4]}}\par}
+\AtBeginEnvironment{proof}{\renewcommand{\leanok}{}}
 \providecommand{\uses}[1]{\par{\raggedright\noindent\footnotesize\upshape\textit{Uses:} \leanurl{#1}.\par}}
 \providecommand{\proves}[1]{}
 \providecommand{\notready}{\par\noindent{\footnotesize\upshape\textit{[In progress]}}\par}
@@ -38,9 +40,13 @@
 \author{Vin\'{\i}cius Marques Pimenta}
 \date{December 2026}
 
+% Bind the tracked PDF to its actual sources for the repository check.
+\ifdefined\pdfmdfivesum
+  \pdfinfo{/SourceChecksums (\pdfmdfivesum file {print.tex} \pdfmdfivesum file {content.tex} \pdfmdfivesum file {references.bib})}
+\fi
 \begin{document}
 \begin{abstract}
-This blueprint documents the Lean~4 dependency graph for the \texttt{Mathematics212} library: the measurable Remez inequality, antitone-gap discrete grid transfers on $\{n^{-\alpha}\}$, endpoint and interior Markov--Bernstein inequalities, Gevrey asymptotics of reciprocal-sampled polynomial families on the full open disk $|u| < R$, exact Lambert-$W$ radius loss under triangular sampling, and the small-disk forward-difference comparison. For the standalone mathematical manuscript without formalization annotations, see \texttt{paper/main.pdf}.
+The Lean~4 library proves Gevrey estimates on fractional grids for real polynomial families, and on the reciprocal grid for complex families. We give the hypotheses and dependencies of the formal results, including the extremal inequalities, triangular growth limits and Newton estimates.
 \end{abstract}
 \maketitle
 \tableofcontents

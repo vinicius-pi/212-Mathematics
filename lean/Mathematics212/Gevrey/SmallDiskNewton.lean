@@ -8,7 +8,7 @@ import Mathlib.Tactic
 /-!
 # Small-disk all-coordinate Gevrey-1 expansion via the reciprocal Newton basis
 
-Using the forward-difference expansion in `GradedNewtonAlgebra` and the alternating-sign
+Using the forward-difference expansion in `NewtonBasis.GradedAlgebra` and the alternating-sign
 `ℓ¹` coefficient bound on `reciprocalAnnihilator k` (bypassing Cauchy contour integrals),
 we prove the elementary small-disk all-coordinate Gevrey-1 remainder bound:
 for `C, R > 0`, `0 ≤ r`, `v = r / R`, `θ = 12 * v`, `y = θ * exp (1/2) < 1`,

@@ -34,18 +34,18 @@ import Mathematics212.Triangular.LambertSharpness
   Organized into 16 cohesive modules across 6 domain directories:
   - `Remez/`: Chebyshev exponential envelopes, outer-measure Remez inequality
     (Bojanov's interpolation proof), exterior growth, exact sharpness, and
-    sharp Remez–Markov interior derivative bounds.
+    combined Remez–Markov interior derivative bounds.
   - `Markov/`: V. A. Markov endpoint bounds & factorial normalization, affine
-    interval transport, Bernstein (van der Corput–Schaake) & A. A. Markov (1889)
+    interval transport, Bernstein (van der Corput–Schaake) & A. A. Markov (1890)
     interior bounds, and V. A. Markov (1892) / Duffin–Schaeffer (1941) sharp
     higher-order interior derivative inequalities.
   - `Grid/`: Unified antitone-gap Rolle counting measure bounds with `{1/n}` and
     `{n^{-α}}` specializations, plus discrete-grid derivative and Gevrey-`α`
     sharpness witnesses.
   - `Gevrey/`: Combinatorial factorial moments and cubic geometric majorants,
-    open-disk coefficient profile holomorphy, sharp Gevrey-1 reciprocal expansions
+    open-disk coefficient profile holomorphy, explicit Gevrey-1 reciprocal expansions
     (real, zero-indexed, lossless complex, and explicit `3250 / δ^5` rate),
-    full fractional-grid Gevrey-`α` expansions for all `α > 0`, and elementary
+    real-polynomial fractional-grid Gevrey-`α` expansions for all `α > 0`, and elementary
     small-disk Newton-series expansions (`2My/(1-y)` and unconstrained).
   - `NewtonBasis/`: Reciprocal Newton basis forward-difference expansion and
     `exp (1/4)`-submultiplicative graded Newton algebra norm.

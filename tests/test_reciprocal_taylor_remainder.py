@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Executable mathematical probes for the reciprocal Taylor remainder regimes and sharp 27L bounds."""
+"""Executable mathematical probes for the reciprocal Taylor remainder regimes and explicit 27L bounds."""
 from decimal import Decimal, localcontext
 from fractions import Fraction as Q
 from math import ceil, comb, exp, factorial, gamma
@@ -33,7 +33,7 @@ def dec(x):
 
 
 class ReciprocalTaylorRemainderProbes(unittest.TestCase):
-    def test_boundary_and_beyond_with_signed_polynomials_sharp_4L(self):
+    def test_boundary_and_beyond_with_signed_polynomials_uniform_4L(self):
         # Sharp V. A. Markov 1892 interior bound yields (4L)^p across the entire window [0, 1/(Lm)].
         count = 0
         with localcontext() as ctx:
@@ -122,9 +122,9 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
             self.assertLessEqual(factorial(k), (x + 1.0) * gamma(x + 1.0) + 1e-12)
             self.assertLessEqual((x + 1.0) * gamma(x + 1.0), exp(x) * gamma(x + 1.0) + 1e-12)
 
-    def test_infinite_nonzero_weighted_family_and_sharp_27L_majorant(self):
+    def test_infinite_nonzero_weighted_family_and_explicit_27L_majorant(self):
         # P_m = 2^(-m) X^m satisfies the hypotheses with C = 1, R = 2.
-        # Verify exact infinite geometric tail against the sharp (7C/6d)*(27L/d^3)^p * p!/n^p bound.
+        # Verify exact infinite geometric tail against the explicit (7C/6d)*(27L/d^3)^p * p!/n^p bound.
         L, R, radius = 16, Q(2), Q(1, 2)
         with localcontext() as ctx:
             ctx.prec = 70

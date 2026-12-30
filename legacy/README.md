@@ -6,7 +6,7 @@
 
 - [`companions/`](companions/) — Standalone Lake package (`Mathematics212Legacy`, 24 Lean 4 modules from `v1.0.x` Companion Parts I & II: coprime Möbius convolutions, Euler products, Vaughan's identity, tent Mellin multipliers, Stieltjes tails, and parity/Pick obstructions).
 - [`rocq/`](rocq/) — Standalone Rocq 9.0 finite rational signed-square envelope (`RationalEnvelope.v`, `RationalContract.v`, `verify_rocq.py`).
-- [`blueprint-v1.0.0/`](blueprint-v1.0.0/) — Frozen LaTeX source snapshot (`content.tex`, `print.tex`, `web.tex`, `references.bib`) of the monolithic `v1.0.0`/`v1.0.1` blueprint (the compiled binary PDF is preserved on the `v1.0.0`/`v1.0.1` GitHub Releases rather than duplicated in git).
+- [`blueprint-v1.0.0/`](blueprint-v1.0.0/) — Frozen LaTeX source snapshot (`content.tex`, `print.tex`, `web.tex`, `references.bib`) of the monolithic `v1.0.0`/`v1.0.1` blueprint (the compiled PDF is tracked in both Git tags at [v1.0.0](https://github.com/vinicius-pi/212-Mathematics/blob/v1.0.0/blueprint/src/print.pdf) and [v1.0.1](https://github.com/vinicius-pi/212-Mathematics/blob/v1.0.1/blueprint/src/print.pdf)).
 
 ## Provenance & Verification
 

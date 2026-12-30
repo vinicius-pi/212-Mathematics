@@ -1,11 +1,18 @@
 \section{Main Reciprocal- and Fractional-Grid Gevrey Expansions}
 \label{sec:bp-main}
 
-This blueprint maps the dependency structure of the \texttt{Mathematics212} Lean~4 library for reciprocal- and fractional-grid Gevrey expansions of polynomial families, together with the underlying Remez, V.~A. Markov / Duffin--Schaeffer, A.~A. Markov / Bernstein, triangular-sampling, and small-disk theorems. Full standalone proofs appear in the companion manuscript (\texttt{paper/main.pdf}).
+The statements below describe the Lean~4 declarations in \texttt{Mathematics212}. Proofs here are outlines. The manuscript (\texttt{paper/main.pdf}) also gives deductions beyond these statements.
+
+We use positive indices for the real-family series. The paper adds the constant $P_0$ to both $q_n$ and $A_0$, leaving every remainder with $p\ge1$ unchanged. Some Lean definitions add $1$ to both sides instead. The complex reciprocal declarations use the full series starting at $m=0$.
 
 \begin{theorem}[Reciprocal- and fractional-grid Gevrey expansions on closed subdisks]
 \label{thm:reciprocal-gevrey-expansion}
-Let $\alpha > 0$ and $C, R > 0$, and suppose $(P_m)_{m \ge 0}$ are real (or complex) polynomials with $\deg P_m \le m$ satisfying $|P_m(k^{-\alpha})| \le C R^{-m}$ for all integers $m \ge 0$ and $k \ge 1$. For every $n \ge 1$, the sampled generating series $q_n(u) = \sum_{m=0}^\infty P_m(n^{-\alpha})\, u^m$ converges absolutely on $|u| < R$, and each coefficient profile $A_s(u) = \sum_{m=0}^\infty ([X^s]P_m)\, u^m$ is holomorphic on $|u| < R$.
+Let $\alpha,C,R>0$. For $m\ge1$ let $P_m\in\R[X]$ have degree at most $m$ and satisfy $|P_m(k^{-\alpha})|\le CR^{-m}$ at every integer $k\ge1$. Write
+\[
+ q_n(u)=\sum_{m\ge1}P_m(n^{-\alpha})u^m,\qquad
+ A_s(u)=\sum_{m\ge1}([X^s]P_m)u^m .
+\]
+Each profile is holomorphic on $|u|<R$. Fix $0\le r<R$.
 
 \begin{enumerate}
   \item \emph{Harmonic case ($\alpha = 1$).} On every closed subdisk $|u| \le r < R$, choosing an integer $L \ge 1$ with $\sigma = (r/R)e^{2/\sqrt{L}} < 1$ and setting $d = 1 - \sigma \in (0, 1]$, one has simultaneously for all integers $n, p \ge 1$, $s \ge 0$, and all $|u| \le r$,
@@ -13,32 +20,35 @@ Let $\alpha > 0$ and $C, R > 0$, and suppose $(P_m)_{m \ge 0}$ are real (or comp
     |A_s(u)| \le \frac{C}{d}\left(\frac{27L}{d^3}\right)^s s!,
     \qquad
     \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
-    \le \frac{7C}{6d}\left(\frac{27L}{d^3}\right)^p \frac{p!}{n^p},
+    \le \frac{7C}{6d}\left(\frac{27L}{d^3}\right)^p \frac{p!}{n^p}.
   \]
-  verbatim for both real and complex polynomial families (with zero $\sqrt{2}$ loss via phase rotation). Taking $\delta = 1 - r/R \in (0, 1]$ and $L = \lceil 25/\delta^2 \rceil$ gives the explicit boundary rates
+  These bounds also hold for complex polynomials when the series, degree condition and sample bound start at $m=0$. Taking $\delta=1-r/R$ and $L=\lceil25/\delta^2\rceil$ gives
   \[
     |A_s(u)| \le \frac{5C}{3\delta}\left(\frac{3250}{\delta^5}\right)^s s!,
     \qquad
     \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
     \le \frac{35C}{18\delta}\left(\frac{3250}{\delta^5}\right)^p \frac{p!}{n^p}.
   \]
-  \item \emph{General $\alpha > 0$.} Setting $\Lambda_\alpha = e^\alpha (2 + \alpha)^{2+\alpha} / \alpha^\alpha$ and choosing $L \ge \max(1, \alpha)$ with $\sigma = (r/R)\exp(2\sqrt{2\alpha/L}) < 1$ and $d = 1 - \sigma$, one has for all $n, p \ge 1$ and $|u| \le r$ the unified Gevrey-$\alpha$ bound
+  \item \emph{Real families, general $\alpha > 0$.} Setting $\Lambda_\alpha = e^\alpha (2 + \alpha)^{2+\alpha} / \alpha^\alpha$ and choosing an integer $L \ge \max(1, \alpha)$ with $\sigma = (r/R)\exp(2\sqrt{2\alpha/L}) < 1$ and $d = 1 - \sigma$, one has for all $n, p \ge 1$ and $|u| \le r$ the unified Gevrey-$\alpha$ bound
   \[
     \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-\alpha s}\right|
     \le \frac{19 C(2 + \alpha)}{12 \alpha d^2}
         \left(\frac{\Lambda_\alpha L^\alpha}{d^{2+\alpha}}\right)^p
         \frac{\Gamma(\alpha p + 1)}{n^{\alpha p}},
   \]
-  whose base $\Lambda_\alpha L^\alpha / d^{2+\alpha}$ matches the coefficient-profile base identically (with no extra factor of~$2$).
+  with the same base as the fractional profile estimate.
 \end{enumerate}
-\lean{Mathematics212.reciprocal_sampled_summable, Mathematics212.reciprocal_complex_remainder_identity, Mathematics212.polynomial_reciprocal_gevrey_expansion, Mathematics212.polynomial_reciprocal_gevrey_expansion_zero_indexed, Mathematics212.polynomial_reciprocal_gevrey_expansion_complex, Mathematics212.polynomial_reciprocal_gevrey_expansion_explicit, Mathematics212.polynomial_reciprocal_gevrey_expansion_complex_explicit, Mathematics212.polynomial_fractional_gevrey_expansion_of_param, Mathematics212.polynomial_fractional_gevrey_expansion}
+\lean{Mathematics212.reciprocal_sampled_summable, Mathematics212.reciprocal_complex_remainder_identity, Mathematics212.polynomial_reciprocal_gevrey_expansion, Mathematics212.polynomial_reciprocal_gevrey_expansion_zero_indexed, Mathematics212.polynomial_reciprocal_gevrey_expansion_complex, Mathematics212.polynomial_reciprocal_gevrey_expansion_explicit, Mathematics212.polynomial_reciprocal_gevrey_expansion_complex_explicit, Mathematics212.polynomial_fractional_gevrey_expansion_of_param, Mathematics212.polynomial_fractional_gevrey_expansion, Mathematics212.polynomial_reciprocal_gevrey_expansion_of_param, Mathematics212.polynomial_reciprocal_gevrey_expansion_complex_of_param, Mathematics212.exists_fractional_gevrey_parameter}
 \uses{thm:reciprocal-profiles, thm:reciprocal-profile-holomorphy, thm:reciprocal-remainder-series}
 \leanok
 \end{theorem}
 
 \begin{proof}
-Absolute convergence of $q_n(u)$ on $|u| < R$ follows from geometric comparison $|P_m(n^{-\alpha}) u^m| \le C(|u|/R)^m$. Uniform convergence and open-disk holomorphy of each profile $A_s$ are established by Theorems~\ref{thm:reciprocal-profiles} and~\ref{thm:reciprocal-profile-holomorphy}. Combining the finite profile sum with the absolutely convergent series $q_n(u)$ and bounding term by term via Theorem~\ref{thm:reciprocal-remainder-series} gives the sharp uniform Gevrey estimates with identical profile and remainder bases. Substituting $L = \lceil 25/\delta^2 \rceil \le 26/\delta^2$ with $d \ge \frac{3}{5}\delta$ yields $27L/d^3 \le 3250/\delta^5$ and the explicit boundary rates.
+\leanok
+Absolute convergence of $q_n(u)$ on $|u| < R$ follows from geometric comparison $|P_m(n^{-\alpha}) u^m| \le C(|u|/R)^m$. Uniform convergence and open-disk holomorphy of each profile $A_s$ are established by Theorems~\ref{thm:reciprocal-profiles} and~\ref{thm:reciprocal-profile-holomorphy}. Combining the finite profile sum with the absolutely convergent series $q_n(u)$ and bounding term by term via Theorem~\ref{thm:reciprocal-remainder-series} gives the harmonic estimates. For general $\alpha$ one uses the fractional derivative and moment estimates directly. In the reciprocal case substituting $L = \lceil 25/\delta^2 \rceil \le 26/\delta^2$ with $d \ge \frac{3}{5}\delta$ yields $27L/d^3 \le 3250/\delta^5$ and the explicit boundary rates.
 \end{proof}
+
+The complex variable $u$ is allowed throughout. The paper extends the estimates to complex \emph{coefficients} for every $\alpha>0$ and derives the general boundary growth rate. Lean checks those extensions for $\alpha=1$.
 
 \section{Remez's Inequality, Antitone-Gap Grids, and Sharpness}
 \label{sec:bp-remez}
@@ -49,13 +59,17 @@ Let $[a, b] \subset \R$ ($a < b$), let $P \in \R[X]$ satisfy $\deg P \le m$, and
 \[
   |P(x)| \le T_m\!\left(\frac{2(b - a)}{|E|^*} - 1\right) B,
 \]
-with exact equality at $x = b$ for $E = [a, a + \mu]$ and $P(t) = B\,T_m(2(t - a)/\mu - 1)$. Moreover, the same bound holds for exterior points $x \ge b$.
+with equality at $x=b$ for $0<\mu\le b-a$, $E=[a,a+\mu]$ and $P(t)=B\,T_m(2(t-a)/\mu-1)$. For exterior points $x\ge b$ one has
+\[
+ |P(x)| \le B\,T_m\!\left(\frac{2(x-a)}{|E|^*}-1\right).
+\]
 \lean{Mathematics212.remez_inequality, Mathematics212.remez_exterior_inequality, Mathematics212.remez_inequality_sharp}
 \leanok
 \end{theorem}
 
 \begin{proof}
-Passing to the compact good superset $K = \{t \in [a, b] : |P(t)| \le B\}$ reduces to measurable sets of measure $e = |K| \ge |E|^*$. Splitting $[a, b]$ at $x$ selects a subinterval of at least the global density and reduces to the right endpoint $b$. Pulling back the $m + 1$ Chebyshev extrema $t_k = -\cos(k\pi/m)$ through the cumulative measure $\phi(t) = |K \cap [a, t]|$ yields nodes $x_0 < \dots < x_m$ in $K$ with $x_j - x_i \ge \frac{e}{2}(t_j - t_i)$ and $b - x_i \le \frac{e}{2}(Y - t_i)$ ($Y = 2(b - a)/e - 1$). Lagrange interpolation at $\{x_k\}$ is then dominated termwise by the Lagrange expansion of $T_m(Y)$.
+\leanok
+The case $m=0$ is immediate. Passing to the compact good superset $K = \{t \in [a, b] : |P(t)| \le B\}$ reduces to measurable sets of measure $e = |K| \ge |E|^*$. Splitting $[a, b]$ at $x$ selects a subinterval of at least the global density and reduces to the right endpoint $b$. Pulling back the $m + 1$ Chebyshev extrema $t_k = -\cos(k\pi/m)$ through the cumulative measure $\phi(t) = |K \cap [a, t]|$ yields nodes $x_0 < \dots < x_m$ in $K$ with $x_j - x_i \ge \frac{e}{2}(t_j - t_i)$ and $b - x_i \le \frac{e}{2}(Y - t_i)$ ($Y = 2(b - a)/e - 1$). Lagrange interpolation at $\{x_k\}$ is then dominated termwise by the Lagrange expansion of $T_m(Y)$. Applying the interval estimate on $[a,x]$ gives the exterior bound. For example, with $E=[-1,1]$ and $P(t)=t$, this bound at $x=2$ gives $T_1(2)=2$.
 \end{proof}
 
 \begin{theorem}[Exponential Remez--Chebyshev envelope]
@@ -64,43 +78,53 @@ For every integer $m \ge 1$, real $L > 0$, and $e \in [(Lm + m)^{-1}, (Lm)^{-1}]
 \[
   T_m\!\left(\frac{2(Lm)^{-1}}{e} - 1\right) \le T_m\!\left(1 + \frac{2}{L}\right) \le \exp\!\left(\frac{2m}{\sqrt{L}}\right).
 \]
-Consequently, whenever $|P| \le B$ on a subset $E \subseteq [a, b]$ with $|E|^* \ge (b - a)/(1 + 1/L)$, one has $\sup_{[a, b]} |P| \le \exp(2m/\sqrt{L})\, B$.
+Consequently, for $a<b$, $B\ge0$ and $P\in\R[X]$ with $\deg P\le m$, whenever $|P| \le B$ on a subset $E \subseteq [a, b]$ with $|E|^* \ge (b - a)/(1 + 1/L)$, one has $\sup_{[a, b]} |P| \le \exp(2m/\sqrt{L})\, B$.
 \lean{Mathematics212.remez_chebyshev_T_le_exp, Mathematics212.remez_exponential_inequality}
 \uses{thm:remez-inequality}
 \leanok
 \end{theorem}
 
 \begin{proof}
+\leanok
 Write $1 + 2/L = \cosh\eta$ ($\eta > 0$). Then $2/L = \cosh\eta - 1 \ge \eta^2/2$ implies $\eta \le 2/\sqrt{L}$, whence $T_m(1 + 2/L) = \cosh(m\eta) \le e^{m\eta} \le e^{2m/\sqrt{L}}$, and Theorem~\ref{thm:remez-inequality} applies.
 \end{proof}
 
 \begin{lemma}[Reciprocal and fractional antitone-gap good-set measure]
 \label{lem:antitone-good-measure}
-Let $\alpha > 0$, $k, m \ge 1$, and suppose $P \in \R[X]$ has $\deg P \le m$ and $|P(n^{-\alpha})| \le B$ ($B \ge 0$) for all $n \ge k$. Then $E = \{t \in [0, k^{-\alpha}] : |P(t)| \le B\}$ satisfies $|E| \ge (k + m)^{-\alpha}$. Taking $k = Lm$ yields
+Let $\alpha > 0$, $k, m \ge 1$, and suppose $P \in \R[X]$ has $\deg P \le m$ and $|P(n^{-\alpha})| \le B$ ($B \ge 0$) for all $n \ge k$. Then $E = \{t \in [0, k^{-\alpha}] : |P(t)| \le B\}$ satisfies $|E| \ge (k + m)^{-\alpha}$. Taking an integer $L\ge1$ and $k = Lm$ yields
 \[
-  \sup_{t \in [0, (Lm)^{-\alpha}]} |P(t)| \le \exp\!\left(\frac{c_\alpha m}{\sqrt{L}}\right) B,
+  \sup_{t \in [0, (Lm)^{-\alpha}]} |P(t)| \le \exp\!\left(\frac{b_\alpha m}{\sqrt{L}}\right) B,
 \]
-with $c_\alpha = 2\sqrt{\alpha}$ for $0 < \alpha \le 1$ (and $c_\alpha = 2\sqrt{2\alpha}$ for $\alpha > 1$, $L \ge \alpha$), comparing with discrete Remez bounds in~\cite{yomdin2011,chen2026}.
+with $b_\alpha = 2\sqrt{\alpha}$ for $0 < \alpha \le 1$ (and $b_\alpha = 2\sqrt{2\alpha}$ for $\alpha > 1$, $L \ge \alpha$), comparing with discrete Remez bounds in~\cite{yomdin2011,chen2026}.
 \lean{Mathematics212.polynomial_reciprocal_good_measure, Mathematics212.polynomial_fractional_good_measure, Mathematics212.fractional_remez_chebyshev_envelope, Mathematics212.fractional_remez_discharged, Mathematics212.polynomial_antitone_gap_good_measure, Mathematics212.polynomial_antitone_gap_grid_remez, Mathematics212.polynomial_fractional_remez_exponential_le_one, Mathematics212.polynomial_fractional_remez_exponential_all_pos}
 \uses{thm:remez-inequality, thm:chebyshev-exp}
 \leanok
 \end{lemma}
 
 \begin{proof}
-Each open gap $((j+1)^{-\alpha}, j^{-\alpha})$ containing a point with $|P| > B$ contains an interior maximum of $P^2$ and hence a root of $P'$. Thus at most $m - 1 < m$ gaps are occupied. Since gap lengths decrease monotonically with $j$, the bad set has measure at most $k^{-\alpha} - (k + m)^{-\alpha}$, leaving $|E| \ge (k + m)^{-\alpha}$. Applying Theorem~\ref{thm:remez-inequality} and the hyperbolic cosine bound completes the envelope.
+\leanok
+For a constant polynomial every point is good. Otherwise, each open gap $((j+1)^{-\alpha}, j^{-\alpha})$ containing a point with $|P| > B$ contains an interior maximum of $P^2$ and hence a root of $P'$. Thus at most $m - 1 < m$ gaps are occupied. Since gap lengths decrease monotonically with $j$, the bad set has measure at most $k^{-\alpha} - (k + m)^{-\alpha}$, leaving $|E| \ge (k + m)^{-\alpha}$. Applying Theorem~\ref{thm:remez-inequality} and the hyperbolic cosine bound completes the envelope.
 \end{proof}
 
 \begin{proposition}[Derivative and Gevrey sharpness witnesses]
 \label{prop:sharpness-witnesses}
-For $\alpha > 0$ and $m \ge 1$, the degree-$2m$ polynomial $Q_m(t) = \bigl(\prod_{j=1}^m (1 - j^\alpha t)\bigr) T_m(1 - 2m^\alpha t)$ obeys $|Q_m(k^{-\alpha})| \le 1$ for all $k \ge 1$ and $|Q_m'(0)| = 2m^{2+\alpha} + \sum_{j=1}^m j^\alpha > 2m^{2+\alpha}$ (in particular $2m^3$ at $\alpha = 1$ and $2m^{5/2}$ at $\alpha = 1/2$). Moreover, $P_m(t) = R^{-m}\prod_{j=1}^m (1 - j^\alpha t)$ has non-cancelling coefficients satisfying $|A_s(r)| \ge (r/R)^s (s!)^\alpha$ on every $r \in (0, R)$, proving exact optimality of the Gevrey order $\alpha$.
-\lean{Mathematics212.reciprocalSharpnessWitness_cubic_lower_bound, Mathematics212.sqrtSharpnessWitness_eval_inv_sqrt_abs_le_one, Mathematics212.sqrtSharpnessWitness_derivative_at_zero, Mathematics212.gevreySharpnessPoly_eval_le, Mathematics212.gevreySharpnessPoly_real_lower_bound, Mathematics212.gevreySharpnessPoly_complex_lower_bound}
-\uses{lem:antitone-good-measure}
+For $\alpha\in\{1,1/2\}$ and $m\ge1$, put
+\[
+ Q_m(t)=\left(\prod_{j=1}^m (1-j^\alpha t)\right) T_m(1-2m^\alpha t).
+\]
+Then $\deg Q_m\le2m$, $|Q_m(k^{-\alpha})|\le1$ for $k\ge1$ and $|Q_m'(0)|=2m^{2+\alpha}+\sum_{j=1}^m j^\alpha$.
+For all $\alpha,R>0$, the family $P_m(t)=R^{-m}\prod_{j=1}^m(1-j^\alpha t)$ satisfies the sample bound with $C=1$, and $|A_s(r)|\ge(r/R)^s(s!)^\alpha$ for $s\ge1$ and $0<r<R$.
+\lean{Mathematics212.reciprocalSharpnessWitness_cubic_lower_bound, Mathematics212.sqrtSharpnessWitness_eval_inv_sqrt_abs_le_one, Mathematics212.sqrtSharpnessWitness_derivative_at_zero, Mathematics212.gevreySharpnessPoly_natDegree_le, Mathematics212.gevreySharpnessPoly_eval_le, Mathematics212.gevreySharpnessPoly_real_lower_bound, Mathematics212.gevreySharpnessPoly_complex_lower_bound, Mathematics212.reciprocalSharpnessWitness_eval_reciprocal_abs_le_one, Mathematics212.reciprocalSharpnessWitness_derivative_abs_at_zero, Mathematics212.reciprocalSharpnessWitness_natDegree_le, Mathematics212.sqrtSharpnessWitness_natDegree_le, Mathematics212.gevreySharpnessPoly_coeff_sign, Mathematics212.gevreySharpnessPoly_coeff_self, Mathematics212.gevreySharpnessPoly_summable}
+
 \leanok
 \end{proposition}
 
 \begin{proof}
-Each factor $1 - j^\alpha k^{-\alpha}$ vanishes for $1 \le k \le m$ and lies in $(0, 1)$ for $k > m$, where $|T_m(1 - 2(m/k)^\alpha)| \le 1$. Differentiating $Q_m$ at $t = 0$ with $T_m'(1) = m^2$ yields the derivative lower bound; keeping only the $m = s$ term of $A_s(r)$ for $P_m$ yields $(r/R)^s (s!)^\alpha$.
+\leanok
+For $1\le k\le m$ the factor with $j=k$ vanishes. For $k>m$ all product factors lie in $(0,1)$ and the Chebyshev argument lies in $[-1,1]$. Differentiate at zero using $T_m'(1)=m^2$. In $A_s(r)$ the signs agree across degrees, so the term $m=s$ gives the lower bound.
 \end{proof}
+
+The sharp order of growth of the first derivative at zero was established by Erd\'elyi, Kro\'o and Szabados~\cite[Example~2]{erdelyi2000}. The manuscript gives the derivative construction for all $\alpha>0$ and deduces the impossibility of smaller Gevrey orders from the coefficient lower bound.
 
 \section{Markov's Endpoint, Interior, and Higher-Order Inequalities}
 \label{sec:bp-markov}
@@ -124,32 +148,36 @@ Every $P \in \R[X]$ with $\deg P \le m$ and $|P(t)| \le B$ on $[-1, 1]$ ($B \ge 
 \end{theorem}
 
 \begin{proof}
-If $|P^{(s)}(x_0)| > B\,T_m^{(s)}(x_0)$ for some $x_0 \ge 1$, then $Q = T_m - \lambda P$ with $\lambda = T_m^{(s)}(x_0)/P^{(s)}(x_0)$ ($|\lambda| < 1$) alternates strictly in sign at the $m + 1$ Chebyshev extrema, giving $m$ distinct roots in $(-1, 1)$. Repeated Rolle's theorem yields $m - s$ roots of $Q^{(s)}$ in $(-1, 1)$ plus $x_0 \ge 1$, contradicting $\deg Q^{(s)} \le m - s$. Reflection gives $x = -1$.
+\leanok
+The cases $m=0$ and $s>m$ are immediate. If $|P^{(s)}(x_0)| > B\,T_m^{(s)}(x_0)$ for some $x_0 \ge 1$, then $Q = T_m - \lambda P$ with $\lambda = T_m^{(s)}(x_0)/P^{(s)}(x_0)$ ($|\lambda|B<1$) alternates strictly in sign at the $m + 1$ Chebyshev extrema, giving exactly $m$ distinct roots in $(-1, 1)$. Repeated Rolle's theorem yields $m - s$ roots of $Q^{(s)}$ in $(-1, 1)$ plus $x_0 \ge 1$, contradicting $\deg Q^{(s)} \le m - s$. Reflection gives $x = -1$.
 \end{proof}
 
 \begin{theorem}[V.~A. Markov (1892) and Duffin--Schaeffer (1941) sharp higher-order interior inequality~\cite{markov1892,duffinschaeffer1941}]
 \label{thm:markov-higher-interior}
-Let $P \in \R[X]$ satisfy $\deg P \le n$ and $|P(\cos(j\pi/n))| \le B$ ($B \ge 0$) at the $n + 1$ Chebyshev extrema $0 \le j \le n$ (in particular, if $|P(t)| \le B$ for all $t \in [-1, 1]$). Then for every derivative order $s \ge 0$ and every interior point $x \in [-1, 1]$,
+Let $n\ge1$, $B\ge0$ and $P\in\R[X]$ with $\deg P\le n$. Suppose $|P(\cos(j\pi/n))|\le B$ for $0\le j\le n$. Then for every integer $s\ge1$ and $x\in[-1,1]$,
 \[
   |P^{(s)}(x)| \le B\, T_n^{(s)}(1) = B\,\frac{\prod_{j=0}^{s-1}(n^2 - j^2)}{(2s - 1)!!}.
 \]
-Consequently, on any interval $[0, h]$ ($h > 0$) where $|P| \le M$, one obtains the uniform sharp Taylor-coefficient bound
+If $|P|\le B$ on the entire interval $[-1,1]$, the estimate holds for every $s\ge0$. On $[0,h]$ with $h>0$, the hypothesis $|P|\le M$ throughout the interval gives
 \[
-  \sup_{x \in [0, h]} \frac{|P^{(s)}(x)|}{s!} \le M\,\frac{(4/h)^s n^{2s}}{(2s)!},
+  \sup_{x \in [0, h]} \frac{|P^{(s)}(x)|}{s!} \le M\,\frac{(4/h)^s n^{2s}}{(2s)!}.
 \]
-and composing with Theorem~\ref{thm:remez-inequality} gives the sharp measurable Remez--Markov higher-order derivative bound on $[a, b]$.
+Composing the interval estimate with Theorem~\ref{thm:remez-inequality} gives a measurable Remez--Markov bound on $[a,b]$.
 \lean{Mathematics212.duffin_schaeffer_higher_interior_abs_le, Mathematics212.markov_higher_interior_abs_le, Mathematics212.markov_zero_interval_sharp_factorial_bound, Mathematics212.remez_markov_sharp_interior_derivative_bound}
 \uses{def:markov-denom, thm:markov-endpoint, thm:remez-inequality}
 \leanok
 \end{theorem}
 
 \begin{proof}
-For $1 \le s < n$, Lagrange interpolation at the $n + 1$ Chebyshev extrema and root-interlacing comparison against the Chebyshev derivative $T_n^{(s)}$ and its companion Shadrin interlacing polynomial $Z_{n,s}$ prove $|P^{(s)}(x)| \le \max(|T_n^{(s)}(x)|, |Z_{n,s}(x)|)\, B \le T_n^{(s)}(1)\, B$ on $[-1, 1]$ (while $s = 0$, $s = n$, and $s > n$ follow directly). Affine rescaling $Q(y) = P\bigl(\frac{h}{2}(y + 1)\bigr)$ with $2^s s!\,(2s - 1)!! = (2s)!$ yields the sharp $(4/h)^s$ bound across all of $[0, h]$, eliminating the factor-$2^s$ half-interval reflection loss completely.
+\leanok
+For $1\le s<n$, Shadrin's interpolation and interlacing argument~\cite{shadrin1992} bounds the derivative by $B\,T_n^{(s)}(1)$. At $s=n$ use the leading coefficient of the interpolant. Higher derivatives vanish. Order zero uses the full interval hypothesis. Affine transport to $[0,h]$ and $2^s s!(2s-1)!!=(2s)!$ give the displayed coefficient estimate after bounding the product by $n^{2s}$. This last step loses equality for $2\le s\le n$.
 \end{proof}
 
-\begin{lemma}[Sharp shrinking-window Markov transfer]
+To see why the node hypothesis needs $s\ge1$, take $P(t)=1+t-t^2$. Its modulus is one at $-1,0,1$, yet $P(1/2)=5/4$.
+
+\begin{lemma}[Shrinking-window Markov transfer]
 \label{lem:markov-shrinking-window}
-For $m \ge 1$, $s \ge 0$, $\alpha > 0$, $L > 0$, and $M \ge 0$, if $\deg P \le m$ and $|P(t)| \le M$ on $[0, (Lm)^{-\alpha}]$, then across the entire window $[0, (Lm)^{-\alpha}]$,
+For $m \ge 1$, $s \ge 0$, $\alpha > 0$, $L > 0$, and $M \ge 0$, if $P\in\R[X]$ has $\deg P \le m$ and $|P(t)| \le M$ on $[0, (Lm)^{-\alpha}]$, then across the entire window $[0, (Lm)^{-\alpha}]$,
 \[
   \sup_{x \in [0, (Lm)^{-\alpha}]} \frac{|P^{(s)}(x)|}{s!} \le M\,\frac{(4L^\alpha)^s m^{(2+\alpha)s}}{(2s)!}.
 \]
@@ -159,22 +187,24 @@ For $m \ge 1$, $s \ge 0$, $\alpha > 0$, $L > 0$, and $M \ge 0$, if $\deg P \le m
 \end{lemma}
 
 \begin{proof}
+\leanok
 Setting $h = (Lm)^{-\alpha}$ in Theorem~\ref{thm:markov-higher-interior} yields $4/h = 4L^\alpha m^\alpha$ uniformly for every $x \in [0, (Lm)^{-\alpha}]$. Composing with the shrinking-window Remez envelope of Lemma~\ref{lem:antitone-good-measure} gives the reciprocal and fractional window derivative bounds with no $2^s$ interior loss.
 \end{proof}
 
-\begin{theorem}[Bernstein--van der Corput--Schaake and A.~A. Markov's interior inequality~\cite{bernstein1912,vandercorput1935,vandercorput1936,markov1889}]
+\begin{theorem}[Bernstein--van der Corput--Schaake and A.~A. Markov's interior inequality~\cite{bernstein1912,vandercorput1935,vandercorput1936,markov1890}]
 \label{thm:markov-interior}
-Every $P \in \R[X]$ with $\deg P \le m$ and $|P(t)| \le B$ on $[-1, 1]$ satisfies $m^2 P(\cos\theta)^2 + (P'(\cos\theta)\sin\theta)^2 \le m^2 B^2$ for all $\theta \in \R$, and $|P'(x)| \le m^2 B$ for all $x \in [-1, 1]$.
+For $m\ge1$ and $B\ge0$, every $P \in \R[X]$ with $\deg P \le m$ and $|P(t)| \le B$ on $[-1, 1]$ satisfies $m^2 P(\cos\theta)^2 + (P'(\cos\theta)\sin\theta)^2 \le m^2 B^2$ for all $\theta \in \R$, and $|P'(x)| \le m^2 B$ for all $x \in [-1, 1]$.
 \lean{Mathematics212.van_der_corput_schaake, Mathematics212.markov_interior_derivative_abs_le, Mathematics212.markov_iterate_derivative_interior_le, Mathematics212.markov_interior_interval_transfer, Mathematics212.remez_markov_interior_derivative_bound}
 \uses{thm:remez-inequality, def:markov-denom}
 \leanok
 \end{theorem}
 
 \begin{proof}
+\leanok
 Phase-locking a trigonometric comparison polynomial via the Weierstrass substitution $\theta(t) = \beta + 2\arctan t$ proves the van der Corput--Schaake inequality by root counting. Combining it on $|x| < \sqrt{1 - m^{-2}}$ with sign definiteness of the Chebyshev--Lagrange derivatives near $\pm 1$ proves $|P'(x)| \le m^2 B$ on all of $[-1, 1]$.
 \end{proof}
 
-\section{Moments, Coefficient Profiles, Remainder Regimes, and Sharp Comparisons}
+\section{Moments, Coefficient Profiles, Remainder Regimes, and Comparisons}
 \label{sec:bp-gevrey}
 
 \begin{lemma}[Geometric moments, tight binomial bounds, and ceiling--Gamma comparison]
@@ -187,105 +217,126 @@ For $k, s \in \N$, $\alpha > 0$, $x \ge 0$, and $0 \le \sigma < 1$,
   \lceil x \rceil! \le (x + 1)\,\Gamma(x + 1) \le e^x\,\Gamma(x + 1).
 \end{gather*}
 In particular, at $\alpha = 1$, $\binom{3s}{s} \le (27/4)^s$ and $\binom{p+2s}{p} \le 3^p (9/4)^s$.
-\lean{Mathematics212.geometric_power_moment, Mathematics212.choose_add_le_weighted, Mathematics212.factorial_mixed_le_tight, Mathematics212.factorial_three_div_two_le_tight, Mathematics212.cubic_geometric_gevrey_majorant, Mathematics212.ceil_factorial_le_add_one_mul_gamma, Mathematics212.ceil_factorial_le_exp_mul_gamma}
+\lean{Mathematics212.geometric_power_moment, Mathematics212.choose_add_le_weighted, Mathematics212.factorial_mixed_le_tight, Mathematics212.factorial_three_div_two_le_tight, Mathematics212.cubic_geometric_gevrey_majorant, Mathematics212.ceil_factorial_le_add_one_mul_gamma, Mathematics212.ceil_factorial_le_exp_mul_gamma, Mathematics212.choose_add_two_mul_le_fractional}
 \leanok
 \end{lemma}
 
 \begin{proof}
-The geometric moment follows from $m^k/k! \le \binom{m+k-1}{k}$ and the negative binomial series; the binomial bound extracts the $k$-th term from $(1 + \alpha/2)^{k+2s}$; and log-convexity of $\Gamma$ implies $\Gamma$ is nondecreasing on $[2, \infty)$, yielding $\lceil x \rceil! = \Gamma(\lceil x \rceil + 1) \le \Gamma(x + 2) = (x + 1)\Gamma(x + 1) \le e^x \Gamma(x + 1)$.
+\leanok
+The geometric moment follows from $m^k/k! \le \binom{m+k-1}{k}$ and the negative binomial series. The binomial bound extracts the $k$-th term from $(1 + \alpha/2)^{k+2s}$. For the last inequality, $x=0$ gives equality. For $x>0$, $\lceil x\rceil+1\ge2$ and log-convexity of $\Gamma$ implies $\Gamma$ is nondecreasing on $[2, \infty)$, yielding $\lceil x \rceil! = \Gamma(\lceil x \rceil + 1) \le \Gamma(x + 2) = (x + 1)\Gamma(x + 1) \le e^x \Gamma(x + 1)$.
 \end{proof}
 
 \begin{theorem}[Uniform reciprocal and fractional coefficient profiles on closed subdisks]
 \label{thm:reciprocal-profiles}
-Under the degree and sample hypotheses, for every $0 \le r < R$ there exists an integer $L \ge 1$ with $d = 1 - (r/R)e^{2/\sqrt{L}} > 0$ such that, simultaneously for every $s \in \N$, the harmonic profile series $A_s(u) = \sum_{m=0}^\infty ([X^s]P_m)\, u^m$ converges absolutely and uniformly on $|u| \le r$ with $|A_s(u)| \le (C/d)(27L/d^3)^s s!$. For general $\alpha > 0$ (with $L \ge \max(1, \alpha)$ and $\sigma = (r/R)\exp(2\sqrt{2\alpha/L}) < 1$), $|A_s(u)| \le \frac{C(2+\alpha)}{\alpha d^2}(\Lambda_\alpha L^\alpha / d^{2+\alpha})^s \Gamma(\alpha s + 1)$.
+Under the real-family hypotheses of Theorem~\ref{thm:reciprocal-gevrey-expansion}, fix $0\le r<R$. First suppose $\alpha=1$. For any integer $L\ge1$ such that $d=1-(r/R)e^{2/\sqrt L}>0$, and each $s\in\N$, the profile series $A_s(u) = \sum_{m=1}^\infty ([X^s]P_m)\, u^m$ converges absolutely and uniformly on $|u| \le r$ with $|A_s(u)| \le (C/d)(27L/d^3)^s s!$. For general $\alpha>0$, take an integer $L\ge\max(1,\alpha)$ with $\sigma=(r/R)\exp(2\sqrt{2\alpha/L})<1$ and set $d=1-\sigma$. Then
+\[
+ \sum_{m\ge1}|[X^s]P_m|r^m \le \frac{C(2+\alpha)}{\alpha d^2}
+ \left(\frac{\Lambda_\alpha L^\alpha}{d^{2+\alpha}}\right)^s\Gamma(\alpha s+1).
+\]
 \lean{Mathematics212.exists_reciprocal_gevrey_parameter, Mathematics212.polynomial_reciprocal_family_gevrey, Mathematics212.polynomial_reciprocal_family_gevrey_all_radii, Mathematics212.reciprocalCoefficientProfile, Mathematics212.polynomial_reciprocal_profiles_all_radii, Mathematics212.polynomial_fractional_family_profile_bound}
 \uses{lem:markov-shrinking-window, lem:moments-binomial}
 \leanok
 \end{theorem}
 
 \begin{proof}
-Applying Lemma~\ref{lem:markov-shrinking-window} at $t = 0$ with $M = C R^{-m} e^{c_\alpha m/\sqrt{L}}$ and summing over $m$ via Lemma~\ref{lem:moments-binomial} yields a summable radial majorant on $|u| \le r$; the Weierstrass $M$-test gives absolute and uniform convergence.
+\leanok
+Apply Lemma~\ref{lem:markov-shrinking-window} at zero with $M=CR^{-m}e^{c_\alpha m/\sqrt L}$, using $c_\alpha=2$ in the harmonic estimate and $2\sqrt{2\alpha}$ in the general one. Lemma~\ref{lem:moments-binomial} gives a summable radial majorant, so the Weierstrass test applies.
 \end{proof}
 
 \begin{theorem}[Open-disk holomorphy of coefficient profiles]
 \label{thm:reciprocal-profile-holomorphy}
-For every $\alpha > 0$ and every $s \in \N$, the coefficient profile $A_s$ is holomorphic on the open disk $\{u \in \C : |u| < R\}$.
+Under the same real-family hypotheses, for every $\alpha > 0$ and every $s \in \N$, the coefficient profile $A_s$ is holomorphic on the open disk $\{u \in \C : |u| < R\}$.
 \lean{Mathematics212.reciprocalCoefficientProfile_differentiableOn_of_uniform, Mathematics212.polynomial_reciprocal_profiles_holomorphic, Mathematics212.polynomial_fractional_profiles_holomorphic}
 \uses{thm:reciprocal-profiles}
 \leanok
 \end{theorem}
 
 \begin{proof}
+\leanok
 Every point $u$ with $|u| < R$ lies in a closed disk $|z| \le r < R$ on which the polynomial partial sums of $A_s$ converge uniformly by Theorem~\ref{thm:reciprocal-profiles}.
 \end{proof}
 
-\begin{lemma}[Sharp small-degree and large-degree finite remainder bounds]
+\begin{lemma}[Small-degree and large-degree finite remainder bounds]
 \label{lem:two-regime-finite}
-Let $L, m, n, p \ge 1$ and $\deg P \le m$ with $|P(1/k)| \le B$ for all $k \ge 1$. When $Lm \le n$, Taylor's theorem on $[0, 1/n] \subseteq [0, (Lm)^{-1}]$ combined with the sharp $4L$ interior bound of Lemma~\ref{lem:markov-shrinking-window} gives
+Let $B>0$, let $L,m,n,p$ be positive integers and suppose $P\in\R[X]$ has $\deg P\le m$ with $|P(1/k)| \le B$ for all $k \ge 1$. When $Lm \le n$, Taylor's theorem on $[0, 1/n] \subseteq [0, (Lm)^{-1}]$ combined with the uniform $4L$ interior bound of Lemma~\ref{lem:markov-shrinking-window} gives
 \[
   \left|P(1/n) - \sum_{s=0}^{p-1} ([X^s]P)\, n^{-s}\right|
   \le e^{2m/\sqrt{L}} B\,\frac{(4L)^p m^{3p}}{(2p)!\, n^p}.
 \]
-When $1 \le n \le Lm$, the triangle inequality and the $4L$ endpoint bound at $0$ give $n^p |P(1/n) - \sum_{s<p} ([X^s]P)n^{-s}| \le B L^p m^p + e^{2m/\sqrt{L}} B L^p \sum_{s<p} 4^s m^{p+2s}/(2s)!$. Both estimates extend verbatim to complex polynomials via phase rotation and the integral Taylor remainder.
+When $1\le n\le Lm$, the triangle inequality and the endpoint estimate give
+\[
+  n^p |P(1/n) - \sum_{s<p} ([X^s]P)n^{-s}| \le B L^p m^p + e^{2m/\sqrt{L}} B L^p \sum_{s<p} 4^s m^{p+2s}/(2s)!.
+\]
+Both estimates extend to complex polynomials via phase rotation and the integral Taylor remainder.
 \lean{Mathematics212.reciprocal_polynomial_lagrange, Mathematics212.polynomial_reciprocal_taylor_remainder_bound, Mathematics212.polynomial_reciprocal_large_degree_remainder_bound, Mathematics212.complex_polynomial_reciprocal_taylor_remainder_bound, Mathematics212.complex_polynomial_reciprocal_large_degree_remainder_bound}
 \uses{lem:markov-shrinking-window, lem:moments-binomial}
 \leanok
 \end{lemma}
 
 \begin{proof}
-For $Lm \le n$, apply Lagrange's (or integral) remainder formula and the sharp uniform $(4L)^p$ interior bound of Lemma~\ref{lem:markov-shrinking-window}; for $n \le Lm$, combine $n^{p-s} \le (Lm)^{p-s}$ with the sample hypothesis and the endpoint bound at $t = 0$.
+\leanok
+For $Lm \le n$, apply Lagrange's (or integral) remainder formula and the uniform $(4L)^p$ interior bound of Lemma~\ref{lem:markov-shrinking-window}; for $n \le Lm$, combine $n^{p-s} \le (Lm)^{p-s}$ with the sample hypothesis and the endpoint bound at $t = 0$.
 \end{proof}
 
-\begin{theorem}[Sharp absolute weighted reciprocal and fractional remainder series]
+\begin{theorem}[Absolute reciprocal remainder and fractional expansion error]
 \label{thm:reciprocal-remainder-series}
-With $\sigma = (r/R)e^{2/\sqrt{L}} < 1$ and $d = 1 - \sigma$, for all $n, p \ge 1$ the weighted harmonic remainder series converges and satisfies
+Under the real-family hypotheses of Theorem~\ref{thm:reciprocal-gevrey-expansion} with $\alpha=1$, an integer $L\ge1$, $\sigma = (r/R)e^{2/\sqrt{L}} < 1$ and $d = 1 - \sigma$, for all $n, p \ge 1$ the weighted harmonic remainder series converges and satisfies
 \[
-  \sum_{m=0}^\infty r^m \left|P_m(1/n) - \sum_{s=0}^{p-1} ([X^s]P_m)\, n^{-s}\right|
+  \sum_{m=1}^\infty r^m \left|P_m(1/n) - \sum_{s=0}^{p-1} ([X^s]P_m)\, n^{-s}\right|
   \le \frac{7C}{6d} \left(\frac{27L}{d^3}\right)^p \frac{p!}{n^p}.
 \]
-For general $\alpha > 0$, the analogous two-regime summation yields prefactor $\frac{19C(2+\alpha)}{12\alpha d^2}$ and unified base $\Lambda_\alpha L^\alpha / d^{2+\alpha}$.
+For general $\alpha>0$ with the fractional parameters of Theorem~\ref{thm:reciprocal-gevrey-expansion}, Lean bounds the modulus of the summed error as in part~(2) of that theorem.
 \lean{Mathematics212.polynomial_reciprocal_family_remainder_gevrey, Mathematics212.polynomial_fractional_gevrey_expansion_of_param}
 \uses{lem:two-regime-finite, lem:moments-binomial}
 \leanok
 \end{theorem}
 
 \begin{proof}
+\leanok
 Summing the small-degree and large-degree majorants of Lemma~\ref{lem:two-regime-finite} via Lemma~\ref{lem:moments-binomial} yields contributions bounded by $1$, $1/27$, and $1/8$ times $(C/d)(27L/d^3)^p p!/n^p$, whose sum is $251/216 < 7/6$. For general $\alpha > 0$, the three contributions sum to $1 + 1/4 + 1/3 = 19/12$ times the common profile base.
 \end{proof}
 
-\begin{theorem}[Unconstrained triangular reciprocal sampling radius loss~\cite{wimp1981,abate1995,platte2011,adcock2019}]
+The manuscript also bounds the sum of absolute fractional errors. That stronger estimate is proved there.
+
+\begin{theorem}[Triangular reciprocal sampling and growth limits]
 \label{thm:triangular-sharpness}
-For the unconstrained class $\mathcal{P}_m = \{P \in \C[X] : \deg P \le m,\, |P(1/j)| \le 1\ (1 \le j \le m + 1)\}$ (no $P(1) = 0$ restriction) and $d \ge 0$, the exact shrinking-disk extremizer is $B_m(d) = \sum_{j=1}^{m+1} |L_j(-d/m)|$, where $L_j$ are the Lagrange cardinal polynomials on $\{1, \dots, 1/(m+1)\}$. Its exponential growth rate is
+For $m\ge1$ let $\mathcal{P}_m = \{P \in \C[X] : \deg P \le m,\, |P(1/j)| \le 1\ (1 \le j \le m + 1)\}$. For $d\ge0$ the maximum of $|P(t)|$ over this class and $|t|\le d/m$ is $B_m(d) = \sum_{j=1}^{m+1} |L_j(-d/m)|$, where $L_j$ are the Lagrange cardinal polynomials on $\{1/j:1\le j\le m+1\}$. Its exponential growth rate is
 \[
   \lim_{m \to \infty} B_m(d)^{1/m} = \frac{1}{w} \exp\!\left(\int_0^1 \log(1 + dx)\dd x\right),
 \]
-where $w e^w = e^{-1}$ ($w \approx 0.2785$). In particular, triangular sampling shrinks the guaranteed convergence radius of $A_0(u)$ from $R$ to $Rw$, sharply attained by the moving-node family $P_m = C R^{-m} L_{j_m}$ ($j_m = \lfloor m/(1 + w)\rfloor + 1$).
+where $w>0$ solves $we^w=e^{-1}$. For $C,R>0$ put $j_m=\lfloor m/(1+w)\rfloor+1$, $P_1=0$ and $P_m=CR^{-m} L_{j_m}$ for $m\ge2$. This family satisfies the triangular sample bound $CR^{-m}$, vanishes at $1$, eventually vanishes at every fixed rank and satisfies $(|P_m(0)|/C)^{1/m}\to(Rw)^{-1}$.
 \lean{Mathematics212.triangular_disk_upper_bound, Mathematics212.triangular_extremizer_attained, Mathematics212.triangular_disk_upper_bound_full, Mathematics212.triangular_extremizer_attained_full, Mathematics212.triangularLossConst_eq, Mathematics212.triangularMaxNorm_root_tendsto, Mathematics212.triangularMaxNormFull_root_tendsto, Mathematics212.moving_node_sharpness_witness}
 \leanok
 \end{theorem}
 
 \begin{proof}
+\leanok
 Expanding $P$ in the Lagrange basis $\{L_j\}_{j=1}^{m+1}$ shows $|P(t)| \le B_m(d)$ on $|t| \le d/m$, attained by alternating sample signs at $t = -d/m$. The $j = 1$ summand obeys $|L_1(-d/m)| \le (1 + 2d)^m / m! \to 0$, so the unconstrained extremizer $B_m(d)$ and the $P(1) = 0$ extremizer share the same $m$-th root limit. Setting $r = 1 + w$ gives the non-asymptotic upper bound $B_m(0) \le w^{-(m+1)}$; evaluating $|L_{j_m}(0)|$ matches $w^{-1}$ from below; and a monotone integral sandwich on $\prod_{h=1}^{m+1}(1 + hd/m)$ handles $d > 0$.
 \end{proof}
 
+The paper deduces the sharp center radius $Rw$ by Cauchy--Hadamard. For the extrapolation weights see~\cite{wimp1981,abate1995}.
+
 \begin{proposition}[Small-disk forward-difference Gevrey-1 bound]
 \label{prop:small-disk-newton}
-Under the reciprocal sample hypotheses with $P_m(1) = 0$ ($m \ge 1$), for $0 \le r < R/(12\sqrt{e})$, $v = r/R$, $M = 3C/(1 - 2v)$, $\theta = 12v$, and $y = \theta e^{1/2} < 1$, all integers $n, p \ge 1$ and $|u| \le r$ satisfy
+Under the real reciprocal sample hypotheses of Theorem~\ref{thm:reciprocal-gevrey-expansion} with $P_m(1) = 0$ ($m \ge 1$), for $0 \le r < R/(12\sqrt{e})$, $v = r/R$, $M = 3C/(1 - 2v)$, $\theta = 12v$, and $y = \theta e^{1/2} < 1$, all integers $n, p \ge 1$ and $|u| \le r$ satisfy
 \[
   \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
   \le \frac{2My}{1 - y} \left(\frac{4}{n}\right)^p p!.
 \]
-For the concrete parameters $(C, R, r) = (9/20, 53/100, 1/40)$, this specializes to $50 (4/n)^p p!$. Dropping the normalization $P_m(1) = 0$ by writing $P_m(t) = P_m(1)\, t^m + \tilde{P}_m(t)$ yields the unconstrained bound
+Under this normalization, for the parameters $(C, R, r) = (9/20, 53/100, 1/40)$, this specializes to $50 (4/n)^p p!$. Dropping the normalization $P_m(1) = 0$ by writing $P_m(t) = P_m(1)\, t^m + \tilde{P}_m(t)$ yields the unconstrained bound
 \[
   \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
   \le \frac{4My}{1 - y} \left(\frac{4}{n}\right)^p p!
     + \frac{C}{1 - r/(Rn)} \left(\frac{r}{Rn}\right)^p,
 \]
-alongside the $e^{1/4}$-submultiplicative graded reciprocal Newton algebra norm.
+where $M$ and $y$ retain their original definitions. Separately, for real polynomials $P,Q$ of degrees at most $i,j$ with $P(1)=Q(1)=0$, the graded Newton norms satisfy $\|PQ\|_{i+j}\le e^{1/4}\|P\|_i\|Q\|_j$.
 \lean{Mathematics212.abs_newtonFwdCoeff_le, Mathematics212.reciprocalAnnihilator_l1_bound, Mathematics212.gradedNewtonNorm_mul_le, Mathematics212.smallDisk_gevrey_expansion, Mathematics212.smallDisk_gevrey_expansion_explicit, Mathematics212.smallDisk_gevrey_expansion_unconstrained}
 \leanok
 \end{proposition}
 
 \begin{proof}
-Expanding $x^m P_m(1/x)$ in the falling-factorial basis at $x = 1$ bounds the coefficients $a_{m,k}$ by $k$-th forward differences, and the alternating signs of $e_k(t) = \prod_{h=1}^k(1 - ht)$ give $\sum_{j=0}^k |[X^j]e_k| k^{-j} = e_k(-1/k) \le 2^k$. Splitting the resulting coordinate series at $k \le n/2$ vs.\ $k > n/2$ yields the uniform factor $2 M \theta^k (2k/n)^p$, and summing with $k^p \le 2^p p!\, e^{k/2}$ closes the exact $2My/(1 - y)$ bound. For unconstrained families, applying the bound to $\tilde{P}_m$ with sample constant $2C$ and bounding the monomial tail $\sum_{m \ge p} P_m(1)(u/n)^m$ geometrically gives the unconstrained estimate.
+\leanok
+Expanding $x^m P_m(1/x)$ in the falling-factorial basis at $x = 1$ bounds the coefficients $a_{m,k}$ by $k$-th forward differences, and the alternating signs of $e_k(t) = \prod_{h=1}^k(1 - ht)$ give $\sum_{j=0}^k |[X^j]e_k| k^{-j} = e_k(-1/k) \le 2^k$. Splitting the resulting coordinate series at $k \le n/2$ vs.\ $k > n/2$ yields the uniform factor $2 M \theta^k (2k/n)^p$, and summing with $k^p \le 2^p p!\, e^{k/2}$ closes the stated $2My/(1 - y)$ bound. For unconstrained families, applying the bound to $\tilde{P}_m$ with sample constant $2C$ and bounding the monomial tail $\sum_{m \ge p} P_m(1)(u/n)^m$ geometrically gives the unconstrained estimate.
 \end{proof}
+
+The condition $y<1$ suffices for the geometric majorant. The manuscript's alternative split at $k=n$ and its larger sufficient disk are separate deductions.

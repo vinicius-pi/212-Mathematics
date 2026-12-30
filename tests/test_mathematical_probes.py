@@ -8,6 +8,7 @@ kernel verification (`lake build` + `leanchecker`).
 """
 from decimal import Decimal, localcontext
 from fractions import Fraction
+from itertools import product
 from math import comb, cos, exp, factorial, floor, lgamma, log, pi, sin, sqrt
 import unittest
 
@@ -150,11 +151,11 @@ class MathematicalProbesTests(unittest.TestCase):
                     self.assertLessEqual(float(x**m), envelope)
                     for s in range(m + 1):
                         taylor_coefficient = comb(m, s) * x ** (m - s)
-                        # Sharp 4L bound across the entire window [0, 1/(Lm)] via V. A. Markov 1892.
+                        # Uniform 4L bound across the entire window [0, 1/(Lm)] via V. A. Markov 1892.
                         factorial_factor = Fraction((4 * L) ** s * m ** (3 * s), factorial(2 * s))
                         self.assertLessEqual(float(taylor_coefficient), envelope * float(factorial_factor))
 
-    def test_uniform_reciprocal_factorial_sharp_window(self):
+    def test_uniform_reciprocal_factorial_window(self):
         for m in range(1, 8):
             for L in (Fraction(1, 3), Fraction(1), Fraction(5, 2)):
                 width = 1 / (L * m)
@@ -265,9 +266,68 @@ class MathematicalProbesTests(unittest.TestCase):
             d_at_u = 2 * L * m * eval_poly(dc4, x)
             self.assertLessEqual(abs(d_at_u), (2 * L * m) * Fraction(m * m))
 
+    def test_node_values_do_not_control_order_zero(self):
+        # Interpolate all eight sign patterns at the extrema of T_2.
+        maxima = [Fraction(0)] * 3
+        for left, middle, right in product((-1, 1), repeat=3):
+            coeffs = [Fraction(middle), Fraction(right-left, 2), Fraction(left+right, 2)-middle]
+            self.assertEqual([eval_poly(coeffs, Fraction(t)) for t in (-1, 0, 1)], [left, middle, right])
+            for order in range(3):
+                values = (abs(eval_poly(coeffs, Fraction(j, 40))) for j in range(-40, 41))
+                maxima[order] = max(maxima[order], max(values))
+                coeffs = [i * c for i, c in enumerate(coeffs) if i]
+        self.assertEqual(maxima, [Fraction(5, 4), 4, 4])
+        self.assertEqual(eval_poly([1, 1, -1], Fraction(1, 2)), Fraction(5, 4))
+
+    def test_exterior_remez_uses_distance_to_evaluation_point(self):
+        # With E = [-1,1], T_m attains the bound both at and beyond b.
+        a, b, measure = -1, 1, 2
+        for m in range(1, 6):
+            poly = chebyshev_T_poly(m)
+            for x in (Fraction(1), Fraction(3, 2), Fraction(2)):
+                value = abs(eval_poly(poly, x))
+                self.assertEqual(value, eval_poly(poly, 2 * (x - a) / measure - 1))
+                if x > b:
+                    self.assertGreater(value, eval_poly(poly, Fraction(2 * (b - a), measure) - 1))
+        # The exponential envelope for m = L = 1 cannot be applied to T_2(4t-1).
+        self.assertEqual(eval_poly([1, -16, 32], Fraction(1)), 17)
+        self.assertGreater(17, exp(2))
+
+    def test_stirling_ratio_includes_inverse_square_root(self):
+        for alpha in (0.5, 1.0, 2.0):
+            base = (2+alpha)**(2+alpha) / (4*alpha**alpha)
+            for s in (100, 1000):
+                log_ratio = lgamma((2+alpha)*s+1) - lgamma(2*s+1) - lgamma(alpha*s+1)
+                prediction = sqrt((2+alpha)/(4*pi*alpha*s))
+                self.assertAlmostEqual(exp(log_ratio-s*log(base))/prediction, 1.0, delta=0.2/s)
+
+    def test_window_and_expansion_have_distinct_fractional_parameters(self):
+        alpha, L, ratio = 0.5, 4, 0.43
+        self.assertLess(ratio * exp(2 * sqrt(alpha / L)), 1)
+        self.assertGreater(ratio * exp(2 * sqrt(2 * alpha / L)), 1)
+        self.assertLess(ratio * exp(2 * sqrt(2 * alpha / (2 * L))), 1)
+
+    def test_newton_coordinate_split_at_sample_rank(self):
+        # Check the separate paper refinement, including the zero at k = n.
+        v = Fraction(3, 50)
+        self.assertGreater(12 * v * exp(0.5), 1)
+        self.assertLess(12 * v * exp(0.25), 1)
+        for k in range(1, 11):
+            annihilator = reciprocal_newton_basis(k, k)
+            for inner in ([1], [0, 1, 2], [3, -5, 1, -2], [0, 0, 0, 1]):
+                coeffs = poly_mul(annihilator, inner)
+                norm = sum(abs(c) * Fraction(1, k)**s for s, c in enumerate(coeffs))
+                for n in range(1, 15):
+                    sample = eval_poly(coeffs, Fraction(1, n))
+                    if k >= n:
+                        self.assertEqual(sample, 0)
+                    for p in range(1, 12):
+                        rem = sample - eval_poly(coeffs[:p], Fraction(1, n))
+                        self.assertLessEqual(abs(rem), norm * Fraction(k, n)**p)
+
     def test_va_markov_1892_and_duffin_schaeffer_higher_interior(self):
         # Verify V. A. Markov (1892) and Duffin-Schaeffer (1941) sharp higher-order interior bound:
-        # if deg P <= n and |P(cos(j*pi/n))| <= B for 0 <= j <= n, then for ALL s >= 0 and ALL x in [-1, 1],
+        # if deg P <= n and |P(cos(j*pi/n))| <= B for 0 <= j <= n, then for s >= 1 and x in [-1, 1],
         # |P^(s)(x)| <= T_n^(s)(1) * B = (prod_{j=0}^{s-1} (n^2 - j^2) / (2s - 1)!!) * B.
         def poly_deriv(c: list[Fraction]) -> list[Fraction]:
             return [i * c[i] for i in range(1, len(c))]
@@ -286,6 +346,7 @@ class MathematicalProbesTests(unittest.TestCase):
                 den *= Fraction(2 * j + 1)
             return num / den
 
+        # At s = 0 the full interval bound is required. T_n satisfies it.
         # 1. Exact formula T_n^(s)(1) = prod_{j<s}(n^2 - j^2) / (2s - 1)!! and sharp interior bound on T_n.
         for n in range(1, 8):
             cur = chebyshev_T_poly(n)
@@ -316,7 +377,7 @@ class MathematicalProbesTests(unittest.TestCase):
                     x = k / 40.0
                     self.assertLessEqual(abs(eval_float(cur, x)), bound + 1e-9)
 
-    def test_measurable_remez_and_sharp_markov_derivative(self):
+    def test_measurable_remez_and_markov_derivative(self):
         def cheb_eval(n, x):
             if n == 0:
                 return 1.0
@@ -358,10 +419,10 @@ class MathematicalProbesTests(unittest.TestCase):
             for s in range(1, n + 1):
                 tn_s_1 *= (n * n - (s - 1) ** 2) / (2 * s - 1)
                 cur = deriv_coeffs(cur)
-                # Sharp V. A. Markov + Remez higher-order interior bound (remez_markov_sharp_interior_derivative_bound).
-                sharp_deriv_bound = ((2.0 / (b - a)) ** s) * tn_s_1 * remez_bound
+                # Combined V. A. Markov + Remez higher-order interior bound (remez_markov_sharp_interior_derivative_bound).
+                deriv_bound = ((2.0 / (b - a)) ** s) * tn_s_1 * remez_bound
                 for x in samples_i:
-                    self.assertLessEqual(abs(eval_float(cur, x)), sharp_deriv_bound + 1e-8)
+                    self.assertLessEqual(abs(eval_float(cur, x)), deriv_bound + 1e-8)
 
     def test_lambert_w_unconstrained_triangular_extremizer(self):
         # Exact Lambert-w root w * exp(w) = exp(-1): w ~= 0.27846454, 1/w ~= 3.59112148.
@@ -418,6 +479,16 @@ class MathematicalProbesTests(unittest.TestCase):
             self.assertAlmostEqual(root_bm(m_asym, d, start_j=1), expected_rate, delta=0.05)
             self.assertAlmostEqual(root_bm(m_asym, d, start_j=2), expected_rate, delta=0.05)
 
+    def test_graded_newton_evaluation_at_one_half(self):
+        # Only the a=1 coordinate survives. Its evaluation norm grows with m.
+        for m in range(1, 10):
+            ratios = []
+            for a in range(1, m+1):
+                value = eval_poly(reciprocal_newton_basis(m, a), Fraction(1, 2))
+                self.assertEqual(value, Fraction(1, 2**m) if a == 1 else 0)
+                ratios.append(abs(value) / graded_newton_weight(m, a))
+            self.assertEqual(max(ratios), Fraction(factorial(m)*factorial(m+1), 2**(m+1)))
+
     def test_graded_newton_exp_quarter_submultiplicativity(self):
         # Exact rational checks for V_m = {P in R[X] : deg P <= m, P(1) = 0} with the
         # reciprocal Newton basis Phi_{m,a}(X) = X^(m-a) * prod_{h=1}^a (1 - h*X) and
@@ -465,8 +536,8 @@ class MathematicalProbesTests(unittest.TestCase):
                         rhs = exp_quarter * float(graded_newton_norm(i, P) * graded_newton_norm(j, Qp))
                         self.assertLessEqual(float(lhs), rhs + 1e-12)
 
-    def test_small_disk_forward_difference_bound_exact_and_unconstrained(self):
-        # 1. Exact small-disk bound for r < R / (12 * sqrt(e)) with P_m(1) = 0:
+    def test_small_disk_forward_difference_bound_normalized_and_unconstrained(self):
+        # 1. Sufficient small-disk bound for r < R / (12 * sqrt(e)) with P_m(1) = 0:
         # |q_n(u) - sum_{s=0}^{p-1} A_s(u) n^(-s)| <= (2 M y / (1 - y)) * (4/n)^p * p!
         # on P_m(t) = C * R^(-m) * (1 - t) * t^(m-1) (m >= 1).
         C, R = 1.0, 2.0

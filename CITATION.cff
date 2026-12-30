@@ -4,7 +4,7 @@ type: software
 title: "212-Mathematics: Reciprocal- and Fractional-Grid Gevrey Expansions and Polynomial Extremal Inequalities in Lean 4"
 abstract: "Lean 4 formalization and manuscript establishing full-disk Gevrey asymptotic expansions for polynomial families sampled on reciprocal and fractional grids, together with Bojanov's measurable Remez inequality, the van der Corput–Schaake form of Bernstein's inequality, Markov's derivative inequalities, and sharp sampling-stability witnesses."
 version: 2.0.0
-date-released: 2026-12-29
+date-released: 2026-12-30
 license: Apache-2.0
 repository-code: "https://github.com/vinicius-pi/212-Mathematics"
 authors:

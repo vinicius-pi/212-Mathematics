@@ -11,11 +11,11 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
 Consolidates the finite reciprocal Taylor remainder, additive family-independent
 remainder series majorant, and full complex Gevrey-1 asymptotic expansion on the
-open disk `‖u‖ < R` with sharp V. A. Markov (1892) remainder constant
+open disk `‖u‖ < R` with the explicit remainder bound
 `(7 * C / (6 * d)) * (27 * L / d^3)^p * p! / n^p` matching the coefficient profile
 base `27 * L / d^3` identically:
 
-1. Finite Lagrange remainder (`reciprocal_polynomial_lagrange`) and sharp
+1. Finite Lagrange remainder (`reciprocal_polynomial_lagrange`) and explicit
    small-degree / large-degree bounds (`polynomial_reciprocal_taylor_remainder_bound`,
    `polynomial_reciprocal_large_degree_remainder_bound`);
 2. Family-independent additive majorant `reciprocalRemainderMajorant` and
@@ -109,7 +109,7 @@ theorem reciprocal_taylor_remainder_zero (P : Polynomial ℝ) (m p : ℕ)
   rw [Polynomial.iterate_derivative_eq_zero (hdegree.trans_lt hmp)] at heq
   simpa using heq
 
-/-- The small-degree reciprocal Gevrey-1 remainder, retaining `(2p)!` and the sharp
+/-- The small-degree reciprocal Gevrey-1 remainder, retaining `(2p)!` and the explicit
 V. A. Markov (1892) `4 * L` constant.
 The sample assumption is on every positive reciprocal, not the target alone. -/
 theorem polynomial_reciprocal_taylor_remainder_bound
@@ -146,7 +146,7 @@ theorem polynomial_reciprocal_taylor_remainder_bound
   · rw [reciprocal_taylor_remainder_zero P m p hdegree (by omega) hx, abs_zero]
     positivity
 
-/-- Sharp endpoint coefficient control at zero (`4 * L` via `markov_reciprocal_endpoint_factorial_bound`),
+/-- Endpoint coefficient control at zero (`4 * L` via `markov_reciprocal_endpoint_factorial_bound`),
 including orders strictly above the degree. -/
 lemma reciprocal_coefficient_bound (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
     (hB : 0 < B) (hL : 0 < L) (hm : 0 < m)
@@ -165,7 +165,7 @@ lemma reciprocal_coefficient_bound (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
     rw [hc0, abs_zero]
     positivity
 
-/-- Direct large-degree estimate using the sharp `4 * L` endpoint coefficient bound at zero.
+/-- Direct large-degree estimate using the uniform `4 * L` endpoint coefficient bound at zero.
 No restriction `p ≤ m` is imposed; coefficients above the degree vanish. -/
 theorem polynomial_reciprocal_large_degree_remainder_bound
     (P : Polynomial ℝ) (B : ℝ) (L m n p : ℕ)
@@ -238,7 +238,7 @@ end TaylorRemainder
 section RemainderSeries
 
 /-- Sum the tight mixed moments before collapsing the finite Taylor-order sum
-with the sharp `4 * L` endpoint factor: `4^s * (9/4)^s = 9^s`. -/
+with the uniform `4 * L` endpoint factor: `4^s * (9/4)^s = 9^s`. -/
 lemma reciprocal_mixed_remainder_series (p : ℕ) {σ : ℝ}
     (hσ : 0 ≤ σ) (hσ1 : σ < 1) :
     Summable (fun k : ℕ => ∑ s ∈ Finset.range p,
@@ -382,7 +382,7 @@ lemma polynomial_reciprocal_remainder_le_majorant
   rw [le_div_iff₀' hnpos]
   exact hmul
 
-/-- Summability and sharp Gevrey-1 total bound `(7 * C / (6 * d)) * (27 * L / d^3)^p * p! / n^p`
+/-- Summability and explicit Gevrey-1 total bound `(7 * C / (6 * d)) * (27 * L / d^3)^p * p! / n^p`
 for `reciprocalRemainderMajorant` (`1 + 1/27 + 1/8 = 251/216 < 7/6`). -/
 theorem reciprocalRemainderMajorant_summable_and_le
     (L n p : ℕ) {C R r : ℝ}
@@ -465,7 +465,7 @@ theorem reciprocalRemainderMajorant_summable_and_le
     _ = 7 * C / (6 * d) * (27 * (L : ℝ) / d ^ 3) ^ p * (p.factorial : ℝ) / (n : ℝ) ^ p := by
       dsimp [H]; field_simp [hd.ne', hnpos.ne']
 
-/-- Original sample and degree hypotheses imply convergence and the sharp
+/-- Original sample and degree hypotheses imply convergence and the explicit
 uniform Gevrey-1 bound `(7 * C / (6 * d)) * (27 * L / d^3)^p * p! / n^p` for the
 absolute weighted real remainder. -/
 theorem polynomial_reciprocal_family_remainder_gevrey
@@ -619,7 +619,7 @@ theorem polynomial_reciprocal_gevrey_expansion_of_param
   simp only [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs]
   gcongr
 
-/-- Full reciprocal Gevrey-1 remainder from degree and sample hypotheses with sharp
+/-- Full reciprocal Gevrey-1 remainder from degree and sample hypotheses with explicit
 constant `(7 * C / (6 * d)) * (27 * L / d^3)^p * p! / n^p`. -/
 theorem polynomial_reciprocal_gevrey_expansion
     (P : ℕ → Polynomial ℝ) {C R : ℝ}
@@ -721,7 +721,7 @@ lemma reciprocalSampledSeries_sub_expansion_eq (P : ℕ → Polynomial ℝ) (n p
 under `∀ m, (P m).natDegree ≤ m` and `∀ m ≥ 1, ∀ k ≥ 1, |P_m(1/k)| ≤ C * (1/R)^m`,
 every profile `A_s(u) = ∑' m, ([X^s] P m) * u^m` is holomorphic on `‖u‖ < R`, and on
 every `‖u‖ ≤ r < R` the zero-indexed series `q_n(u) = ∑' m, P m (1/n) * u^m` obeys the
-sharp Gevrey-1 remainder bound `(7 * C / (6 * d)) * (27 * L / d^3)^p * p! / n^p`. -/
+explicit Gevrey-1 remainder bound `(7 * C / (6 * d)) * (27 * L / d^3)^p * p! / n^p`. -/
 theorem polynomial_reciprocal_gevrey_expansion_zero_indexed
     (P : ℕ → Polynomial ℝ) {C R : ℝ}
     (hC : 0 < C) (hR : 0 < R)
@@ -913,7 +913,7 @@ lemma complex_reciprocal_coefficient_bound (Q : Polynomial ℂ) (B : ℝ) (L m s
   rw [← hcoeff]
   exact reciprocal_coefficient_bound Rq B L m s hB hL hm hRdeg hRsamp
 
-/-- Lossless sharp interior derivative bound (`4 * L`) on `[0, 1 / (L * m)]` for a complex
+/-- Complex interior derivative bound (`4 * L`) on `[0, 1 / (L * m)]` for a complex
 polynomial `Q : Polynomial ℂ` via phase rotation and V. A. Markov's 1892 theorem. -/
 lemma complex_reciprocal_interior_deriv_bound (Q : Polynomial ℂ) (B : ℝ) (L m p : ℕ)
     (hB : 0 < B) (hL : 0 < L) (hm : 0 < m) (hpm : p ≤ m)
@@ -1051,7 +1051,7 @@ lemma complex_poly_taylor_integral_remainder (Q : Polynomial ℂ) (x : ℝ) (q :
     rw [Finset.sum_range_succ, sub_add_eq_sub_sub, ih]
     linear_combination hftc
 
-/-- Lossless sharp small-degree Taylor remainder bound (`4 * L`) for a complex polynomial
+/-- Complex small-degree Taylor remainder bound (`4 * L`) for a complex polynomial
 `Q : Polynomial ℂ` (via phase rotation + integral Taylor remainder + V. A. Markov 1892). -/
 theorem complex_polynomial_reciprocal_taylor_remainder_bound
     (Q : Polynomial ℂ) (B : ℝ) (L m n p : ℕ)
@@ -1261,7 +1261,7 @@ lemma complex_polynomial_reciprocal_remainder_le_majorant
   rw [le_div_iff₀' hnpos]
   exact hmul
 
-/-- Parameterized **100% lossless** complex reciprocal Gevrey-1 profile and remainder bounds
+/-- Parameterized complex reciprocal Gevrey-1 profile and remainder bounds
 for any valid Remez parameter `L` (zero `√2` loss, identical base `27 * L / d^3`!). -/
 theorem polynomial_reciprocal_gevrey_expansion_complex_of_param
     (P : ℕ → Polynomial ℂ) (L : ℕ) {C R r : ℝ}
@@ -1441,7 +1441,7 @@ theorem polynomial_reciprocal_gevrey_expansion_complex_of_param
     exact (norm_tsum_le_tsum_norm hnorm_sum).trans
       ((hnorm_sum.tsum_le_tsum hterm_bnd hmaj_sum).trans hmaj_le)
 
-/-- **100% Lossless Complex Polynomial Family Gevrey-1 Theorem (zero `√2` loss):**
+/-- **Complex polynomial families with the real Gevrey-1 constants:**
 for any complex polynomial family `P : ℕ → Polynomial ℂ` with `(P m).natDegree ≤ m` and
 `‖(P m).eval (1/k)‖ ≤ C * (1/R)^m` (`m ≥ 0`, `k ≥ 1`), every profile
 `A_s(u) = ∑' m, ([X^s] P m) * u^m` is holomorphic on `‖u‖ < R`, and on every `‖u‖ ≤ r < R`
@@ -1543,7 +1543,7 @@ private lemma one_sub_mul_exp_two_fifths_le {δ : ℝ} (hδ0 : 0 ≤ δ) (hδ1 :
     nlinarith
   exact (mul_le_mul_of_nonneg_left hexp_pos (by linarith)).trans hrat
 
-/-- Parameter optimization `L = ⌈25 / δ^2⌉₊` yielding the exact sharp constants
+/-- Parameter choice `L = ⌈25 / δ^2⌉₊` yielding the explicit constants
 `5 / 3`, `3250`, and `35 / 18` in terms of `δ = 1 - r / R` (matching profile and
 remainder base `3250 / δ^5` identically!). -/
 private lemma explicit_L_paper_bounds {C R r : ℝ}
@@ -1612,8 +1612,8 @@ private lemma explicit_L_paper_bounds {C R r : ℝ}
       _ = 35 * C / (18 * δ) := by field_simp [hδ_pos.ne']; ring
   exact ⟨hL_pos, hσ_lt, hprof_pref, hprof_base, hrem_pref⟩
 
-/-- **Explicit-Rate Reciprocal Gevrey-1 Corollary (exact sharp constants, no existential `∃ L`):**
-with `δ = 1 - r / R ∈ (0, 1]`, selecting `L = ⌈25 / δ^2⌉₊` yields the exact sharp bounds
+/-- **Explicit-Rate Reciprocal Gevrey-1 Corollary (explicit constants, no existential `∃ L`):**
+with `δ = 1 - r / R ∈ (0, 1]`, selecting `L = ⌈25 / δ^2⌉₊` yields the explicit bounds
 `‖A_s(u)‖ ≤ (5 * C / (3 * δ)) * (3250 / δ^5)^s * s!` and
 `‖q_n(u) - ∑_{s < p} A_s(u) n^{-s}‖ ≤ (35 * C / (18 * δ)) * (3250 / δ^5)^p * p! / n^p`
 for all `n, p ≥ 1`, `s ≥ 0`, and `‖u‖ ≤ r < R`. -/
@@ -1651,7 +1651,7 @@ theorem polynomial_reciprocal_gevrey_expansion_explicit
       35 * C / (18 * δ) * (3250 / δ ^ 5) ^ p * (p.factorial : ℝ) / (n : ℝ) ^ p
     gcongr
 
-/-- **Explicit-Rate Complex Reciprocal Gevrey-1 Corollary (100% lossless, exact sharp constants):**
+/-- **Explicit-Rate Complex Reciprocal Gevrey-1 Corollary (same constants as for real polynomials):**
 for any complex polynomial family `P : ℕ → Polynomial ℂ` with `(P m).natDegree ≤ m` and
 `‖(P m).eval (1/k)‖ ≤ C * (1/R)^m` (`m ≥ 0`, `k ≥ 1`), with `δ = 1 - r / R ∈ (0, 1]` and
 `‖u‖ ≤ r < R`,

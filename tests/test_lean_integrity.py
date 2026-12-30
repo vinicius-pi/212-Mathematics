@@ -2,6 +2,7 @@
 """Structural hygiene checks for the Mathematics212 Lean 4 library and repository."""
 from __future__ import annotations
 
+import hashlib
 import json
 import pathlib
 import re
@@ -111,6 +112,57 @@ class LeanIntegrityTests(unittest.TestCase):
         mathlib = [p for p in manifest.get("packages", []) if p.get("name") == "mathlib"]
         self.assertEqual(len(mathlib), 1)
         self.assertEqual(mathlib[0].get("rev"), "5ed2965256430c3649e86755f9576b54eca72435")
+
+    def test_pdfs_match_tex_and_bibliographies(self):
+        # pdfTeX embeds fingerprints during compilation. These detect stale PDFs.
+        for tex, inputs in [
+            (ROOT / "paper/main.tex", ["main.tex", "references.bib"]),
+            (BLUEPRINT_TEX.with_name("print.tex"), ["print.tex", "content.tex", "references.bib"]),
+        ]:
+            checksums = " ".join(
+                hashlib.md5((tex.parent / name).read_bytes(), usedforsecurity=False).hexdigest().upper()
+                for name in inputs
+            )
+            pdf = tex.with_suffix(".pdf").read_bytes()
+            self.assertTrue(f"/SourceChecksums ({checksums})".encode() in pdf, f"Rebuild {tex.name}")
+
+    def test_blueprint_hypotheses_and_references(self):
+        tex = BLUEPRINT_TEX.read_text()
+        labels = re.findall(r"\\label\{([^}]+)\}", tex)
+        self.assertEqual(len(labels), len(set(labels)))
+        for group in re.findall(r"\\(?:uses|ref)\{([^}]+)\}", tex):
+            for label in group.split(","):
+                self.assertIn(label.strip(), labels)
+
+        def statement(label):
+            body = tex.split(r"\label{" + label + "}", 1)[1].split(r"\lean{", 1)[0]
+            return re.sub(r"\s+", "", body)
+
+        exterior = statement("thm:remez-inequality")
+        self.assertIn(r"\frac{2(x-a)}{|E|^*}", exterior)
+        interior = statement("thm:markov-higher-interior")
+        self.assertIn(r"$s\ge1$", interior.split(r"\[", 1)[0])
+        self.assertIn(r"$s\ge0$", interior.split(r"\]", 1)[1])
+        envelope = statement("thm:chebyshev-exp")
+        self.assertIn(r"$a<b$", envelope)
+        self.assertIn(r"\degP\lem", envelope)
+        expansion = statement("thm:reciprocal-gevrey-expansion")
+        self.assertIn(r"P_m\in\R[X]", expansion)
+        self.assertIn(r"\exp(2\sqrt{2\alpha/L})", expansion)
+        self.assertIn(r"\sum_{m\ge1}", expansion)
+
+    def test_bibliography_and_citation_keys(self):
+        paper = ROOT / "paper/main.tex"
+        bib = paper.with_name("references.bib").read_text()
+        self.assertEqual(bib, BLUEPRINT_TEX.with_name("references.bib").read_text())
+        keys = set(re.findall(r"@\w+\{([^,]+),", bib))
+        for source in (paper, BLUEPRINT_TEX):
+            groups = re.findall(r"\\cite(?:\[[^\]]*\])?\{([^}]+)\}", source.read_text())
+            used = {key.strip() for group in groups for key in group.split(",")}
+            self.assertTrue({"erdelyi2000", "shadrin1992"} <= used)
+            self.assertFalse(used - keys, used - keys)
+            if source == paper:
+                self.assertEqual(used, keys)
 
     def test_markdown_relative_links_resolve(self):
         md_files = [

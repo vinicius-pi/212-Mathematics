@@ -21,7 +21,7 @@ Specializations derived directly from the unified theorem:
   - `polynomial_reciprocal_remez_exponential_bound`: `|P(x)| ≤ exp(2m / √L) * B`;
   - `polynomial_reciprocal_endpoint_factorial_bound`,
     `polynomial_reciprocal_sharp_interval_factorial_bound`, and
-    `polynomial_reciprocal_sample_factorial_bound`: sharp V. A. Markov (1892) `4 * L`
+    `polynomial_reciprocal_sample_factorial_bound`: V. A. Markov `4 * L`
     factorial derivative bounds uniformly on all of `[0, 1 / (L * m)]`.
 * **Fractional-power grid `{n^(-α)}` (`α > 0`):**
   - `polynomial_fractional_good_measure`: `(k + m)^(-α) ≤ volume.real E` on `[0, k^(-α)]`;
@@ -415,8 +415,8 @@ theorem polynomial_reciprocal_remez_exponential_bound
   rw [sub_zero] at hrem
   exact le_trans hrem (mul_le_mul_of_nonneg_right hT_exp hB.le)
 
-/-- Sharp endpoint factorial derivative control at `x = 0` from reciprocal samples,
-retaining the sharp `4 * L` endpoint constant. -/
+/-- Endpoint factorial derivative control at `x = 0` from reciprocal samples,
+retaining the uniform `4 * L` endpoint constant. -/
 theorem polynomial_reciprocal_endpoint_factorial_bound
     (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
     (hB : 0 < B) (hL : 0 < L) (hm : 0 < m) (hs : s ≤ m)
@@ -431,8 +431,8 @@ theorem polynomial_reciprocal_endpoint_factorial_bound
     (by exact_mod_cast hL) (mul_nonneg (Real.exp_pos _).le hB.le) hdeg
     (polynomial_reciprocal_remez_exponential_bound P B L m hB hL hm hdegree hsample)
 
-/-- Sharp factorial derivative control from reciprocal samples, uniformly on ALL of
-`[0, 1 / (L * m)]`, retaining the sharp V. A. Markov (1892) `4 * L` constant for every
+/-- Factorial derivative control from reciprocal samples on all of
+`[0, 1 / (L * m)]`, retaining the V. A. Markov `4 * L` constant for every
 derivative order `s : ℕ`. -/
 theorem polynomial_reciprocal_sharp_interval_factorial_bound
     (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
@@ -464,8 +464,8 @@ theorem polynomial_reciprocal_sharp_interval_factorial_bound
               ((2 * s).factorial : ℝ)) := by ring
     _ = _ := by rw [hpow]
 
-/-- Sharp factorial derivative control from reciprocal samples, uniformly on the shrinking interval,
-achieving the sharp V. A. Markov (1892) `4 * L` constant on ALL of `[0, 1 / (L * m)]`. -/
+/-- Factorial derivative control from reciprocal samples on the shrinking interval,
+achieving the V. A. Markov `4 * L` constant on ALL of `[0, 1 / (L * m)]`. -/
 theorem polynomial_reciprocal_sample_factorial_bound
     (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
     (hB : 0 < B) (hL : 0 < L) (hm : 0 < m) (_hs : s ≤ m)
