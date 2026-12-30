@@ -1,4 +1,4 @@
-import Mathematics212.ReciprocalGevreyMajorant
+import Mathematics212.Gevrey.Moments
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Normed.Group.FunctionSeries

@@ -1,4 +1,4 @@
-import Mathematics212.RemezInequality
+import Mathematics212.Remez.Inequality
 import Mathlib.Analysis.Calculus.LocalExtr.Polynomial
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
@@ -8,17 +8,26 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 
 /-!
-# Unified Antitone-Gap Grid Remez Inequality
+# Unified Antitone-Gap Grid Remez Inequality and Discrete-Grid Specializations
 
 Factors the discrete Rolle gap-counting measure bound and outer-measure Remez inequality
 into a single theorem `polynomial_antitone_gap_grid_remez` valid for every strictly
 decreasing null sequence `g : ℕ → ℝ` with antitone gaps `g n - g (n + 1)`.
 
-As immediate specializations we obtain the `{n^(-α)}` fractional-grid Remez exponential
-envelopes for **all** `α > 0`:
-* `0 < α ≤ 1` (`L ≥ 1`): `|P(x)| ≤ exp(2 * m * √(α / L)) * B` on `[0, (L * m)^(-α)]`;
-* `α > 1` (`L ≥ α`): `|P(x)| ≤ exp(2 * m * √(2 * α / L)) * B` on `[0, (L * m)^(-α)]`;
-* Unified `α > 0` (`L ≥ α`): `|P(x)| ≤ exp(2 * m * √(2 * α / L)) * B` on `[0, (L * m)^(-α)]`.
+Specializations derived directly from the unified theorem:
+* **Harmonic / reciprocal grid `{1 / n}`:**
+  - `polynomial_reciprocal_good_measure`: `1 / (k + m) ≤ volume.real E` on `[0, 1 / k]`;
+  - `polynomial_reciprocal_remez_argument`: Remez argument `≤ 1 + 2 / L`;
+  - `polynomial_reciprocal_remez_exponential_bound`: `|P(x)| ≤ exp(2m / √L) * B`;
+  - `polynomial_reciprocal_endpoint_factorial_bound`,
+    `polynomial_reciprocal_sharp_interval_factorial_bound`, and
+    `polynomial_reciprocal_sample_factorial_bound`: sharp V. A. Markov (1892) `4 * L`
+    factorial derivative bounds uniformly on all of `[0, 1 / (L * m)]`.
+* **Fractional-power grid `{n^(-α)}` (`α > 0`):**
+  - `polynomial_fractional_good_measure`: `(k + m)^(-α) ≤ volume.real E` on `[0, k^(-α)]`;
+  - `fractional_remez_chebyshev_envelope` and `fractional_remez_discharged` (`0 < α ≤ 1`);
+  - `polynomial_fractional_remez_exponential_le_one` (`0 < α ≤ 1`, `L ≥ 1`);
+  - `polynomial_fractional_remez_exponential_all_pos` (all `α > 0`, `L ≥ α`).
 -/
 
 namespace Mathematics212
@@ -327,6 +336,149 @@ theorem polynomial_antitone_gap_grid_remez
 
 end AntitoneGapCore
 
+section ReciprocalGrid
+
+/-- Reciprocal-grid good-set measure lower bound, as a direct specialization of
+`polynomial_antitone_gap_good_measure` to `g n = 1 / n`. -/
+theorem polynomial_reciprocal_good_measure
+    (P : Polynomial ℝ) (B : ℝ) (k m : ℕ) (hB : 0 < B)
+    (hk : 0 < k) (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval (1 / (n : ℝ))| ≤ B) :
+    (1 : ℝ) / (↑(k + m) : ℝ) ≤
+      volume.real {t : ℝ | t ∈ Icc (0 : ℝ) (1 / (k : ℝ)) ∧ |P.eval t| ≤ B} := by
+  refine polynomial_antitone_gap_good_measure (fun n : ℕ => (1 : ℝ) / (n : ℝ)) P B k m hB.le
+    (fun n hn => ?_) (fun n hn => ?_) tendsto_one_div_atTop_nhds_zero_nat hdegree
+    (fun n hn => hsample n (lt_of_lt_of_le hk hn))
+  · have hn_pos : (0 : ℝ) < n := by exact_mod_cast lt_of_lt_of_le hk hn
+    exact one_div_lt_one_div_of_lt hn_pos (by exact_mod_cast Nat.lt_succ_self n)
+  · have hn_pos : (0 : ℝ) < n := by exact_mod_cast lt_of_lt_of_le hk hn
+    have h1 : (1 : ℝ) / ((n + 1 : ℕ) : ℝ) - 1 / ((n + 2 : ℕ) : ℝ) =
+        1 / (((n : ℝ) + 1) * ((n : ℝ) + 2)) := by
+      push_cast; field_simp; ring
+    have h2 : (1 : ℝ) / (n : ℝ) - 1 / ((n + 1 : ℕ) : ℝ) =
+        1 / ((n : ℝ) * ((n : ℝ) + 1)) := by
+      push_cast; field_simp; ring
+    rw [h1, h2]
+    exact one_div_le_one_div_of_le (by positivity) (by nlinarith)
+
+/-- Bridge from `polynomial_reciprocal_good_measure` to the Remez argument bound `≤ 1 + 2 / L`. -/
+theorem polynomial_reciprocal_remez_argument
+    (P : Polynomial ℝ) (B : ℝ) (L m : ℕ)
+    (hB : 0 < B) (hL : 0 < L) (hm : 0 < m)
+    (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval (1 / (n : ℝ))| ≤ B) :
+    2 * (1 / ((L * m : ℕ) : ℝ)) /
+      volume.real {t : ℝ |
+        t ∈ Icc (0 : ℝ) (1 / ((L * m : ℕ) : ℝ)) ∧ |P.eval t| ≤ B} - 1
+      ≤ 1 + 2 / (L : ℝ) := by
+  have hkm : 0 < L * m := Nat.mul_pos hL hm
+  have hmeasure :=
+    polynomial_reciprocal_good_measure P B (L * m) m hB hkm hdegree hsample
+  have hmeasure' :
+      1 / ((L : ℝ) * (m : ℝ) + (m : ℝ)) ≤
+        volume.real {t : ℝ |
+          t ∈ Icc (0 : ℝ) (1 / ((L * m : ℕ) : ℝ)) ∧ |P.eval t| ≤ B} := by
+    simpa only [Nat.cast_add, Nat.cast_mul] using hmeasure
+  have hrealL : (0 : ℝ) < L := by exact_mod_cast hL
+  have hrealm : (0 : ℝ) < m := by exact_mod_cast hm
+  have result := remez_argument_of_measure
+    (L : ℝ) (m : ℝ)
+    (volume.real {t : ℝ |
+      t ∈ Icc (0 : ℝ) (1 / ((L * m : ℕ) : ℝ)) ∧ |P.eval t| ≤ B})
+    hrealL hrealm hmeasure'
+  simpa only [Nat.cast_mul] using result
+
+/-- Reciprocal samples give a uniform exponential bound on the shrinking interval `[0, 1 / (L * m)]`. -/
+theorem polynomial_reciprocal_remez_exponential_bound
+    (P : Polynomial ℝ) (B : ℝ) (L m : ℕ)
+    (hB : 0 < B) (hL : 0 < L) (hm : 0 < m)
+    (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval (1 / (n : ℝ))| ≤ B) :
+    ∀ x ∈ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ))),
+      |P.eval x| ≤ Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B := by
+  have hLreal : (0 : ℝ) < L := by exact_mod_cast hL
+  have hmreal : (0 : ℝ) < m := by exact_mod_cast hm
+  let E : Set ℝ := {t | t ∈ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ))) ∧ |P.eval t| ≤ B}
+  have hmeasure : 1 / ((L : ℝ) * (m : ℝ) + (m : ℝ)) ≤ volume.real E := by
+    simpa only [E, Nat.cast_add, Nat.cast_mul] using
+      polynomial_reciprocal_good_measure P B (L * m) m hB (Nat.mul_pos hL hm) hdegree hsample
+  have hE_le : volume.real E ≤ 1 / ((L : ℝ) * (m : ℝ)) := by
+    have hm' := measureReal_mono (fun _ ht => ht.1 : E ⊆ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ))))
+      (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)
+    rw [Real.volume_real_Icc_of_le (by positivity), sub_zero] at hm'
+    exact hm'
+  have he_pos : 0 < volume.real E := lt_of_lt_of_le (by positivity) hmeasure
+  have hT_exp := remez_chebyshev_T_le_exp m hLreal hmreal hmeasure hE_le
+  intro x hx
+  have hrem := remez_inequality P m (by positivity) hB.le hdegree (fun _ ht => ht.1)
+    he_pos (fun _ ht => ht.2) hx
+  rw [sub_zero] at hrem
+  exact le_trans hrem (mul_le_mul_of_nonneg_right hT_exp hB.le)
+
+/-- Sharp endpoint factorial derivative control at `x = 0` from reciprocal samples,
+retaining the sharp `4 * L` endpoint constant. -/
+theorem polynomial_reciprocal_endpoint_factorial_bound
+    (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
+    (hB : 0 < B) (hL : 0 < L) (hm : 0 < m) (hs : s ≤ m)
+    (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval (1 / (n : ℝ))| ≤ B) :
+    |((derivative^[s]) P).eval 0| / (s.factorial : ℝ) ≤
+      (Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
+        (((4 * (L : ℝ)) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ)) := by
+  have hdeg : P.degree ≤ m :=
+    le_trans Polynomial.degree_le_natDegree (by exact_mod_cast hdegree)
+  exact markov_reciprocal_endpoint_factorial_bound P m s hm hs
+    (by exact_mod_cast hL) (mul_nonneg (Real.exp_pos _).le hB.le) hdeg
+    (polynomial_reciprocal_remez_exponential_bound P B L m hB hL hm hdegree hsample)
+
+/-- Sharp factorial derivative control from reciprocal samples, uniformly on ALL of
+`[0, 1 / (L * m)]`, retaining the sharp V. A. Markov (1892) `4 * L` constant for every
+derivative order `s : ℕ`. -/
+theorem polynomial_reciprocal_sharp_interval_factorial_bound
+    (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
+    (hB : 0 < B) (hL : 0 < L) (hm : 0 < m)
+    (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval (1 / (n : ℝ))| ≤ B)
+    {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ)))) :
+    |((derivative^[s]) P).eval x| / (s.factorial : ℝ) ≤
+      (Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
+        (((4 * (L : ℝ)) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ)) := by
+  have hLpos : (0 : ℝ) < L := by exact_mod_cast hL
+  have hmpos : (0 : ℝ) < m := by exact_mod_cast hm
+  have hh_pos : (0 : ℝ) < 1 / ((L : ℝ) * (m : ℝ)) := by positivity
+  have hM_nn : 0 ≤ Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B :=
+    mul_nonneg (Real.exp_pos _).le hB.le
+  have hmarkov := markov_zero_interval_sharp_factorial_bound P m s hh_pos hm hM_nn hdegree
+    (polynomial_reciprocal_remez_exponential_bound P B L m hB hL hm hdegree hsample) x hx
+  refine hmarkov.trans_eq ?_
+  have h4div : (4 : ℝ) / (1 / ((L : ℝ) * (m : ℝ))) = (4 * (L : ℝ)) * (m : ℝ) := by
+    field_simp [hLpos.ne', hmpos.ne']
+  have hpow : (m : ℝ) ^ s * (m : ℝ) ^ (2 * s) = (m : ℝ) ^ (3 * s) := by
+    rw [← pow_add, show s + 2 * s = 3 * s by omega]
+  rw [h4div, mul_pow]
+  calc
+    Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B * ((4 * (L : ℝ)) ^ s * (m : ℝ) ^ s) *
+        (m : ℝ) ^ (2 * s) / ((2 * s).factorial : ℝ)
+        = (Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
+            (((4 * (L : ℝ)) ^ s * ((m : ℝ) ^ s * (m : ℝ) ^ (2 * s))) /
+              ((2 * s).factorial : ℝ)) := by ring
+    _ = _ := by rw [hpow]
+
+/-- Sharp factorial derivative control from reciprocal samples, uniformly on the shrinking interval,
+achieving the sharp V. A. Markov (1892) `4 * L` constant on ALL of `[0, 1 / (L * m)]`. -/
+theorem polynomial_reciprocal_sample_factorial_bound
+    (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
+    (hB : 0 < B) (hL : 0 < L) (hm : 0 < m) (_hs : s ≤ m)
+    (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval (1 / (n : ℝ))| ≤ B)
+    {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ)))) :
+    |((derivative^[s]) P).eval x| / (s.factorial : ℝ) ≤
+      (Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
+        (((4 * (L : ℝ)) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ)) :=
+  polynomial_reciprocal_sharp_interval_factorial_bound P B L m s hB hL hm hdegree hsample hx
+
+end ReciprocalGrid
+
 section FractionalPowerGrid
 
 private lemma rpow_neg_strictAnti {α : ℝ} (hα : 0 < α) {n : ℕ} (hn : 1 ≤ n) :
@@ -372,7 +524,8 @@ private lemma rpow_neg_tendsto_zero {α : ℝ} (hα : 0 < α) :
     Tendsto (fun n : ℕ => (n : ℝ) ^ (-α)) atTop (𝓝 0) :=
   (tendsto_rpow_neg_atTop hα).comp tendsto_natCast_atTop_atTop
 
-private lemma one_add_rpow_le_one_add_mul {α x : ℝ} (hα0 : 0 < α) (hα1 : α ≤ 1) (hx : 0 ≤ x) :
+/-- Fractional-power Bernoulli upper bound: `(1 + x)^α ≤ 1 + α * x` for `x ≥ 0` and `0 < α ≤ 1`. -/
+theorem one_add_rpow_le_one_add_mul {α x : ℝ} (hα0 : 0 < α) (hα1 : α ≤ 1) (hx : 0 ≤ x) :
     (1 + x) ^ α ≤ 1 + α * x := by
   rcases eq_or_lt_of_le hx with rfl | hxpos
   · simp
@@ -428,6 +581,97 @@ private lemma fractional_ratio_eq {α L m : ℝ} (hL : 0 < L) (hm : 0 < m) :
     ← Real.inv_rpow (by positivity), inv_div]
   congr 1
   field_simp [hL.ne', hm.ne']
+
+/-- Unconditional good-set Lebesgue measure lower bound on `[0, k^(-α)]`, obtained directly
+by specializing `polynomial_antitone_gap_good_measure` to `g n = n^(-α)`. -/
+theorem polynomial_fractional_good_measure
+    {α : ℝ} (hα : 0 < α) (P : Polynomial ℝ) (B : ℝ) (k m : ℕ)
+    (hB : 0 < B) (hk : 0 < k) (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval ((n : ℝ) ^ (-α))| ≤ B) :
+    (↑(k + m) : ℝ) ^ (-α) ≤
+      volume.real {t : ℝ | t ∈ Icc 0 ((k : ℝ) ^ (-α)) ∧ |P.eval t| ≤ B} :=
+  polynomial_antitone_gap_good_measure (fun n : ℕ => (n : ℝ) ^ (-α)) P B k m hB.le
+    (fun _ hn => rpow_neg_strictAnti hα (lt_of_lt_of_le hk hn))
+    (fun _ hn => rpow_neg_antitone_gaps hα (lt_of_lt_of_le hk hn))
+    (rpow_neg_tendsto_zero hα) hdegree
+    (fun n hn => hsample n (lt_of_lt_of_le hk hn))
+
+/-- Fractional Remez–Chebyshev exponential envelope for `0 < α ≤ 1`:
+for `(L*m + m)^(-α) ≤ e ≤ (L*m)^(-α)` (`L > 0`, `m > 0`),
+`T_m(2 (L*m)^(-α) / e - 1) ≤ exp(2 m √(α / L))`. -/
+theorem fractional_remez_chebyshev_envelope
+    (m : ℕ) {α L e : ℝ}
+    (hm : 0 < (m : ℝ)) (hα0 : 0 < α) (hα1 : α ≤ 1) (hL : 0 < L)
+    (he_low : ((L * (m : ℝ) + (m : ℝ)) ^ (-α)) ≤ e)
+    (he_high : e ≤ ((L * (m : ℝ)) ^ (-α))) :
+    (Chebyshev.T ℝ m).eval (2 * ((L * (m : ℝ)) ^ (-α)) / e - 1) ≤
+      Real.exp (2 * (m : ℝ) * Real.sqrt (α / L)) := by
+  have hLm_pos : 0 < L * (m : ℝ) := mul_pos hL hm
+  have hLmm_pos : 0 < L * (m : ℝ) + (m : ℝ) := add_pos hLm_pos hm
+  have he_low_pos : 0 < (L * (m : ℝ) + (m : ℝ)) ^ (-α) := Real.rpow_pos_of_pos hLmm_pos _
+  have he_pos : 0 < e := lt_of_lt_of_le he_low_pos he_low
+  have hratio_ge : 1 ≤ ((L * (m : ℝ)) ^ (-α)) / e := (one_le_div he_pos).mpr he_high
+  have hdiv_le : ((L * (m : ℝ)) ^ (-α)) / e ≤ (1 + 1 / L) ^ α := by
+    calc
+      ((L * (m : ℝ)) ^ (-α)) / e
+          ≤ ((L * (m : ℝ)) ^ (-α)) / ((L * (m : ℝ) + (m : ℝ)) ^ (-α)) :=
+        div_le_div_of_nonneg_left (Real.rpow_nonneg hLm_pos.le _) he_low_pos he_low
+      _ = (1 + 1 / L) ^ α := fractional_ratio_eq hL hm
+  have hbern : (1 + 1 / L) ^ α ≤ 1 + α * (1 / L) :=
+    one_add_rpow_le_one_add_mul hα0 hα1 (by positivity)
+  have harg_ge1 : 1 ≤ 2 * ((L * (m : ℝ)) ^ (-α)) / e - 1 := by
+    have : 2 * ((L * (m : ℝ)) ^ (-α)) / e = 2 * (((L * (m : ℝ)) ^ (-α)) / e) := by ring
+    linarith
+  have harg_le : 2 * ((L * (m : ℝ)) ^ (-α)) / e - 1 ≤ 1 + 2 / (L / α) := by
+    have h1 : ((L * (m : ℝ)) ^ (-α)) / e ≤ 1 + α * (1 / L) := hdiv_le.trans hbern
+    have h2 : 2 * (1 + α * (1 / L)) - 1 = 1 + 2 / (L / α) := by
+      field_simp [hL.ne', hα0.ne']; ring
+    calc
+      2 * ((L * (m : ℝ)) ^ (-α)) / e - 1
+          = 2 * (((L * (m : ℝ)) ^ (-α)) / e) - 1 := by ring
+      _ ≤ 2 * (1 + α * (1 / L)) - 1 := by linarith
+      _ = 1 + 2 / (L / α) := h2
+  have hL'_pos : 0 < L / α := div_pos hL hα0
+  have hsqrt : (1 : ℝ) / Real.sqrt (L / α) = Real.sqrt (α / L) := by
+    rw [one_div, ← Real.sqrt_inv, inv_div]
+  calc
+    (Chebyshev.T ℝ m).eval (2 * ((L * (m : ℝ)) ^ (-α)) / e - 1)
+        ≤ (Chebyshev.T ℝ m).eval (1 + 2 / (L / α)) :=
+      chebyshev_T_mono_of_one_le m harg_ge1 harg_le
+    _ ≤ Real.exp (2 * (m : ℝ) / Real.sqrt (L / α)) :=
+      chebyshev_T_one_add_two_div_le_exp m hL'_pos
+    _ = Real.exp (2 * (m : ℝ) * Real.sqrt (α / L)) := by
+      congr 1; rw [div_eq_mul_inv, ← one_div, hsqrt]
+
+/-- Discharges both measure bounds of `fractional_remez_chebyshev_envelope` at `k = L * m`
+directly from degree and fractional-grid sample bounds. -/
+theorem fractional_remez_discharged
+    (m L : ℕ) {α B : ℝ} (P : Polynomial ℝ)
+    (hm : 0 < m) (hL : 0 < L) (hα0 : 0 < α) (hα1 : α ≤ 1)
+    (hB : 0 < B) (hdegree : P.natDegree ≤ m)
+    (hsample : ∀ n : ℕ, 0 < n → |P.eval ((n : ℝ) ^ (-α))| ≤ B) :
+    Polynomial.eval
+        (2 * ((L : ℝ) * m) ^ (-α) /
+          volume.real {t : ℝ | t ∈ Icc 0 (((L : ℝ) * m) ^ (-α)) ∧ |P.eval t| ≤ B} - 1)
+        (Polynomial.Chebyshev.T ℝ m) ≤
+      Real.exp (2 * m * √(α / L)) := by
+  let k := L * m
+  have hk : 0 < k := Nat.mul_pos hL hm
+  have hlow_nat := polynomial_fractional_good_measure hα0 P B k m hB hk hdegree hsample
+  dsimp [k] at hlow_nat
+  rw [Nat.cast_add, Nat.cast_mul] at hlow_nat
+  have hhigh :
+      volume.real {t : ℝ | t ∈ Icc 0 (((L : ℝ) * m) ^ (-α)) ∧ |P.eval t| ≤ B} ≤
+        ((L : ℝ) * m) ^ (-α) := by
+    calc
+      volume.real {t : ℝ | t ∈ Icc 0 (((L : ℝ) * m) ^ (-α)) ∧ |P.eval t| ≤ B} ≤
+          volume.real (Icc (0 : ℝ) (((L : ℝ) * m) ^ (-α))) :=
+        measureReal_mono (fun _ ht => ht.1) (by simp)
+      _ = ((L : ℝ) * m) ^ (-α) := by
+        rw [Real.volume_real_Icc_of_le (by positivity : (0 : ℝ) ≤ ((L : ℝ) * m) ^ (-α)), sub_zero]
+  have hm_pos : (0 : ℝ) < m := by exact_mod_cast hm
+  have hL_pos : (0 : ℝ) < L := by exact_mod_cast hL
+  exact fractional_remez_chebyshev_envelope m hm_pos hα0 hα1 hL_pos hlow_nat hhigh
 
 /-- **Fractional-grid `{n^(-α)}` Remez exponential envelope for `0 < α ≤ 1`:**
 for any `L, m ≥ 1`, `0 < α ≤ 1`, `0 ≤ B`, `P.natDegree ≤ m`, and

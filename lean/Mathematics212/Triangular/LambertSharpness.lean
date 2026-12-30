@@ -1,4 +1,4 @@
-import Mathematics212.TriangularLagrange
+import Mathematics212.Triangular.LagrangeExtremizer
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
@@ -1047,6 +1047,84 @@ theorem triangularMaxNorm_root_tendsto {d : ℝ} (hd : 0 ≤ d) :
         Real.rpow_le_rpow (triangularMaxNorm_nonneg m d) hsand (by positivity)
       _ = (diskProd m) ^ (1 / (m : ℝ)) * (triangularMaxNorm m 0) ^ (1 / (m : ℝ)) :=
         Real.mul_rpow hP_nn hB0_nn
+
+/-- Elementary lower bound `1 ≤ triangularMaxNorm m d` for all `m ≥ 1` and `d ≥ 0`
+(via the single `j = m + 1` node). -/
+private theorem one_le_triangularMaxNorm {m : ℕ} {d : ℝ} (hm : 1 ≤ m) (hd : 0 ≤ d) :
+    1 ≤ triangularMaxNorm m d := by
+  have hm_pos : 0 < m := by omega
+  have hmem : m + 1 ∈ Finset.Icc 2 (m + 1) := Finset.mem_Icc.mpr ⟨by omega, le_rfl⟩
+  have hsingle :
+      |(triangularLagrangePolyReal m (m + 1)).eval (-d / (m : ℝ))| ≤ triangularMaxNorm m d := by
+    unfold triangularMaxNorm
+    exact Finset.single_le_sum
+      (f := fun j => |(triangularLagrangePolyReal m j).eval (-d / (m : ℝ))|)
+      (fun _ _ => abs_nonneg _) hmem
+  rw [triangularLagrangePolyReal_eval_neg_div_abs hm_pos hd] at hsingle
+  have hprod_ge1 :
+      1 ≤ ∏ h ∈ (Finset.Icc 1 (m + 1)).erase (m + 1), (1 + (h : ℝ) * d / (m : ℝ)) := by
+    calc
+      (1 : ℝ) = ∏ _h ∈ (Finset.Icc 1 (m + 1)).erase (m + 1), (1 : ℝ) := by simp
+      _ ≤ ∏ h ∈ (Finset.Icc 1 (m + 1)).erase (m + 1), (1 + (h : ℝ) * d / (m : ℝ)) := by
+        refine Finset.prod_le_prod₀ (fun _ _ => zero_le_one) fun h _ => ?_
+        have : 0 ≤ (h : ℝ) * d / (m : ℝ) := by positivity
+        linarith
+  have hfac_le : (m.factorial : ℝ) ≤ ((m + 1 : ℕ) : ℝ) ^ m := by
+    have hnat : m.factorial ≤ (m + 1) ^ m :=
+      (Nat.factorial_le_pow m).trans (Nat.pow_le_pow_left (Nat.le_succ m) m)
+    exact_mod_cast hnat
+  have hratio_ge1 :
+      1 ≤ ((m + 1 : ℕ) : ℝ) ^ m /
+        (((m + 1 - 1).factorial : ℝ) * ((m + 1 - (m + 1)).factorial : ℝ)) := by
+    simp only [Nat.add_sub_cancel, Nat.sub_self, Nat.factorial_zero, Nat.cast_one, mul_one]
+    exact (one_le_div (by positivity)).mpr hfac_le
+  have hmul_ge1 :
+      1 ≤ ((m + 1 : ℕ) : ℝ) ^ m /
+          (((m + 1 - 1).factorial : ℝ) * ((m + 1 - (m + 1)).factorial : ℝ)) *
+        ∏ h ∈ (Finset.Icc 1 (m + 1)).erase (m + 1), (1 + (h : ℝ) * d / (m : ℝ)) :=
+    one_le_mul_of_one_le_of_one_le hratio_ge1 hprod_ge1
+  exact hmul_ge1.trans hsingle
+
+/-- Sharp unconstrained shrinking-disk root limit for every `d ≥ 0` (no `P(1) = 0` hypothesis):
+`B_m^{\mathrm{full}}(d) ^ (1 / m) → w⁻¹ * exp (∫ x in 0..1, log (1 + d * x))`. -/
+theorem triangularMaxNormFull_root_tendsto {d : ℝ} (hd : 0 ≤ d) :
+    Tendsto
+      (fun m : ℕ => (triangularMaxNormFull m d) ^ (1 / (m : ℝ)))
+      atTop
+      (nhds (triangularLossConst⁻¹ * Real.exp (∫ x in (0 : ℝ)..1, Real.log (1 + d * x)))) := by
+  let C : ℝ := 1 + Real.exp (1 + 2 * d)
+  have hC_pos : 0 < C := by positivity
+  have hlow := triangularMaxNorm_root_tendsto hd
+  have hup :
+      Tendsto
+        (fun m : ℕ => C ^ (1 / (m : ℝ)) * (triangularMaxNorm m d) ^ (1 / (m : ℝ)))
+        atTop
+        (nhds (triangularLossConst⁻¹ * Real.exp (∫ x in (0 : ℝ)..1, Real.log (1 + d * x)))) := by
+    simpa using (tendsto_rpow_one_div_nat hC_pos).mul hlow
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlow hup ?_ ?_
+  · filter_upwards [eventually_ge_atTop 1] with m _
+    have hle : triangularMaxNorm m d ≤ triangularMaxNormFull m d := by
+      rw [triangularMaxNormFull_eq_add]
+      linarith [abs_nonneg ((triangularLagrangePolyReal m 1).eval (-d / (m : ℝ)))]
+    exact Real.rpow_le_rpow (triangularMaxNorm_nonneg m d) hle (by positivity)
+  · filter_upwards [eventually_ge_atTop 1] with m hm
+    have hL1_le :
+        |(triangularLagrangePolyReal m 1).eval (-d / (m : ℝ))| ≤ Real.exp (1 + 2 * d) :=
+      (triangularLagrangePolyReal_one_eval_neg_div_abs_le (by omega) hd).trans
+        (Real.pow_div_factorial_le_exp (1 + 2 * d) (by positivity) m)
+    have hB_ge1 : 1 ≤ triangularMaxNorm m d := one_le_triangularMaxNorm hm hd
+    have hle : triangularMaxNormFull m d ≤ C * triangularMaxNorm m d := by
+      rw [triangularMaxNormFull_eq_add]
+      have hmul : Real.exp (1 + 2 * d) ≤ Real.exp (1 + 2 * d) * triangularMaxNorm m d :=
+        le_mul_of_one_le_right (Real.exp_pos _).le hB_ge1
+      dsimp only [C]
+      linarith
+    calc
+      (triangularMaxNormFull m d) ^ (1 / (m : ℝ))
+          ≤ (C * triangularMaxNorm m d) ^ (1 / (m : ℝ)) :=
+        Real.rpow_le_rpow (triangularMaxNormFull_nonneg m d) hle (by positivity)
+      _ = C ^ (1 / (m : ℝ)) * (triangularMaxNorm m d) ^ (1 / (m : ℝ)) :=
+        Real.mul_rpow hC_pos.le (triangularMaxNorm_nonneg m d)
 
 /-! ### 5. Moving-node sharpness witness -/
 

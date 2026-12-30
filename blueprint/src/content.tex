@@ -1,24 +1,43 @@
-\section{Main Reciprocal-Grid Gevrey Expansion}
+\section{Main Reciprocal- and Fractional-Grid Gevrey Expansions}
 \label{sec:bp-main}
 
-This blueprint maps the dependency structure of the \texttt{Mathematics212} Lean~4 library for reciprocal- and fractional-grid Gevrey expansions of polynomial families, together with the underlying Remez, Markov, Bernstein, triangular-sampling, and small-disk theorems. Full standalone proofs appear in the companion manuscript (\texttt{paper/main.pdf}).
+This blueprint maps the dependency structure of the \texttt{Mathematics212} Lean~4 library for reciprocal- and fractional-grid Gevrey expansions of polynomial families, together with the underlying Remez, V.~A. Markov / Duffin--Schaeffer, A.~A. Markov / Bernstein, triangular-sampling, and small-disk theorems. Full standalone proofs appear in the companion manuscript (\texttt{paper/main.pdf}).
 
-\begin{theorem}[Reciprocal-grid Gevrey-1 expansion on closed subdisks]
+\begin{theorem}[Reciprocal- and fractional-grid Gevrey expansions on closed subdisks]
 \label{thm:reciprocal-gevrey-expansion}
-Let $C, R > 0$, and suppose $(P_m)_{m \ge 0}$ are real polynomials with $\deg P_m \le m$ satisfying $|P_m(1/k)| \le C R^{-m}$ for all integers $m \ge 0$ and $k \ge 1$. For every $n \ge 1$, the sampled generating series $q_n(u) = \sum_{m=0}^\infty P_m(1/n)\, u^m$ converges absolutely on $|u| < R$, and each coefficient profile $A_s(u) = \sum_{m=0}^\infty ([X^s]P_m)\, u^m$ is holomorphic on $|u| < R$. On every closed subdisk $|u| \le r < R$, choosing an integer $L \ge 1$ with $\sigma = (r/R)e^{2/\sqrt{L}} < 1$ and setting $d = 1 - \sigma \in (0, 1]$, one has simultaneously for all integers $n, p \ge 1$ and all $|u| \le r$,
-\[
-  |A_s(u)| \le \frac{C}{d}\left(\frac{27L}{d^3}\right)^s s!,
-  \qquad
-  \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
-  \le \frac{7C}{6d}\left(\frac{54L}{d^3}\right)^p \frac{p!}{n^p}.
-\]
-\lean{Mathematics212.reciprocal_sampled_summable, Mathematics212.reciprocal_complex_remainder_identity, Mathematics212.polynomial_reciprocal_gevrey_expansion, Mathematics212.polynomial_reciprocal_gevrey_expansion_zero_indexed, Mathematics212.polynomial_reciprocal_gevrey_expansion_complex, Mathematics212.polynomial_reciprocal_gevrey_expansion_explicit, Mathematics212.polynomial_fractional_gevrey_expansion}
+Let $\alpha > 0$ and $C, R > 0$, and suppose $(P_m)_{m \ge 0}$ are real (or complex) polynomials with $\deg P_m \le m$ satisfying $|P_m(k^{-\alpha})| \le C R^{-m}$ for all integers $m \ge 0$ and $k \ge 1$. For every $n \ge 1$, the sampled generating series $q_n(u) = \sum_{m=0}^\infty P_m(n^{-\alpha})\, u^m$ converges absolutely on $|u| < R$, and each coefficient profile $A_s(u) = \sum_{m=0}^\infty ([X^s]P_m)\, u^m$ is holomorphic on $|u| < R$.
+
+\begin{enumerate}
+  \item \emph{Harmonic case ($\alpha = 1$).} On every closed subdisk $|u| \le r < R$, choosing an integer $L \ge 1$ with $\sigma = (r/R)e^{2/\sqrt{L}} < 1$ and setting $d = 1 - \sigma \in (0, 1]$, one has simultaneously for all integers $n, p \ge 1$, $s \ge 0$, and all $|u| \le r$,
+  \[
+    |A_s(u)| \le \frac{C}{d}\left(\frac{27L}{d^3}\right)^s s!,
+    \qquad
+    \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
+    \le \frac{7C}{6d}\left(\frac{27L}{d^3}\right)^p \frac{p!}{n^p},
+  \]
+  verbatim for both real and complex polynomial families (with zero $\sqrt{2}$ loss via phase rotation). Taking $\delta = 1 - r/R \in (0, 1]$ and $L = \lceil 25/\delta^2 \rceil$ gives the explicit boundary rates
+  \[
+    |A_s(u)| \le \frac{5C}{3\delta}\left(\frac{3250}{\delta^5}\right)^s s!,
+    \qquad
+    \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
+    \le \frac{35C}{18\delta}\left(\frac{3250}{\delta^5}\right)^p \frac{p!}{n^p}.
+  \]
+  \item \emph{General $\alpha > 0$.} Setting $\Lambda_\alpha = e^\alpha (2 + \alpha)^{2+\alpha} / \alpha^\alpha$ and choosing $L \ge \max(1, \alpha)$ with $\sigma = (r/R)\exp(2\sqrt{2\alpha/L}) < 1$ and $d = 1 - \sigma$, one has for all $n, p \ge 1$ and $|u| \le r$ the unified Gevrey-$\alpha$ bound
+  \[
+    \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-\alpha s}\right|
+    \le \frac{19 C(2 + \alpha)}{12 \alpha d^2}
+        \left(\frac{\Lambda_\alpha L^\alpha}{d^{2+\alpha}}\right)^p
+        \frac{\Gamma(\alpha p + 1)}{n^{\alpha p}},
+  \]
+  whose base $\Lambda_\alpha L^\alpha / d^{2+\alpha}$ matches the coefficient-profile base identically (with no extra factor of~$2$).
+\end{enumerate}
+\lean{Mathematics212.reciprocal_sampled_summable, Mathematics212.reciprocal_complex_remainder_identity, Mathematics212.polynomial_reciprocal_gevrey_expansion, Mathematics212.polynomial_reciprocal_gevrey_expansion_zero_indexed, Mathematics212.polynomial_reciprocal_gevrey_expansion_complex, Mathematics212.polynomial_reciprocal_gevrey_expansion_explicit, Mathematics212.polynomial_reciprocal_gevrey_expansion_complex_explicit, Mathematics212.polynomial_fractional_gevrey_expansion_of_param, Mathematics212.polynomial_fractional_gevrey_expansion}
 \uses{thm:reciprocal-profiles, thm:reciprocal-profile-holomorphy, thm:reciprocal-remainder-series}
 \leanok
 \end{theorem}
 
 \begin{proof}
-Absolute convergence of $q_n(u)$ on $|u| < R$ follows from geometric comparison $|P_m(1/n) u^m| \le C(|u|/R)^m$. Uniform convergence and open-disk holomorphy of each profile $A_s$ are established by Theorems~\ref{thm:reciprocal-profiles} and~\ref{thm:reciprocal-profile-holomorphy}. Combining the finite profile sum with the absolutely convergent series $q_n(u)$ and bounding term by term via Theorem~\ref{thm:reciprocal-remainder-series} gives the stated uniform Gevrey-1 estimate.
+Absolute convergence of $q_n(u)$ on $|u| < R$ follows from geometric comparison $|P_m(n^{-\alpha}) u^m| \le C(|u|/R)^m$. Uniform convergence and open-disk holomorphy of each profile $A_s$ are established by Theorems~\ref{thm:reciprocal-profiles} and~\ref{thm:reciprocal-profile-holomorphy}. Combining the finite profile sum with the absolutely convergent series $q_n(u)$ and bounding term by term via Theorem~\ref{thm:reciprocal-remainder-series} gives the sharp uniform Gevrey estimates with identical profile and remainder bases. Substituting $L = \lceil 25/\delta^2 \rceil \le 26/\delta^2$ with $d \ge \frac{3}{5}\delta$ yields $27L/d^3 \le 3250/\delta^5$ and the explicit boundary rates.
 \end{proof}
 
 \section{Remez's Inequality, Antitone-Gap Grids, and Sharpness}
@@ -83,7 +102,7 @@ For $\alpha > 0$ and $m \ge 1$, the degree-$2m$ polynomial $Q_m(t) = \bigl(\prod
 Each factor $1 - j^\alpha k^{-\alpha}$ vanishes for $1 \le k \le m$ and lies in $(0, 1)$ for $k > m$, where $|T_m(1 - 2(m/k)^\alpha)| \le 1$. Differentiating $Q_m$ at $t = 0$ with $T_m'(1) = m^2$ yields the derivative lower bound; keeping only the $m = s$ term of $A_s(r)$ for $P_m$ yields $(r/R)^s (s!)^\alpha$.
 \end{proof}
 
-\section{Markov's Endpoint and Interior Inequalities}
+\section{Markov's Endpoint, Interior, and Higher-Order Inequalities}
 \label{sec:bp-markov}
 
 \begin{definition}[Markov odd double-factorial denominator]
@@ -108,21 +127,39 @@ Every $P \in \R[X]$ with $\deg P \le m$ and $|P(t)| \le B$ on $[-1, 1]$ ($B \ge 
 If $|P^{(s)}(x_0)| > B\,T_m^{(s)}(x_0)$ for some $x_0 \ge 1$, then $Q = T_m - \lambda P$ with $\lambda = T_m^{(s)}(x_0)/P^{(s)}(x_0)$ ($|\lambda| < 1$) alternates strictly in sign at the $m + 1$ Chebyshev extrema, giving $m$ distinct roots in $(-1, 1)$. Repeated Rolle's theorem yields $m - s$ roots of $Q^{(s)}$ in $(-1, 1)$ plus $x_0 \ge 1$, contradicting $\deg Q^{(s)} \le m - s$. Reflection gives $x = -1$.
 \end{proof}
 
-\begin{lemma}[Shrinking-window Markov transfer]
-\label{lem:markov-shrinking-window}
-For $m \ge 1$, $s \ge 0$, $\alpha > 0$, $L > 0$, and $M \ge 0$, if $\deg P \le m$ and $|P(t)| \le M$ on $[0, (Lm)^{-\alpha}]$, then
+\begin{theorem}[V.~A. Markov (1892) and Duffin--Schaeffer (1941) sharp higher-order interior inequality~\cite{markov1892,duffinschaeffer1941}]
+\label{thm:markov-higher-interior}
+Let $P \in \R[X]$ satisfy $\deg P \le n$ and $|P(\cos(j\pi/n))| \le B$ ($B \ge 0$) at the $n + 1$ Chebyshev extrema $0 \le j \le n$ (in particular, if $|P(t)| \le B$ for all $t \in [-1, 1]$). Then for every derivative order $s \ge 0$ and every interior point $x \in [-1, 1]$,
 \[
-  \frac{|P^{(s)}(0)|}{s!} \le M\,\frac{(4L^\alpha)^s m^{(2+\alpha)s}}{(2s)!},
-  \qquad
-  \sup_{x \in [0, (Lm)^{-\alpha}]} \frac{|P^{(s)}(x)|}{s!} \le M\,\frac{(8L^\alpha)^s m^{(2+\alpha)s}}{(2s)!}.
+  |P^{(s)}(x)| \le B\, T_n^{(s)}(1) = B\,\frac{\prod_{j=0}^{s-1}(n^2 - j^2)}{(2s - 1)!!}.
 \]
-\lean{Mathematics212.markov_zero_interval_endpoint_factorial_bound, Mathematics212.markov_zero_interval_factorial_bound, Mathematics212.markov_reciprocal_endpoint_factorial_bound, Mathematics212.markov_reciprocal_interval_factorial_bound, Mathematics212.polynomial_reciprocal_endpoint_factorial_bound, Mathematics212.polynomial_reciprocal_sample_factorial_bound}
-\uses{thm:markov-endpoint, thm:chebyshev-exp, lem:antitone-good-measure}
+Consequently, on any interval $[0, h]$ ($h > 0$) where $|P| \le M$, one obtains the uniform sharp Taylor-coefficient bound
+\[
+  \sup_{x \in [0, h]} \frac{|P^{(s)}(x)|}{s!} \le M\,\frac{(4/h)^s n^{2s}}{(2s)!},
+\]
+and composing with Theorem~\ref{thm:remez-inequality} gives the sharp measurable Remez--Markov higher-order derivative bound on $[a, b]$.
+\lean{Mathematics212.duffin_schaeffer_higher_interior_abs_le, Mathematics212.markov_higher_interior_abs_le, Mathematics212.markov_zero_interval_sharp_factorial_bound, Mathematics212.remez_markov_sharp_interior_derivative_bound}
+\uses{def:markov-denom, thm:markov-endpoint, thm:remez-inequality}
+\leanok
+\end{theorem}
+
+\begin{proof}
+For $1 \le s < n$, Lagrange interpolation at the $n + 1$ Chebyshev extrema and root-interlacing comparison against the Chebyshev derivative $T_n^{(s)}$ and its companion Shadrin interlacing polynomial $Z_{n,s}$ prove $|P^{(s)}(x)| \le \max(|T_n^{(s)}(x)|, |Z_{n,s}(x)|)\, B \le T_n^{(s)}(1)\, B$ on $[-1, 1]$ (while $s = 0$, $s = n$, and $s > n$ follow directly). Affine rescaling $Q(y) = P\bigl(\frac{h}{2}(y + 1)\bigr)$ with $2^s s!\,(2s - 1)!! = (2s)!$ yields the sharp $(4/h)^s$ bound across all of $[0, h]$, eliminating the factor-$2^s$ half-interval reflection loss completely.
+\end{proof}
+
+\begin{lemma}[Sharp shrinking-window Markov transfer]
+\label{lem:markov-shrinking-window}
+For $m \ge 1$, $s \ge 0$, $\alpha > 0$, $L > 0$, and $M \ge 0$, if $\deg P \le m$ and $|P(t)| \le M$ on $[0, (Lm)^{-\alpha}]$, then across the entire window $[0, (Lm)^{-\alpha}]$,
+\[
+  \sup_{x \in [0, (Lm)^{-\alpha}]} \frac{|P^{(s)}(x)|}{s!} \le M\,\frac{(4L^\alpha)^s m^{(2+\alpha)s}}{(2s)!}.
+\]
+\lean{Mathematics212.markov_zero_interval_sharp_factorial_bound, Mathematics212.markov_zero_interval_endpoint_factorial_bound, Mathematics212.markov_reciprocal_endpoint_factorial_bound, Mathematics212.polynomial_reciprocal_endpoint_factorial_bound, Mathematics212.polynomial_reciprocal_sharp_interval_factorial_bound, Mathematics212.polynomial_fractional_interior_derivative_bound}
+\uses{thm:markov-higher-interior, thm:chebyshev-exp, lem:antitone-good-measure}
 \leanok
 \end{lemma}
 
 \begin{proof}
-Affine rescaling $Q(y) = P\bigl(\frac{h}{2}(y + 1)\bigr)$ with $h = (Lm)^{-\alpha}$, Theorem~\ref{thm:markov-endpoint} at $y = -1$, and $2^s s!(2s - 1)!! = (2s)!$ yield the $4L^\alpha$ bound at $t = 0$. For an interior point $x \in [0, h]$, applying the endpoint bound to $P(x + t)$ (if $x \le h/2$) or $P(x - t)$ (if $x > h/2$) on $[0, h/2]$ doubles $4/h$ to $8/h$.
+Setting $h = (Lm)^{-\alpha}$ in Theorem~\ref{thm:markov-higher-interior} yields $4/h = 4L^\alpha m^\alpha$ uniformly for every $x \in [0, (Lm)^{-\alpha}]$. Composing with the shrinking-window Remez envelope of Lemma~\ref{lem:antitone-good-measure} gives the reciprocal and fractional window derivative bounds with no $2^s$ interior loss.
 \end{proof}
 
 \begin{theorem}[Bernstein--van der Corput--Schaake and A.~A. Markov's interior inequality~\cite{bernstein1912,vandercorput1935,vandercorput1936,markov1889}]
@@ -140,38 +177,39 @@ Phase-locking a trigonometric comparison polynomial via the Weierstrass substitu
 \section{Moments, Coefficient Profiles, Remainder Regimes, and Sharp Comparisons}
 \label{sec:bp-gevrey}
 
-\begin{lemma}[Geometric moments and tight binomial bounds]
+\begin{lemma}[Geometric moments, tight binomial bounds, and ceiling--Gamma comparison]
 \label{lem:moments-binomial}
-For $k, s \in \N$, $\alpha > 0$, and $0 \le \sigma < 1$,
-\[
+For $k, s \in \N$, $\alpha > 0$, $x \ge 0$, and $0 \le \sigma < 1$,
+\begin{gather*}
   \sum_{m=1}^\infty m^k \sigma^m \le \frac{k!}{(1 - \sigma)^{k+1}},
   \qquad
-  \binom{k + 2s}{k} \le \left(\frac{2 + \alpha}{\alpha}\right)^k \left(\frac{2 + \alpha}{2}\right)^{2s}.
-\]
+  \binom{k + 2s}{k} \le \left(\frac{2 + \alpha}{\alpha}\right)^k \left(\frac{2 + \alpha}{2}\right)^{2s}, \\
+  \lceil x \rceil! \le (x + 1)\,\Gamma(x + 1) \le e^x\,\Gamma(x + 1).
+\end{gather*}
 In particular, at $\alpha = 1$, $\binom{3s}{s} \le (27/4)^s$ and $\binom{p+2s}{p} \le 3^p (9/4)^s$.
-\lean{Mathematics212.geometric_power_moment, Mathematics212.choose_add_le_weighted, Mathematics212.factorial_mixed_le_tight, Mathematics212.factorial_three_div_two_le_tight, Mathematics212.cubic_geometric_gevrey_majorant}
+\lean{Mathematics212.geometric_power_moment, Mathematics212.choose_add_le_weighted, Mathematics212.factorial_mixed_le_tight, Mathematics212.factorial_three_div_two_le_tight, Mathematics212.cubic_geometric_gevrey_majorant, Mathematics212.ceil_factorial_le_add_one_mul_gamma, Mathematics212.ceil_factorial_le_exp_mul_gamma}
 \leanok
 \end{lemma}
 
 \begin{proof}
-The geometric moment follows from $m^k/k! \le \binom{m+k-1}{k}$ and the negative binomial series; the binomial bound extracts the $k$-th term from $(1 + \alpha/2)^{k+2s}$.
+The geometric moment follows from $m^k/k! \le \binom{m+k-1}{k}$ and the negative binomial series; the binomial bound extracts the $k$-th term from $(1 + \alpha/2)^{k+2s}$; and log-convexity of $\Gamma$ implies $\Gamma$ is nondecreasing on $[2, \infty)$, yielding $\lceil x \rceil! = \Gamma(\lceil x \rceil + 1) \le \Gamma(x + 2) = (x + 1)\Gamma(x + 1) \le e^x \Gamma(x + 1)$.
 \end{proof}
 
-\begin{theorem}[Uniform reciprocal coefficient profiles on closed subdisks]
+\begin{theorem}[Uniform reciprocal and fractional coefficient profiles on closed subdisks]
 \label{thm:reciprocal-profiles}
-Under the degree and reciprocal sample hypotheses, for every $0 \le r < R$ there exists an integer $L \ge 1$ with $d = 1 - (r/R)e^{2/\sqrt{L}} > 0$ such that, simultaneously for every $s \in \N$, the profile series $A_s(u) = \sum_{m=0}^\infty ([X^s]P_m)\, u^m$ converges absolutely and uniformly on $|u| \le r$ with $|A_s(u)| \le (C/d)(27L/d^3)^s s!$.
+Under the degree and sample hypotheses, for every $0 \le r < R$ there exists an integer $L \ge 1$ with $d = 1 - (r/R)e^{2/\sqrt{L}} > 0$ such that, simultaneously for every $s \in \N$, the harmonic profile series $A_s(u) = \sum_{m=0}^\infty ([X^s]P_m)\, u^m$ converges absolutely and uniformly on $|u| \le r$ with $|A_s(u)| \le (C/d)(27L/d^3)^s s!$. For general $\alpha > 0$ (with $L \ge \max(1, \alpha)$ and $\sigma = (r/R)\exp(2\sqrt{2\alpha/L}) < 1$), $|A_s(u)| \le \frac{C(2+\alpha)}{\alpha d^2}(\Lambda_\alpha L^\alpha / d^{2+\alpha})^s \Gamma(\alpha s + 1)$.
 \lean{Mathematics212.exists_reciprocal_gevrey_parameter, Mathematics212.polynomial_reciprocal_family_gevrey, Mathematics212.polynomial_reciprocal_family_gevrey_all_radii, Mathematics212.reciprocalCoefficientProfile, Mathematics212.polynomial_reciprocal_profiles_all_radii, Mathematics212.polynomial_fractional_family_profile_bound}
 \uses{lem:markov-shrinking-window, lem:moments-binomial}
 \leanok
 \end{theorem}
 
 \begin{proof}
-Applying Lemma~\ref{lem:markov-shrinking-window} at the endpoint $t = 0$ with $M = C R^{-m} e^{2m/\sqrt{L}}$ and summing over $m$ via Lemma~\ref{lem:moments-binomial} yields a summable radial majorant on $|u| \le r$; the Weierstrass $M$-test gives absolute and uniform convergence.
+Applying Lemma~\ref{lem:markov-shrinking-window} at $t = 0$ with $M = C R^{-m} e^{c_\alpha m/\sqrt{L}}$ and summing over $m$ via Lemma~\ref{lem:moments-binomial} yields a summable radial majorant on $|u| \le r$; the Weierstrass $M$-test gives absolute and uniform convergence.
 \end{proof}
 
 \begin{theorem}[Open-disk holomorphy of coefficient profiles]
 \label{thm:reciprocal-profile-holomorphy}
-For every $s \in \N$, the coefficient profile $A_s$ is holomorphic on the open disk $\{u \in \C : |u| < R\}$.
+For every $\alpha > 0$ and every $s \in \N$, the coefficient profile $A_s$ is holomorphic on the open disk $\{u \in \C : |u| < R\}$.
 \lean{Mathematics212.reciprocalCoefficientProfile_differentiableOn_of_uniform, Mathematics212.polynomial_reciprocal_profiles_holomorphic, Mathematics212.polynomial_fractional_profiles_holomorphic}
 \uses{thm:reciprocal-profiles}
 \leanok
@@ -181,47 +219,53 @@ For every $s \in \N$, the coefficient profile $A_s$ is holomorphic on the open d
 Every point $u$ with $|u| < R$ lies in a closed disk $|z| \le r < R$ on which the polynomial partial sums of $A_s$ converge uniformly by Theorem~\ref{thm:reciprocal-profiles}.
 \end{proof}
 
-\begin{lemma}[Small-degree and large-degree finite remainder bounds]
+\begin{lemma}[Sharp small-degree and large-degree finite remainder bounds]
 \label{lem:two-regime-finite}
-Let $L, m, n, p \ge 1$ and $\deg P \le m$ with $|P(1/k)| \le B$ for all $k \ge 1$. When $Lm \le n$, Taylor's theorem on $[0, 1/n] \subseteq [0, (Lm)^{-1}]$ gives $|P(1/n) - \sum_{s<p} ([X^s]P)n^{-s}| \le e^{2m/\sqrt{L}} B (8L)^p m^{3p} / ((2p)!\, n^p)$. When $1 \le n \le Lm$, the triangle inequality and the $4L$ endpoint bound at $0$ give $n^p |P(1/n) - \sum_{s<p} ([X^s]P)n^{-s}| \le B L^p m^p + e^{2m/\sqrt{L}} B L^p \sum_{s<p} 4^s m^{p+2s}/(2s)!$.
-\lean{Mathematics212.reciprocal_polynomial_lagrange, Mathematics212.polynomial_reciprocal_taylor_remainder_bound, Mathematics212.polynomial_reciprocal_large_degree_remainder_bound}
+Let $L, m, n, p \ge 1$ and $\deg P \le m$ with $|P(1/k)| \le B$ for all $k \ge 1$. When $Lm \le n$, Taylor's theorem on $[0, 1/n] \subseteq [0, (Lm)^{-1}]$ combined with the sharp $4L$ interior bound of Lemma~\ref{lem:markov-shrinking-window} gives
+\[
+  \left|P(1/n) - \sum_{s=0}^{p-1} ([X^s]P)\, n^{-s}\right|
+  \le e^{2m/\sqrt{L}} B\,\frac{(4L)^p m^{3p}}{(2p)!\, n^p}.
+\]
+When $1 \le n \le Lm$, the triangle inequality and the $4L$ endpoint bound at $0$ give $n^p |P(1/n) - \sum_{s<p} ([X^s]P)n^{-s}| \le B L^p m^p + e^{2m/\sqrt{L}} B L^p \sum_{s<p} 4^s m^{p+2s}/(2s)!$. Both estimates extend verbatim to complex polynomials via phase rotation and the integral Taylor remainder.
+\lean{Mathematics212.reciprocal_polynomial_lagrange, Mathematics212.polynomial_reciprocal_taylor_remainder_bound, Mathematics212.polynomial_reciprocal_large_degree_remainder_bound, Mathematics212.complex_polynomial_reciprocal_taylor_remainder_bound, Mathematics212.complex_polynomial_reciprocal_large_degree_remainder_bound}
 \uses{lem:markov-shrinking-window, lem:moments-binomial}
 \leanok
 \end{lemma}
 
 \begin{proof}
-For $Lm \le n$, apply Lagrange's remainder formula and the interior bound of Lemma~\ref{lem:markov-shrinking-window}; for $n \le Lm$, combine $n^{p-s} \le (Lm)^{p-s}$ with the sample hypothesis and the endpoint bound at $t = 0$.
+For $Lm \le n$, apply Lagrange's (or integral) remainder formula and the sharp uniform $(4L)^p$ interior bound of Lemma~\ref{lem:markov-shrinking-window}; for $n \le Lm$, combine $n^{p-s} \le (Lm)^{p-s}$ with the sample hypothesis and the endpoint bound at $t = 0$.
 \end{proof}
 
-\begin{theorem}[Absolute weighted reciprocal remainder series]
+\begin{theorem}[Sharp absolute weighted reciprocal and fractional remainder series]
 \label{thm:reciprocal-remainder-series}
-With $\sigma = (r/R)e^{2/\sqrt{L}} < 1$ and $d = 1 - \sigma$, for all $n, p \ge 1$ the weighted remainder series converges and satisfies
+With $\sigma = (r/R)e^{2/\sqrt{L}} < 1$ and $d = 1 - \sigma$, for all $n, p \ge 1$ the weighted harmonic remainder series converges and satisfies
 \[
   \sum_{m=0}^\infty r^m \left|P_m(1/n) - \sum_{s=0}^{p-1} ([X^s]P_m)\, n^{-s}\right|
-  \le \frac{7C}{6d} \left(\frac{54L}{d^3}\right)^p \frac{p!}{n^p}.
+  \le \frac{7C}{6d} \left(\frac{27L}{d^3}\right)^p \frac{p!}{n^p}.
 \]
-\lean{Mathematics212.polynomial_reciprocal_family_remainder_gevrey}
+For general $\alpha > 0$, the analogous two-regime summation yields prefactor $\frac{19C(2+\alpha)}{12\alpha d^2}$ and unified base $\Lambda_\alpha L^\alpha / d^{2+\alpha}$.
+\lean{Mathematics212.polynomial_reciprocal_family_remainder_gevrey, Mathematics212.polynomial_fractional_gevrey_expansion_of_param}
 \uses{lem:two-regime-finite, lem:moments-binomial}
 \leanok
 \end{theorem}
 
 \begin{proof}
-Summing the small-degree and large-degree majorants of Lemma~\ref{lem:two-regime-finite} via Lemma~\ref{lem:moments-binomial} yields contributions bounded by $1$, $1/54$, and $1/16$ times $(C/d)(54L/d^3)^p p!/n^p$, whose sum is $467/432 < 7/6$.
+Summing the small-degree and large-degree majorants of Lemma~\ref{lem:two-regime-finite} via Lemma~\ref{lem:moments-binomial} yields contributions bounded by $1$, $1/27$, and $1/8$ times $(C/d)(27L/d^3)^p p!/n^p$, whose sum is $251/216 < 7/6$. For general $\alpha > 0$, the three contributions sum to $1 + 1/4 + 1/3 = 19/12$ times the common profile base.
 \end{proof}
 
-\begin{theorem}[Triangular reciprocal sampling radius loss~\cite{wimp1981,abate1995,platte2011,adcock2019}]
+\begin{theorem}[Unconstrained triangular reciprocal sampling radius loss~\cite{wimp1981,abate1995,platte2011,adcock2019}]
 \label{thm:triangular-sharpness}
-For $\mathcal{P}_m = \{P \in \C[X] : \deg P \le m,\, P(1) = 0,\, |P(1/j)| \le 1\ (1 \le j \le m + 1)\}$ and $d \ge 0$, the exact shrinking-disk extremizer is $B_m(d) = \sum_{j=2}^{m+1} |L_j(-d/m)|$, where $L_j$ are the Lagrange cardinal polynomials on $\{1, \dots, 1/(m+1)\}$. Its exponential growth rate is
+For the unconstrained class $\mathcal{P}_m = \{P \in \C[X] : \deg P \le m,\, |P(1/j)| \le 1\ (1 \le j \le m + 1)\}$ (no $P(1) = 0$ restriction) and $d \ge 0$, the exact shrinking-disk extremizer is $B_m(d) = \sum_{j=1}^{m+1} |L_j(-d/m)|$, where $L_j$ are the Lagrange cardinal polynomials on $\{1, \dots, 1/(m+1)\}$. Its exponential growth rate is
 \[
   \lim_{m \to \infty} B_m(d)^{1/m} = \frac{1}{w} \exp\!\left(\int_0^1 \log(1 + dx)\dd x\right),
 \]
 where $w e^w = e^{-1}$ ($w \approx 0.2785$). In particular, triangular sampling shrinks the guaranteed convergence radius of $A_0(u)$ from $R$ to $Rw$, sharply attained by the moving-node family $P_m = C R^{-m} L_{j_m}$ ($j_m = \lfloor m/(1 + w)\rfloor + 1$).
-\lean{Mathematics212.triangular_disk_upper_bound, Mathematics212.triangular_extremizer_attained, Mathematics212.triangularLossConst_eq, Mathematics212.triangularMaxNorm_root_tendsto, Mathematics212.moving_node_sharpness_witness}
+\lean{Mathematics212.triangular_disk_upper_bound, Mathematics212.triangular_extremizer_attained, Mathematics212.triangular_disk_upper_bound_full, Mathematics212.triangular_extremizer_attained_full, Mathematics212.triangularLossConst_eq, Mathematics212.triangularMaxNorm_root_tendsto, Mathematics212.triangularMaxNormFull_root_tendsto, Mathematics212.moving_node_sharpness_witness}
 \leanok
 \end{theorem}
 
 \begin{proof}
-Expanding $P$ in the Lagrange basis $\{L_j\}$ shows $|P(t)| \le B_m(d)$ on $|t| \le d/m$, attained by alternating sample signs at $t = -d/m$. Setting $r = 1 + w$ gives the non-asymptotic upper bound $B_m(0) \le w^{-(m+1)}$; evaluating $|L_{j_m}(0)|$ matches $w^{-1}$ from below; and a monotone integral sandwich on $\prod_{h=1}^{m+1}(1 + hd/m)$ handles $d > 0$.
+Expanding $P$ in the Lagrange basis $\{L_j\}_{j=1}^{m+1}$ shows $|P(t)| \le B_m(d)$ on $|t| \le d/m$, attained by alternating sample signs at $t = -d/m$. The $j = 1$ summand obeys $|L_1(-d/m)| \le (1 + 2d)^m / m! \to 0$, so the unconstrained extremizer $B_m(d)$ and the $P(1) = 0$ extremizer share the same $m$-th root limit. Setting $r = 1 + w$ gives the non-asymptotic upper bound $B_m(0) \le w^{-(m+1)}$; evaluating $|L_{j_m}(0)|$ matches $w^{-1}$ from below; and a monotone integral sandwich on $\prod_{h=1}^{m+1}(1 + hd/m)$ handles $d > 0$.
 \end{proof}
 
 \begin{proposition}[Small-disk forward-difference Gevrey-1 bound]
@@ -229,13 +273,19 @@ Expanding $P$ in the Lagrange basis $\{L_j\}$ shows $|P(t)| \le B_m(d)$ on $|t| 
 Under the reciprocal sample hypotheses with $P_m(1) = 0$ ($m \ge 1$), for $0 \le r < R/(12\sqrt{e})$, $v = r/R$, $M = 3C/(1 - 2v)$, $\theta = 12v$, and $y = \theta e^{1/2} < 1$, all integers $n, p \ge 1$ and $|u| \le r$ satisfy
 \[
   \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
-  \le \frac{2My}{1 - y} \left(\frac{4}{n}\right)^p p!
+  \le \frac{2My}{1 - y} \left(\frac{4}{n}\right)^p p!.
 \]
-(formalized in Lean with prefactor $3My/(1 - y)$, together with the $e^{1/4}$-submultiplicative graded reciprocal Newton algebra norm).
-\lean{Mathematics212.abs_newtonFwdCoeff_le, Mathematics212.reciprocalAnnihilator_l1_bound, Mathematics212.gradedNewtonNorm_mul_le, Mathematics212.smallDisk_gevrey_expansion, Mathematics212.smallDisk_gevrey_expansion_explicit}
+For the concrete parameters $(C, R, r) = (9/20, 53/100, 1/40)$, this specializes to $50 (4/n)^p p!$. Dropping the normalization $P_m(1) = 0$ by writing $P_m(t) = P_m(1)\, t^m + \tilde{P}_m(t)$ yields the unconstrained bound
+\[
+  \left|q_n(u) - \sum_{s=0}^{p-1} A_s(u)\, n^{-s}\right|
+  \le \frac{4My}{1 - y} \left(\frac{4}{n}\right)^p p!
+    + \frac{C}{1 - r/(Rn)} \left(\frac{r}{Rn}\right)^p,
+\]
+alongside the $e^{1/4}$-submultiplicative graded reciprocal Newton algebra norm.
+\lean{Mathematics212.abs_newtonFwdCoeff_le, Mathematics212.reciprocalAnnihilator_l1_bound, Mathematics212.gradedNewtonNorm_mul_le, Mathematics212.smallDisk_gevrey_expansion, Mathematics212.smallDisk_gevrey_expansion_explicit, Mathematics212.smallDisk_gevrey_expansion_unconstrained}
 \leanok
 \end{proposition}
 
 \begin{proof}
-Expanding $x^m P_m(1/x)$ in the falling-factorial basis at $x = 1$ bounds the coefficients $a_{m,k}$ by $k$-th forward differences, and the alternating signs of $e_k(t) = \prod_{h=1}^k(1 - ht)$ give $\sum_{j=0}^k |[X^j]e_k| k^{-j} = e_k(-1/k) \le 2^k$. Splitting the resulting coordinate series at $k \le n/2$ vs.\ $k > n/2$ and summing with $k^p \le 2^p p!\, e^{k/2}$ closes the bound.
+Expanding $x^m P_m(1/x)$ in the falling-factorial basis at $x = 1$ bounds the coefficients $a_{m,k}$ by $k$-th forward differences, and the alternating signs of $e_k(t) = \prod_{h=1}^k(1 - ht)$ give $\sum_{j=0}^k |[X^j]e_k| k^{-j} = e_k(-1/k) \le 2^k$. Splitting the resulting coordinate series at $k \le n/2$ vs.\ $k > n/2$ yields the uniform factor $2 M \theta^k (2k/n)^p$, and summing with $k^p \le 2^p p!\, e^{k/2}$ closes the exact $2My/(1 - y)$ bound. For unconstrained families, applying the bound to $\tilde{P}_m$ with sample constant $2C$ and bounding the monomial tail $\sum_{m \ge p} P_m(1)(u/n)^m$ geometrically gives the unconstrained estimate.
 \end{proof}

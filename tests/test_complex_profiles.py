@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Exact rational and complex numerical probes for reciprocal coefficient profiles."""
+"""Exact rational and complex numerical probes for reciprocal coefficient profiles and remainders."""
 from fractions import Fraction as Q
 import cmath
 import math
@@ -12,6 +12,13 @@ def poly_mul_real(a: list[float], b: list[float]) -> list[float]:
         for j, cb in enumerate(b):
             out[i + j] += ca * cb
     return out
+
+
+def eval_poly_complex(coeffs: list[complex], x: float) -> complex:
+    acc = 0j
+    for c in reversed(coeffs):
+        acc = acc * x + c
+    return acc
 
 
 class ComplexProfileProbes(unittest.TestCase):
@@ -62,18 +69,25 @@ class ComplexProfileProbes(unittest.TestCase):
             power = mul(power, u)
             self.assertEqual(norm_sq(power), 1)
 
-    def test_tightened_27L_profile_bound_on_nonreal_subdisks(self):
-        # Test |A_s(u)| <= (C/d) * (27L/d^3)^s * s! on nonreal points |u| <= r < R
-        # for the extremal reciprocal annihilator family P_m(t) = R^(-m) prod_{j=1}^m (1 - j*t).
+    def test_sharp_27L_profile_and_remainder_bounds_on_nonreal_subdisks(self):
+        # Test |A_s(u)| <= (C/d) * (27L/d^3)^s * s! and
+        # |q_n(u) - sum_{s<p} A_s(u) n^(-s)| <= (7C/(6d)) * (27L/d^3)^p * p! / n^p
+        # together with the explicit 3250/delta^5 boundary rate on non-real complex polynomials
+        # P_m(t) = e^(i*m) * R^(-m) * prod_{j=1}^m (1 - j*t) at non-real u (|u| <= r < R).
         C, R = 1.0, 2.0
-        polys: list[list[float]] = [[1.0]]
+        real_polys: list[list[float]] = [[1.0]]
         for m in range(1, 22):
-            polys.append(poly_mul_real(polys[-1], [1.0, -float(m)]))
-        # Scale by R^(-m)
-        scaled = [[c * (R ** (-m)) for c in coeffs] for m, coeffs in enumerate(polys)]
+            real_polys.append(poly_mul_real(real_polys[-1], [1.0, -float(m)]))
+        # Rotate each degree m by a unit-modulus phase e^(i * m) so P_m in C[X] \ R[X]
+        # while |P_m(1/k)| <= C * R^(-m) holds identically for all k >= 1.
+        complex_polys: list[list[complex]] = [
+            [cmath.exp(1j * m) * c * (R ** (-m)) for c in coeffs]
+            for m, coeffs in enumerate(real_polys)
+        ]
 
         for radius_ratio in (0.1, 0.4, 0.7):
             r = R * radius_ratio
+            delta = 1.0 - radius_ratio
             N = math.floor(2.0 / math.log(R / r)) + 1
             L = N * N
             sigma = (r / R) * math.exp(2.0 / math.sqrt(L))
@@ -83,11 +97,42 @@ class ComplexProfileProbes(unittest.TestCase):
                 u = cmath.rect(r, theta)
                 for s in range(7):
                     partial = sum(
-                        (scaled[m][s] * (u**m) for m in range(s, len(scaled))),
+                        (complex_polys[m][s] * (u**m) for m in range(s, len(complex_polys))),
                         0j,
                     )
-                    bound = (C / d) * ((27.0 * L / (d**3)) ** s) * math.factorial(s)
-                    self.assertLessEqual(abs(partial), bound)
+                    prof_bound = (C / d) * ((27.0 * L / (d**3)) ** s) * math.factorial(s)
+                    explicit_prof = (5.0 * C / (3.0 * delta)) * ((3250.0 / (delta**5)) ** s) * math.factorial(s)
+                    self.assertLessEqual(abs(partial), prof_bound)
+                    self.assertLessEqual(abs(partial), explicit_prof)
+
+                # Verify sharp 27L/d^3 and 3250/delta^5 remainder bounds on complex polynomials.
+                for n in (1, 4, 12):
+                    q_n = sum(
+                        (eval_poly_complex(complex_polys[m], 1.0 / n) * (u**m) for m in range(len(complex_polys))),
+                        0j,
+                    )
+                    for p in range(1, 5):
+                        approx = sum(
+                            (
+                                sum(
+                                    (complex_polys[m][s] * (u**m) for m in range(s, len(complex_polys))),
+                                    0j,
+                                )
+                                * (n ** (-s))
+                                for s in range(p)
+                            ),
+                            0j,
+                        )
+                        rem = abs(q_n - approx)
+                        rem_bound = (7.0 * C / (6.0 * d)) * ((27.0 * L / (d**3)) ** p) * math.factorial(p) / (n**p)
+                        explicit_rem = (
+                            (35.0 * C / (18.0 * delta))
+                            * ((3250.0 / (delta**5)) ** p)
+                            * math.factorial(p)
+                            / (n**p)
+                        )
+                        self.assertLessEqual(rem, rem_bound)
+                        self.assertLessEqual(rem, explicit_rem)
 
 
 if __name__ == "__main__":

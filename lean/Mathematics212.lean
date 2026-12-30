@@ -1,59 +1,55 @@
 -- Remez & Chebyshev
-import Mathematics212.RemezNormalization
-import Mathematics212.ChebyshevExponentialEnvelope
-import Mathematics212.RemezInequality
+import Mathematics212.Remez.ChebyshevEnvelope
+import Mathematics212.Remez.Inequality
 
 -- Markov Inequalities
-import Mathematics212.MarkovAlgebraicFactors
-import Mathematics212.MarkovFactorialNormalization
-import Mathematics212.MarkovAffineTransport
-import Mathematics212.MarkovChebyshevEndpoint
-import Mathematics212.MarkovChebyshevGeneral
-import Mathematics212.MarkovInterior
+import Mathematics212.Markov.Endpoint
+import Mathematics212.Markov.AffineTransport
+import Mathematics212.Markov.Interior
+import Mathematics212.Markov.HigherInterior
 
 -- Discrete Grids & Sharpness
-import Mathematics212.ReciprocalGap
-import Mathematics212.ReciprocalGapOrder
-import Mathematics212.ReciprocalMeasure
-import Mathematics212.OccupiedGap
-import Mathematics212.ReciprocalGapSum
-import Mathematics212.PolynomialReciprocalMeasure
-import Mathematics212.ReciprocalSharpnessWitness
-import Mathematics212.FractionalGridBounds
-import Mathematics212.AntitoneGapRemez
+import Mathematics212.Grid.AntitoneGapRemez
+import Mathematics212.Grid.Sharpness
 
--- Gevrey Expansions
-import Mathematics212.GevreyMomentFactorial
-import Mathematics212.ReciprocalGevreyMajorant
-import Mathematics212.ReciprocalCoefficientProfile
-import Mathematics212.ReciprocalTaylorRemainder
-import Mathematics212.ReciprocalRemainderSeries
-import Mathematics212.ReciprocalGevreyExpansion
-import Mathematics212.FractionalGevreyExpansion
-import Mathematics212.GevreySharpness
+-- Gevrey Expansions & Small-Disk Algebra
+import Mathematics212.Gevrey.Moments
+import Mathematics212.Gevrey.CoefficientProfile
+import Mathematics212.Gevrey.ReciprocalExpansion
+import Mathematics212.Gevrey.FractionalExpansion
+import Mathematics212.Gevrey.SmallDiskNewton
 
--- Graded Newton & Small-Disk Algebra
-import Mathematics212.GradedNewtonAlgebra
-import Mathematics212.SmallDiskNewton
+-- Graded Newton Basis
+import Mathematics212.NewtonBasis.GradedAlgebra
 
 -- Triangular Sharpness
-import Mathematics212.TriangularLagrange
-import Mathematics212.TriangularLambertSharpness
+import Mathematics212.Triangular.LagrangeExtremizer
+import Mathematics212.Triangular.LambertSharpness
 
 /-!
   Root module for `Mathematics212`: polynomial extremal inequalities,
   Gevrey expansions on reciprocal and fractional grids, graded Newton
   algebras, and triangular sampling sharpness.
 
-  - Measurable and outer-measure Remez inequality (via Bojanov's interpolation proof),
-    exterior growth, and Chebyshev exponential envelopes.
-  - Bernstein (van der Corput–Schaake form), A. A. Markov (1889) interior,
-    and V. A. Markov endpoint derivative inequalities with affine interval transport.
-  - Reciprocal-, fractional-, and general antitone-gap Rolle counting measure bounds
-    and discrete-grid sharpness witnesses.
-  - Reciprocal-grid Gevrey-1 and fractional-grid Gevrey-α coefficient profile
-    holomorphy, remainder estimates, and exact Gevrey-α sharpness.
-  - Graded Newton algebra submultiplicativity and small-disk Newton-series
-    holomorphy and convergence.
-  - Triangular-array Lagrange interpolation and Lambert-W exponential sharpness.
+  Organized into 16 cohesive modules across 6 domain directories:
+  - `Remez/`: Chebyshev exponential envelopes, outer-measure Remez inequality
+    (Bojanov's interpolation proof), exterior growth, exact sharpness, and
+    sharp Remez–Markov interior derivative bounds.
+  - `Markov/`: V. A. Markov endpoint bounds & factorial normalization, affine
+    interval transport, Bernstein (van der Corput–Schaake) & A. A. Markov (1889)
+    interior bounds, and V. A. Markov (1892) / Duffin–Schaeffer (1941) sharp
+    higher-order interior derivative inequalities.
+  - `Grid/`: Unified antitone-gap Rolle counting measure bounds with `{1/n}` and
+    `{n^{-α}}` specializations, plus discrete-grid derivative and Gevrey-`α`
+    sharpness witnesses.
+  - `Gevrey/`: Combinatorial factorial moments and cubic geometric majorants,
+    open-disk coefficient profile holomorphy, sharp Gevrey-1 reciprocal expansions
+    (real, zero-indexed, lossless complex, and explicit `3250 / δ^5` rate),
+    full fractional-grid Gevrey-`α` expansions for all `α > 0`, and elementary
+    small-disk Newton-series expansions (`2My/(1-y)` and unconstrained).
+  - `NewtonBasis/`: Reciprocal Newton basis forward-difference expansion and
+    `exp (1/4)`-submultiplicative graded Newton algebra norm.
+  - `Triangular/`: Triangular-array Lagrange interpolation extremizers and
+    Lambert-`W` exponential radius-loss sharpness (`w e^w = e^{-1}`, full and
+    moving-node witnesses).
 -/

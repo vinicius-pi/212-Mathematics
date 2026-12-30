@@ -1,6 +1,7 @@
-import Mathematics212.MarkovChebyshevGeneral
-import Mathematics212.MarkovInterior
-import Mathematics212.ChebyshevExponentialEnvelope
+import Mathematics212.Markov.AffineTransport
+import Mathematics212.Markov.HigherInterior
+import Mathematics212.Markov.Interior
+import Mathematics212.Remez.ChebyshevEnvelope
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
@@ -22,10 +23,10 @@ and exponential / Markov corollaries:
   on `E = [a, a + μ] ⊆ [a, b]`.
 * `remez_exponential_inequality`: if `(b - a) / (1 + 1 / L) ≤ volume.real E` (`L > 0`),
   then `|P.eval x| ≤ Real.exp (2 * (n : ℝ) / Real.sqrt L) * B` for all `x ∈ [a, b]`.
+* `remez_markov_sharp_interior_derivative_bound`: combines `remez_inequality` with V. A. Markov's
+  1892 sharp higher-order interior bound `markov_higher_interior_abs_le` (`T_n^{(s)}(1)`).
 * `remez_markov_interior_derivative_bound`: combines `remez_inequality` with
   `markov_iterate_derivative_interior_le` on arbitrary subsets `E ⊆ [a, b]`.
-* `polynomial_reciprocal_remez_exponential_bound`, `polynomial_reciprocal_endpoint_factorial_bound`,
-  and `polynomial_reciprocal_sample_factorial_bound`: reciprocal-grid specializations.
 
 The proof follows Bojanov's elementary Lagrange–Chebyshev construction: passing immediately
 from `E` to the compact sublevel `K = {t ∈ [a, b] | |P(t)| ≤ B}`, extracting `n + 1` nodes
@@ -679,6 +680,78 @@ theorem remez_exponential_inequality (P : Polynomial ℝ) (n : ℕ) {a b L B : �
   have hrem := remez_inequality P n hab hB hdeg hEsub he_pos hEbnd hx
   exact le_trans hrem (mul_le_mul_of_nonneg_right (hT_mono.trans hT_exp) hB)
 
+/-- **Combined Outer-Measure Remez + V. A. Markov (1892) Sharp Higher-Order Interior Bound:**
+for any `P` of degree `≤ n` bounded by `B ≥ 0` on an arbitrary subset `E ⊆ [a, b]`
+(`a < b`, `0 < volume.real E`), all `s`-th derivatives at every `x ∈ [a, b]` obey
+  `|(P^(s))(x)| ≤ (2 / (b - a))^s * T_n^(s)(1) * T_n(2(b-a)/|E| - 1) * B`. -/
+theorem remez_markov_sharp_interior_derivative_bound (P : Polynomial ℝ) (n s : ℕ) {a b B : ℝ}
+    (hab : a < b) (hB : 0 ≤ B) (hdeg : P.natDegree ≤ n)
+    {E : Set ℝ} (hEsub : E ⊆ Set.Icc a b)
+    (he_pos : 0 < volume.real E) (hEbnd : ∀ t ∈ E, |P.eval t| ≤ B)
+    {x : ℝ} (hx : x ∈ Set.Icc a b) :
+    |(derivative^[s] P).eval x| ≤
+      (2 / (b - a)) ^ s *
+        ((derivative^[s] (Chebyshev.T ℝ n)).eval 1) *
+        ((Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B) := by
+  let δ : ℝ := (b - a) / 2
+  let mid : ℝ := (a + b) / 2
+  have hδ_pos : 0 < δ := by dsimp [δ]; linarith
+  let Q : Polynomial ℝ := P.comp (C δ * X + C mid)
+  have hQdeg : Q.natDegree ≤ n := by
+    dsimp [Q]
+    refine le_trans Polynomial.natDegree_comp_le ?_
+    have hlin : (C δ * X + C mid : Polynomial ℝ).natDegree ≤ 1 := by
+      refine le_trans (Polynomial.natDegree_add_le _ _) (max_le ?_ (by simp))
+      exact le_trans (Polynomial.natDegree_C_mul_le δ X) (by simp)
+    exact le_trans (Nat.mul_le_mul_left _ hlin) (by simpa using hdeg)
+  have hE_le : volume.real E ≤ b - a := by
+    have hm := measureReal_mono hEsub (by simp : volume (Set.Icc a b) ≠ ⊤)
+    rwa [Real.volume_real_Icc_of_le hab.le] at hm
+  have hY_ge : 1 ≤ 2 * (b - a) / volume.real E - 1 := remez_arg_ge_one he_pos hE_le
+  have hT_nonneg : 0 ≤ (Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) :=
+    le_trans zero_le_one (Chebyshev.one_le_eval_T_real (n : ℤ) hY_ge)
+  have hM_nn : 0 ≤ (Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B :=
+    mul_nonneg hT_nonneg hB
+  have hQb : ∀ u ∈ Set.Icc (-1 : ℝ) 1,
+      |Q.eval u| ≤ (Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B := by
+    intro u hu
+    dsimp [Q]
+    simp only [eval_comp, eval_add, eval_mul, eval_C, eval_X]
+    refine remez_inequality P n hab hB hdeg hEsub he_pos hEbnd ?_
+    constructor <;> dsimp [δ, mid] <;> nlinarith [hu.1, hu.2, hab]
+  let u : ℝ := (x - mid) / δ
+  have hu_mem : u ∈ Set.Icc (-1 : ℝ) 1 := by
+    dsimp [u]
+    constructor
+    · rw [le_div_iff₀ hδ_pos]; dsimp [δ, mid]; linarith [hx.1]
+    · rw [div_le_iff₀ hδ_pos]; dsimp [δ, mid]; linarith [hx.2]
+  have hQ_int := markov_higher_interior_abs_le Q n s _ hQdeg hM_nn hQb u hu_mem
+  have hQ_eval := iterate_derivative_affine_eval P δ mid u s
+  have hux : δ * u + mid = x := by
+    dsimp [u]
+    field_simp [hδ_pos.ne']
+    ring
+  change (derivative^[s] Q).eval u = δ ^ s * (derivative^[s] P).eval (δ * u + mid) at hQ_eval
+  rw [hux] at hQ_eval
+  rw [hQ_eval, abs_mul, abs_of_pos (pow_pos hδ_pos s)] at hQ_int
+  have hpow_pos : 0 < δ ^ s := pow_pos hδ_pos s
+  have hinv_eq : (δ ^ s)⁻¹ = (2 / (b - a)) ^ s := by
+    dsimp [δ]
+    rw [← inv_pow, inv_div]
+  have hle := mul_le_mul_of_nonneg_left hQ_int (inv_nonneg.mpr hpow_pos.le)
+  calc
+    |(derivative^[s] P).eval x|
+        = (δ ^ s)⁻¹ * (δ ^ s * |(derivative^[s] P).eval x|) := by
+          field_simp [hpow_pos.ne']
+    _ ≤ (δ ^ s)⁻¹ *
+          (((derivative^[s] (Chebyshev.T ℝ n)).eval 1) *
+            ((Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B)) := hle
+    _ = (2 / (b - a)) ^ s *
+          ((derivative^[s] (Chebyshev.T ℝ n)).eval 1) *
+          ((Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B) := by
+          rw [hinv_eq]
+          ring
+
 /-- **Combined Outer-Measure Remez + Iterated Interior Markov Bound:**
 for any `P` of degree `≤ n` bounded by `B ≥ 0` on an arbitrary subset `E ⊆ [a, b]`
 (`a < b`, `0 < volume.real E`), all `s`-th derivatives at every `x ∈ [a, b]` obey
@@ -750,64 +823,5 @@ theorem remez_markov_interior_derivative_bound (P : Polynomial ℝ) (n s : ℕ) 
           ((Chebyshev.T ℝ n).eval (2 * (b - a) / volume.real E - 1) * B) := by
           rw [hinv_eq]
           ring
-
-/-- Reciprocal samples give a uniform exponential bound on the shrinking interval. -/
-theorem polynomial_reciprocal_remez_exponential_bound
-    (P : Polynomial ℝ) (B : ℝ) (L m : ℕ)
-    (hB : 0 < B) (hL : 0 < L) (hm : 0 < m)
-    (hdegree : P.natDegree ≤ m)
-    (hsample : ∀ n : ℕ, 0 < n → |P.eval (1 / (n : ℝ))| ≤ B) :
-    ∀ x ∈ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ))),
-      |P.eval x| ≤ Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B := by
-  have hLreal : (0 : ℝ) < L := by exact_mod_cast hL
-  have hmreal : (0 : ℝ) < m := by exact_mod_cast hm
-  let E : Set ℝ := {t | t ∈ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ))) ∧ |P.eval t| ≤ B}
-  have hmeasure : 1 / ((L : ℝ) * (m : ℝ) + (m : ℝ)) ≤ volume.real E := by
-    simpa only [E, Nat.cast_add, Nat.cast_mul] using
-      polynomial_reciprocal_good_measure P B (L * m) m hB (Nat.mul_pos hL hm) hdegree hsample
-  have hE_le : volume.real E ≤ 1 / ((L : ℝ) * (m : ℝ)) := by
-    have hm' := measureReal_mono (fun _ ht => ht.1 : E ⊆ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ))))
-      (by rw [Real.volume_Icc]; exact ENNReal.ofReal_ne_top)
-    rw [Real.volume_real_Icc_of_le (by positivity), sub_zero] at hm'
-    exact hm'
-  have he_pos : 0 < volume.real E := lt_of_lt_of_le (by positivity) hmeasure
-  have hT_exp := remez_chebyshev_T_le_exp m hLreal hmreal hmeasure hE_le
-  intro x hx
-  have hrem := remez_inequality P m (by positivity) hB.le hdegree (fun _ ht => ht.1)
-    he_pos (fun _ ht => ht.2) hx
-  rw [sub_zero] at hrem
-  exact le_trans hrem (mul_le_mul_of_nonneg_right hT_exp hB.le)
-
-/-- Sharp endpoint factorial derivative control at `x = 0` from reciprocal samples,
-retaining the sharp `4 * L` endpoint constant (avoiding the half-interval `2^s` loss). -/
-theorem polynomial_reciprocal_endpoint_factorial_bound
-    (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
-    (hB : 0 < B) (hL : 0 < L) (hm : 0 < m) (hs : s ≤ m)
-    (hdegree : P.natDegree ≤ m)
-    (hsample : ∀ n : ℕ, 0 < n → |P.eval (1 / (n : ℝ))| ≤ B) :
-    |((derivative^[s]) P).eval 0| / (s.factorial : ℝ) ≤
-      (Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
-        (((4 * (L : ℝ)) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ)) := by
-  have hdeg : P.degree ≤ m :=
-    le_trans Polynomial.degree_le_natDegree (by exact_mod_cast hdegree)
-  exact markov_reciprocal_endpoint_factorial_bound P m s hm hs
-    (by exact_mod_cast hL) (mul_nonneg (Real.exp_pos _).le hB.le) hdeg
-    (polynomial_reciprocal_remez_exponential_bound P B L m hB hL hm hdegree hsample)
-
-/-- Factorial derivative control from reciprocal samples, uniformly on the shrinking interval. -/
-theorem polynomial_reciprocal_sample_factorial_bound
-    (P : Polynomial ℝ) (B : ℝ) (L m s : ℕ)
-    (hB : 0 < B) (hL : 0 < L) (hm : 0 < m) (hs : s ≤ m)
-    (hdegree : P.natDegree ≤ m)
-    (hsample : ∀ n : ℕ, 0 < n → |P.eval (1 / (n : ℝ))| ≤ B)
-    {x : ℝ} (hx : x ∈ Set.Icc (0 : ℝ) (1 / ((L : ℝ) * (m : ℝ)))) :
-    |((derivative^[s]) P).eval x| / (s.factorial : ℝ) ≤
-      (Real.exp (2 * (m : ℝ) / Real.sqrt (L : ℝ)) * B) *
-        (((8 * (L : ℝ)) ^ s * (m : ℝ) ^ (3 * s)) / ((2 * s).factorial : ℝ)) := by
-  have hdeg : P.degree ≤ m :=
-    le_trans Polynomial.degree_le_natDegree (by exact_mod_cast hdegree)
-  exact markov_reciprocal_interval_factorial_bound P m s hm hs
-    (by exact_mod_cast hL) (mul_nonneg (Real.exp_pos _).le hB.le) hdeg
-    (polynomial_reciprocal_remez_exponential_bound P B L m hB hL hm hdegree hsample) hx
 
 end Mathematics212

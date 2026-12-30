@@ -598,4 +598,141 @@ theorem triangular_extremizer_attained {m : ℕ} {d : ℝ} (hm : 0 < m) (hd : 0 
       exact triangularLagrangePolyReal_sign_eval_neg_div hm hd
     rw [hval, abs_of_nonneg (triangularMaxNorm_nonneg m d)]
 
+/-! ### Unconstrained triangular norm (dropping `P(1) = 0`) -/
+
+/-- Full unconstrained worst-case supremum norm `B_m^{\mathrm{full}}(d)` on `‖t‖ ≤ d / m`
+for polynomials of degree `≤ m` bounded by `1` on `{1, 1/2, ..., 1/(m+1)}` (with no `P(1) = 0`
+restriction). -/
+noncomputable def triangularMaxNormFull (m : ℕ) (d : ℝ) : ℝ :=
+  ∑ j ∈ Finset.Icc 1 (m + 1), |(triangularLagrangePolyReal m j).eval (-d / (m : ℝ))|
+
+theorem triangularMaxNormFull_nonneg (m : ℕ) (d : ℝ) : 0 ≤ triangularMaxNormFull m d :=
+  Finset.sum_nonneg (fun _ _ => abs_nonneg _)
+
+/-- Exact decomposition separating the `j = 1` node from the `P(1) = 0` sum `triangularMaxNorm`. -/
+theorem triangularMaxNormFull_eq_add (m : ℕ) (d : ℝ) :
+    triangularMaxNormFull m d =
+      |(triangularLagrangePolyReal m 1).eval (-d / (m : ℝ))| + triangularMaxNorm m d := by
+  unfold triangularMaxNormFull triangularMaxNorm
+  have hsplit : Finset.Icc 1 (m + 1) = insert 1 (Finset.Icc 2 (m + 1)) := by
+    ext j
+    simp only [Finset.mem_Icc, Finset.mem_insert]
+    omega
+  rw [hsplit, Finset.sum_insert (by simp)]
+
+/-- Super-exponentially decaying bound on the `j = 1` cardinal term:
+`|L_1(-d / m)| ≤ (1 + 2 * d)^m / m!`. -/
+theorem triangularLagrangePolyReal_one_eval_neg_div_abs_le {m : ℕ} {d : ℝ}
+    (hm : 0 < m) (hd : 0 ≤ d) :
+    |(triangularLagrangePolyReal m 1).eval (-d / (m : ℝ))| ≤
+      (1 + 2 * d) ^ m / (m.factorial : ℝ) := by
+  rw [triangularLagrangePolyReal_eval_neg_div_abs hm hd]
+  simp only [Nat.cast_one, one_pow, Nat.sub_self, Nat.factorial_zero, Nat.add_sub_cancel, one_mul]
+  have hprod :
+      ∏ h ∈ (Finset.Icc 1 (m + 1)).erase 1, (1 + (h : ℝ) * d / (m : ℝ)) ≤ (1 + 2 * d) ^ m := by
+    have hcard : ((Finset.Icc 1 (m + 1)).erase 1).card = m := by
+      rw [Finset.card_erase_of_mem (Finset.mem_Icc.mpr ⟨le_rfl, by omega⟩)]
+      simp
+    calc
+      ∏ h ∈ (Finset.Icc 1 (m + 1)).erase 1, (1 + (h : ℝ) * d / (m : ℝ))
+          ≤ ∏ _h ∈ (Finset.Icc 1 (m + 1)).erase 1, (1 + 2 * d) := by
+        refine Finset.prod_le_prod₀ (fun h _ => by positivity) ?_
+        intro h hh
+        have hmem := (Finset.mem_erase.mp hh).2
+        have hhm : h ≤ m + 1 := (Finset.mem_Icc.mp hmem).2
+        have hm_pos : (0 : ℝ) < (m : ℝ) := Nat.cast_pos.mpr hm
+        have hdiv : (h : ℝ) * d / (m : ℝ) ≤ 2 * d := by
+          rw [div_le_iff₀ hm_pos]
+          have h2m : (h : ℝ) ≤ 2 * (m : ℝ) := by exact_mod_cast (show h ≤ 2 * m by omega)
+          nlinarith
+        linarith
+      _ = (1 + 2 * d) ^ ((Finset.Icc 1 (m + 1)).erase 1).card := Finset.prod_const _
+      _ = (1 + 2 * d) ^ m := by rw [hcard]
+  calc
+    1 / (m.factorial : ℝ) *
+        ∏ h ∈ (Finset.Icc 1 (m + 1)).erase 1, (1 + (h : ℝ) * d / (m : ℝ))
+        ≤ 1 / (m.factorial : ℝ) * (1 + 2 * d) ^ m :=
+      mul_le_mul_of_nonneg_left hprod (by positivity)
+    _ = (1 + 2 * d) ^ m / (m.factorial : ℝ) := by ring
+
+/-- Exact unconstrained shrinking-disk upper bound (no `P(1) = 0` hypothesis):
+any complex polynomial of degree `≤ m` with `‖P(1/j)‖ ≤ 1` for `1 ≤ j ≤ m + 1` satisfies
+`‖P(t)‖ ≤ triangularMaxNormFull m d` on `‖t‖ ≤ d / m`. -/
+theorem triangular_disk_upper_bound_full {m : ℕ} {d : ℝ} {P : Polynomial ℂ}
+    (hm : 0 < m) (hd : 0 ≤ d)
+    (hdeg : P.natDegree ≤ m)
+    (hbound : ∀ j ∈ Finset.Icc 1 (m + 1), ‖P.eval (1 / (j : ℂ))‖ ≤ 1)
+    {t : ℂ} (ht : ‖t‖ ≤ d / (m : ℝ)) :
+    ‖P.eval t‖ ≤ triangularMaxNormFull m d := by
+  have hinterp := congrArg (fun Q : Polynomial ℂ => Q.eval t)
+    (triangularLagrange_interpolation hdeg)
+  rw [hinterp, Polynomial.eval_finsetSum]
+  refine (norm_sum_le _ _).trans ?_
+  unfold triangularMaxNormFull
+  refine Finset.sum_le_sum ?_
+  intro j hj
+  rw [Polynomial.eval_mul, Polynomial.eval_C, norm_mul]
+  calc
+    ‖P.eval (1 / (j : ℂ))‖ * ‖(triangularLagrangePoly m j).eval t‖
+        ≤ 1 * ‖(triangularLagrangePoly m j).eval t‖ :=
+      mul_le_mul_of_nonneg_right (hbound j hj) (norm_nonneg _)
+    _ = ‖(triangularLagrangePoly m j).eval t‖ := one_mul _
+    _ ≤ |(triangularLagrangePolyReal m j).eval (-d / (m : ℝ))| :=
+      triangularLagrangePoly_norm_eval_le hm hd ht
+
+/-- The explicit unconstrained alternating-sign real extremizer polynomial
+`P*_full(t) = ∑_{j=1}^{m+1} (-1)^(m + 1 - j) L_j(t)`. -/
+noncomputable def triangularExtremizerFullReal (m : ℕ) : Polynomial ℝ :=
+  ∑ j ∈ Finset.Icc 1 (m + 1),
+    Polynomial.C ((-1 : ℝ) ^ (m + 1 - j)) * triangularLagrangePolyReal m j
+
+/-- Attainment of `triangularMaxNormFull m d` by the explicit alternating-sign real polynomial
+`P* = ∑ j ∈ Icc 1 (m + 1), C ((-1)^(m + 1 - j)) * triangularLagrangePolyReal m j`. -/
+theorem triangular_extremizer_attained_full {m : ℕ} {d : ℝ} (hm : 0 < m) (hd : 0 ≤ d) :
+    let Pstar : Polynomial ℝ :=
+      ∑ j ∈ Finset.Icc 1 (m + 1),
+        Polynomial.C ((-1 : ℝ) ^ (m + 1 - j)) * triangularLagrangePolyReal m j
+    Pstar.natDegree ≤ m ∧
+      (∀ j ∈ Finset.Icc 1 (m + 1), |Pstar.eval (1 / (j : ℝ))| ≤ 1) ∧
+      |Pstar.eval (-d / (m : ℝ))| = triangularMaxNormFull m d := by
+  intro Pstar
+  refine ⟨?_, ?_, ?_⟩
+  · refine (Polynomial.natDegree_sum_le _ _).trans ?_
+    rw [Finset.fold_max_le]
+    refine ⟨Nat.zero_le m, fun j hj => ?_⟩
+    simp only [Finset.mem_Icc] at hj
+    exact (Polynomial.natDegree_C_mul_le _ _).trans
+      (triangularLagrangePolyReal_natDegree_le hj.1 hj.2)
+  · intro k hk
+    simp only [Finset.mem_Icc] at hk
+    rw [Polynomial.eval_finsetSum]
+    have hsum :
+        ∑ j ∈ Finset.Icc 1 (m + 1),
+          (Polynomial.C ((-1 : ℝ) ^ (m + 1 - j)) * triangularLagrangePolyReal m j).eval
+            (1 / (k : ℝ)) =
+        ∑ j ∈ Finset.Icc 1 (m + 1),
+          if j = k then (-1 : ℝ) ^ (m + 1 - k) else 0 := by
+      refine Finset.sum_congr rfl ?_
+      intro j _
+      rw [Polynomial.eval_mul, Polynomial.eval_C,
+        triangularLagrangePolyReal_eval_reciprocal hk.1 hk.2]
+      by_cases hjk : j = k
+      · subst hjk; simp
+      · have hkj : k ≠ j := Ne.symm hjk
+        simp [hjk, hkj]
+    rw [hsum, Finset.sum_ite_eq' (Finset.Icc 1 (m + 1)) k]
+    simp only [Finset.mem_Icc.mpr hk, ↓reduceIte, abs_pow, abs_neg, abs_one, one_pow, le_refl]
+  · rw [Polynomial.eval_finsetSum]
+    have hval :
+        ∑ j ∈ Finset.Icc 1 (m + 1),
+          (Polynomial.C ((-1 : ℝ) ^ (m + 1 - j)) * triangularLagrangePolyReal m j).eval
+            (-d / (m : ℝ)) =
+        triangularMaxNormFull m d := by
+      unfold triangularMaxNormFull
+      refine Finset.sum_congr rfl ?_
+      intro j _
+      rw [Polynomial.eval_mul, Polynomial.eval_C]
+      exact triangularLagrangePolyReal_sign_eval_neg_div hm hd
+    rw [hval, abs_of_nonneg (triangularMaxNormFull_nonneg m d)]
+
 end Mathematics212

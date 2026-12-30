@@ -13,7 +13,7 @@ def poly_mul(a: list[float], b: list[float]) -> list[float]:
 
 
 class PolynomialFamilyTests(unittest.TestCase):
-    def test_normalization_and_tightened_27L_monomial_family(self):
+    def test_normalization_and_sharp_27L_monomial_family(self):
         for L in (1, 4, 25):
             C, R = 2.0, 3.0
             for ratio in (0.0, 0.2, 0.75):
@@ -33,7 +33,7 @@ class PolynomialFamilyTests(unittest.TestCase):
                     bound = (C / d) * ((27.0 * L / (d**3)) ** s) * math.factorial(s)
                     self.assertLessEqual(partial, bound)
 
-    def test_all_strict_radii_parameter_and_explicit_boundary_rate(self):
+    def test_all_strict_radii_parameter_and_explicit_3250_boundary_rate(self):
         # Independent Archimedean/log witness, including zero and near-boundary radii.
         for R in (0.125, 1.0, 7.0):
             for q in (0.0, 0.01, 0.5, 0.9, 0.99, 0.9999):
@@ -47,16 +47,51 @@ class PolynomialFamilyTests(unittest.TestCase):
                 if R == 1.0:
                     bound = (1.0 / d) * (27.0 * L / (d**3))
                     self.assertLessEqual(q / (1.0 - q), bound)
+
         # Explicit near-boundary rate delta = 1 - r/R: choosing L = ceil(25/delta^2)
-        # yields d >= (3/5)*delta, 27L/d^3 <= 3250/delta^5, 54L/d^3 <= 6500/delta^5.
+        # yields d >= (3/5)*delta, C/d <= 5C/(3*delta), 7C/(6*d) <= 35C/(18*delta),
+        # and unified profile/remainder base 27L/d^3 <= 3250/delta^5.
+        C, R = 1.5, 2.0
         for delta in (0.5, 0.2, 0.05, 0.01):
             q = 1.0 - delta
             L = math.ceil(25.0 / (delta * delta))
             sigma = q * math.exp(2.0 / math.sqrt(L))
             d = 1.0 - sigma
             self.assertGreaterEqual(d, 0.6 * delta - 1e-12)
+            self.assertLessEqual(C / d, 5.0 * C / (3.0 * delta) + 1e-12)
+            self.assertLessEqual(7.0 * C / (6.0 * d), 35.0 * C / (18.0 * delta) + 1e-12)
             self.assertLessEqual(27.0 * L / (d**3), 3250.0 / (delta**5) + 1e-6)
-            self.assertLessEqual(54.0 * L / (d**3), 6500.0 / (delta**5) + 1e-6)
+            # Verify exact monomial family P_m = C R^(-m) X^m against the explicit 3250/delta^5 bound.
+            for n in (1, 5, 20):
+                for p in range(1, 6):
+                    exact_rem = C * ((q / n) ** p) / (1.0 - q / n)
+                    explicit_bound = (
+                        (35.0 * C / (18.0 * delta))
+                        * ((3250.0 / (delta**5)) ** p)
+                        * math.factorial(p)
+                        / (n**p)
+                    )
+                    self.assertLessEqual(exact_rem, explicit_bound)
+
+    def test_general_alpha_unified_gevrey_expansion_without_factor_two(self):
+        # Verify unified Gevrey-alpha remainder bound (no factor of 2 in H_r, prefactor 19/12)
+        # on P_m(t) = C R^(-m) t^m for alpha in (0.5, 1.0, 1.5, 2.0).
+        C, R, r = 1.0, 2.0, 0.5
+        for alpha in (0.5, 1.0, 1.5, 2.0):
+            # Admissible L >= max(1, alpha) with sigma = (r/R) exp(2 sqrt(2*alpha/L)) < 1.
+            L = max(math.ceil(alpha), math.ceil(8.0 * alpha / (math.log(R / r) ** 2)) + 4)
+            sigma = (r / R) * math.exp(2.0 * math.sqrt(2.0 * alpha / L))
+            d = 1.0 - sigma
+            self.assertGreater(d, 0.0)
+            lambda_alpha = math.exp(alpha) * ((2.0 + alpha) ** (2.0 + alpha)) / (alpha**alpha)
+            H_r = lambda_alpha * (L**alpha) / (d ** (2.0 + alpha))
+            K_r = (19.0 * C / (12.0 * d)) * ((2.0 + alpha) / (alpha * d))
+            for n in (1, 4, 15):
+                q = (r / R) * (n ** (-alpha))
+                for p in range(1, 6):
+                    exact_rem = C * (q**p) / (1.0 - q)
+                    bound = K_r * (H_r**p) * math.gamma(alpha * p + 1.0) / (n ** (alpha * p))
+                    self.assertLessEqual(exact_rem, bound)
 
     def test_gevrey_alpha_sharpness_witness(self):
         # P_0 = 1, P_m(t) = R^(-m) prod_{j=1}^m (1 - j^alpha * t) witnesses exact Gevrey-alpha

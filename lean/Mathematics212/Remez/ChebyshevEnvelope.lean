@@ -1,19 +1,21 @@
 import Mathlib.Analysis.SpecialFunctions.Arcosh
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathematics212.RemezNormalization
+import Mathlib.Tactic
 
 /-!
-# Chebyshev hyperbolic monotonicity and exponential Remez envelope
+# Remez Argument Normalization and Chebyshev Exponential Envelope
 
 Formalizes the analytic Chebyshev–Remez growth chain:
-1. `cosh_le_exp_of_nonneg`: for `x ≥ 0`, `Real.cosh x ≤ Real.exp x`.
-2. `chebyshev_T_eval_cosh` and `chebyshev_T_cosh_le_exp`:
+1. `remez_argument_of_measure`: exact real-number reduction `2 * (1 / (L * m)) / e - 1 ≤ 1 + 2 / L`
+   for `1 / (L * m + m) ≤ e`.
+2. `cosh_le_exp_of_nonneg`: for `x ≥ 0`, `Real.cosh x ≤ Real.exp x`.
+3. `chebyshev_T_eval_cosh` and `chebyshev_T_cosh_le_exp`:
    `(T_m).eval (Real.cosh x) = Real.cosh (m * x) ≤ Real.exp (m * x)` for `x ≥ 0`.
-3. `chebyshev_T_mono_of_one_le`: `T_m` is monotone nondecreasing on `[1, ∞)` via `Real.arcosh`.
-4. `self_le_sinh_of_nonneg` and `one_add_sq_div_two_le_cosh`:
+4. `chebyshev_T_mono_of_one_le`: `T_m` is monotone nondecreasing on `[1, ∞)` via `Real.arcosh`.
+5. `self_le_sinh_of_nonneg` and `one_add_sq_div_two_le_cosh`:
    `1 + x^2 / 2 ≤ Real.cosh x` for all `x : ℝ` via `cosh(2y) = 1 + 2 sinh^2(y)`.
-5. `chebyshev_T_one_add_two_div_le_exp` and `remez_chebyshev_T_le_exp`:
+6. `chebyshev_T_one_add_two_div_le_exp` and `remez_chebyshev_T_le_exp`:
    for `L > 0` and any good-set measure `e ∈ [1/(Lm + m), 1/(Lm)]`,
    `T_m(2 * (1/(Lm)) / e - 1) ≤ T_m(1 + 2/L) ≤ Real.exp (2 * m / √L)`.
 -/
@@ -21,6 +23,30 @@ Formalizes the analytic Chebyshev–Remez growth chain:
 namespace Mathematics212
 
 open Polynomial
+
+/-- The exact numerical reduction in the Remez argument.
+If an interval has length `1 / (L * m)` and its good set has measure at least
+`1 / (L * m + m)`, then the Chebyshev argument is bounded by `1 + 2 / L`. -/
+theorem remez_argument_of_measure
+    (L m e : ℝ) (hL : 0 < L) (hm : 0 < m)
+    (hmeas : 1 / (L * m + m) ≤ e) :
+    2 * (1 / (L * m)) / e - 1 ≤ 1 + 2 / L := by
+  have hp : 0 < L * m := mul_pos hL hm
+  have hsum : 0 < L * m + m := add_pos hp hm
+  have he : 0 < e :=
+    lt_of_lt_of_le (one_div_pos.mpr hsum) hmeas
+  have hcoeff : 0 ≤ 2 + 2 / L := by positivity
+  have hident :
+      2 * (1 / (L * m)) = (2 + 2 / L) * (1 / (L * m + m)) := by
+    field_simp [ne_of_gt hL, ne_of_gt hm, ne_of_gt hp, ne_of_gt hsum]
+  have hscaled : 2 * (1 / (L * m)) ≤ (2 + 2 / L) * e := by
+    calc
+      2 * (1 / (L * m)) = (2 + 2 / L) * (1 / (L * m + m)) := hident
+      _ ≤ (2 + 2 / L) * e :=
+        mul_le_mul_of_nonneg_left hmeas hcoeff
+  have hdiv : 2 * (1 / (L * m)) / e ≤ 2 + 2 / L :=
+    (div_le_iff₀ he).2 hscaled
+  linarith
 
 /-- For `x ≥ 0`, `cosh x = (exp x + exp (-x)) / 2 ≤ exp x`. -/
 theorem cosh_le_exp_of_nonneg {x : ℝ} (hx : 0 ≤ x) :

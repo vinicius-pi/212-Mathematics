@@ -1,4 +1,4 @@
-import Mathematics212.ReciprocalSharpnessWitness
+import Mathematics212.Grid.Sharpness
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.LinearAlgebra.LinearIndependent.Defs
 import Mathlib.Tactic

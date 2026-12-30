@@ -1,7 +1,7 @@
-import Mathematics212.AntitoneGapRemez
-import Mathematics212.GevreyMomentFactorial
-import Mathematics212.ReciprocalGevreyMajorant
-import Mathematics212.ReciprocalTaylorRemainder
+import Mathematics212.Grid.AntitoneGapRemez
+import Mathematics212.Gevrey.Moments
+import Mathematics212.Gevrey.ReciprocalExpansion
+import Mathematics212.Markov.HigherInterior
 import Mathlib.Analysis.Complex.Basic
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import Mathlib.Analysis.Convex.Slope
@@ -20,17 +20,20 @@ if `P : ℕ → Polynomial ℝ` satisfies `(P m).natDegree ≤ m` and
    converges uniformly on every closed subdisk `‖u‖ ≤ r < R`, is **holomorphic**
    on the full open disk `{u : ℂ | ‖u‖ < R}`, and obeys the Gevrey-`α` profile
    bound `‖A_s(u)‖ ≤ K_prof * B_prof^s * Γ(α * s + 1)`.
-2. For every `0 ≤ r < R`, there exist explicit constants `K_r, H_r > 0` such that
-   for all `n, p ≥ 1` and all `u : ℂ` with `‖u‖ ≤ r`,
+2. For every `0 ≤ r < R`, there exist explicit constants `K_r, H_r > 0` (with
+   `H_r = B_prof` identically via V. A. Markov's sharp 1892 interior bound and
+   `K_r = (19 * C / (12 * d)) * ((2 + α) / (α * d))`) such that for all
+   `n, p ≥ 1` and all `u : ℂ` with `‖u‖ ≤ r`,
    `‖q_n(u) - ∑_{s < p} A_s(u) * n^(-α * s)‖ ≤ K_r * H_r^p * Γ(α * p + 1) / n^(α * p)`.
 
 The proof combines:
 * `polynomial_fractional_remez_exponential_all_pos` from `AntitoneGapRemez.lean`,
-* general `[0, Δ]` Markov derivative bounds from `MarkovChebyshevGeneral.lean`,
+* V. A. Markov's sharp `[0, Δ]` interior derivative bound `markov_zero_interval_sharp_factorial_bound`
+  from `MarkovHigherInterior.lean` (achieving `4 * L^α` uniformly on `[0, (L * m)^(-α)]`),
 * ceiling-index reduction `k = ⌈α * p⌉₊` with Stirling-exact binomial bound
   `C(k + 2*s, k) ≤ ((2 + α) / α)^k * ((2 + α) / 2)^(2*s)`, and
 * Gamma monotonicity on `[2, ∞)` via `Real.convexOn_log_Gamma`, giving
-  `(⌈x⌉₊)! ≤ (x + 1) * Γ(x + 1) ≤ 2 * (x + 1) * Γ(x + 1)` for all `x ≥ 0`.
+  `(⌈x⌉₊)! ≤ (x + 1) * Γ(x + 1) ≤ Real.exp x * Γ(x + 1)` for all `x ≥ 0`.
 -/
 
 noncomputable section
@@ -253,36 +256,35 @@ theorem polynomial_fractional_coeff_bound
     rw [hc0, abs_zero]
     positivity
 
-/-- Uniform interior (`8 * L^α`) derivative bound on `[0, (L * m)^(-α)]` from `{k^(-α)}`
-samples for all `α > 0` and `L ≥ α`. -/
+/-- Sharp uniform interior (`4 * L^α`) derivative bound on ALL of `[0, (L * m)^(-α)]`
+from `{k^(-α)}` samples for all `α > 0` and `L ≥ α` via V. A. Markov's 1892 theorem. -/
 theorem polynomial_fractional_interior_derivative_bound
     (P : Polynomial ℝ) (B : ℝ) (L m p : ℕ) {α : ℝ}
-    (hB : 0 ≤ B) (hL : 0 < L) (hm : 0 < m) (hp : p ≤ m) (hα : 0 < α) (hαL : α ≤ (L : ℝ))
+    (hB : 0 ≤ B) (hL : 0 < L) (hm : 0 < m) (_hp : p ≤ m) (hα : 0 < α) (hαL : α ≤ (L : ℝ))
     (hdeg : P.natDegree ≤ m)
     (hsample : ∀ k : ℕ, 0 < k → |P.eval ((k : ℝ) ^ (-α))| ≤ B)
     {y : ℝ} (hy : y ∈ Icc (0 : ℝ) (((L : ℝ) * (m : ℝ)) ^ (-α))) :
     |((Polynomial.derivative^[p]) P).eval y| / (p.factorial : ℝ) ≤
       (Real.exp (2 * (m : ℝ) * Real.sqrt (2 * α / (L : ℝ))) * B) *
-        (((8 * (L : ℝ) ^ α) ^ p * ((m : ℝ) ^ (2 * p) * (m : ℝ) ^ (α * (p : ℝ)))) /
+        (((4 * (L : ℝ) ^ α) ^ p * ((m : ℝ) ^ (2 * p) * (m : ℝ) ^ (α * (p : ℝ)))) /
           ((2 * p).factorial : ℝ)) := by
   have hLpos : (0 : ℝ) < L := by exact_mod_cast hL
   have hmpos : (0 : ℝ) < m := by exact_mod_cast hm
   have hrem := polynomial_fractional_remez_exponential_all_pos P B L m hB hL hm hα hαL hdeg
     (fun n hn => hsample n (lt_of_lt_of_le (Nat.mul_pos hL hm) hn))
-  have hdeg' : P.degree ≤ m := le_trans Polynomial.degree_le_natDegree (by exact_mod_cast hdeg)
   let Δ : ℝ := ((L : ℝ) * (m : ℝ)) ^ (-α)
   have hΔ_pos : 0 < Δ := by dsimp [Δ]; positivity
-  have hmarkov := markov_zero_interval_factorial_bound P m p hp hΔ_pos
-    (mul_nonneg (Real.exp_pos _).le hB) hdeg' hrem hy
+  have hmarkov := markov_zero_interval_sharp_factorial_bound P m p hΔ_pos hm
+    (mul_nonneg (Real.exp_pos _).le hB) hdeg hrem y hy
   refine hmarkov.trans_eq ?_
-  have h8Δ : 8 / Δ = (8 * (L : ℝ) ^ α) * (m : ℝ) ^ α := by
+  have h4Δ : 4 / Δ = (4 * (L : ℝ) ^ α) * (m : ℝ) ^ α := by
     dsimp [Δ]
     rw [div_eq_mul_one_div, inv_rpow_neg_eq (mul_pos hLpos hmpos),
       Real.mul_rpow hLpos.le hmpos.le]
     ring
   have hm_rpow : ((m : ℝ) ^ α) ^ p = (m : ℝ) ^ (α * (p : ℝ)) := by
     rw [← Real.rpow_natCast ((m : ℝ) ^ α) p, ← Real.rpow_mul hmpos.le]
-  rw [h8Δ, mul_pow, hm_rpow]
+  rw [h4Δ, mul_pow, hm_rpow]
   ring
 
 /-- Sampled series on `{n^(-α)}` (`m ≥ 1`). -/
@@ -503,28 +505,28 @@ private lemma fractional_remainder_identity
       congr 1
       refine Finset.sum_congr rfl fun s _ => by ring
 
-/-- **Main Theorem (Closure of Open Question 6.1 — Full Gevrey-`α` Expansion for ALL `α > 0`):**
-for any `α > 0`, `C > 0`, `R > 0`, and polynomial family `P : ℕ → Polynomial ℝ` satisfying
-`(P m).natDegree ≤ m` and `|(P m).eval (k^(-α))| ≤ C * (1 / R)^m` (`m, k ≥ 1`):
-1. Every coefficient profile `A_s` (`fractionalCoefficientProfile P s`) is holomorphic on the
-   full open disk `{u : ℂ | ‖u‖ < R}`;
-2. For every subradius `0 ≤ r < R`, there exist explicit `K_r, H_r > 0` such that for all
-   `n, p ≥ 1` and all `u : ℂ` with `‖u‖ ≤ r`,
-   `‖q_n(u) - ∑_{s < p} A_s(u) * n^(-α * s)‖ ≤ K_r * H_r^p * Real.Gamma (α * p + 1) / n^(α * p)`. -/
-theorem polynomial_fractional_gevrey_expansion
-    (P : ℕ → Polynomial ℝ) {α C R : ℝ}
-    (hα : 0 < α) (hC : 0 < C) (hR : 0 < R)
+/-- **Parameterized Sharp Gevrey-`α` Remainder Bound for ALL `α > 0`:**
+using V. A. Markov's sharp 1892 interior derivative bound (`4 * L^α`), the remainder
+base `H_r = ((2 + α)^2 * L^α / d^2) * ((2 + α) / (α * d))^α * exp α` matches the
+coefficient-profile base `B_prof` identically (eliminating the factor of `2`), with
+prefactor `K_r = (19 * C / (12 * d)) * ((2 + α) / (α * d))` (`1 + 1/4 + 1/3 = 19/12`). -/
+theorem polynomial_fractional_gevrey_expansion_of_param
+    (P : ℕ → Polynomial ℝ) (L : ℕ) {α C R r : ℝ}
+    (hα : 0 < α) (hC : 0 < C) (hR : 0 < R) (hr : 0 ≤ r) (hrR : r < R)
+    (hL : 0 < L) (hαL : α ≤ (L : ℝ))
     (hdegree : ∀ m, 0 < m → (P m).natDegree ≤ m)
     (hsample : ∀ m, 0 < m → ∀ k : ℕ, 0 < k →
-      |(P m).eval ((k : ℝ) ^ (-α))| ≤ C * (1 / R) ^ m) :
-    (∀ s : ℕ, DifferentiableOn ℂ (fractionalCoefficientProfile P s) {u : ℂ | ‖u‖ < R}) ∧
-    ∀ r : ℝ, 0 ≤ r → r < R → ∃ K_r H_r : ℝ, 0 < K_r ∧ 0 < H_r ∧
-      ∀ n p : ℕ, 0 < n → 0 < p → ∀ u : ℂ, ‖u‖ ≤ r →
-        ‖fractionalSampledFunction α P n u - fractionalProfileExpansion α P n p u‖ ≤
-          K_r * H_r ^ p * Real.Gamma (α * (p : ℝ) + 1) / (n : ℝ) ^ (α * (p : ℝ)) := by
-  refine ⟨polynomial_fractional_profiles_holomorphic P hα hC hR hdegree hsample, ?_⟩
-  intro r hr hrR
-  obtain ⟨L, hL, hαL, hσ⟩ := exists_fractional_gevrey_parameter hα hR hr hrR
+      |(P m).eval ((k : ℝ) ^ (-α))| ≤ C * (1 / R) ^ m)
+    (hσ : (r / R) * Real.exp (2 * Real.sqrt (2 * α / (L : ℝ))) < 1)
+    {n p : ℕ} (hn : 0 < n) (hp : 0 < p) {u : ℂ} (hu : ‖u‖ ≤ r) :
+    let σ : ℝ := (r / R) * Real.exp (2 * Real.sqrt (2 * α / (L : ℝ)))
+    let d : ℝ := 1 - σ
+    let K_r : ℝ := (19 * C / (12 * d)) * ((2 + α) / (α * d))
+    let H_r : ℝ := ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) *
+      (((2 + α) / (α * d)) ^ α) * Real.exp α
+    ‖fractionalSampledFunction α P n u - fractionalProfileExpansion α P n p u‖ ≤
+      K_r * H_r ^ p * Real.Gamma (α * (p : ℝ) + 1) / (n : ℝ) ^ (α * (p : ℝ)) := by
+  dsimp only
   let σ : ℝ := (r / R) * Real.exp (2 * Real.sqrt (2 * α / (L : ℝ)))
   let d : ℝ := 1 - σ
   have hLpos : (0 : ℝ) < L := by exact_mod_cast hL
@@ -532,13 +534,9 @@ theorem polynomial_fractional_gevrey_expansion
   have hd : 0 < d := sub_pos.mpr hσ
   have hd1 : d ≤ 1 := by dsimp [d]; linarith
   have hd2 : d ^ 2 ≤ 1 := by nlinarith
-  let K_r : ℝ := (7 * C / (3 * d)) * ((2 + α) / (α * d))
-  let H_r : ℝ := (2 * (2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) *
+  let K_r : ℝ := (19 * C / (12 * d)) * ((2 + α) / (α * d))
+  let H_r : ℝ := ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) *
     (((2 + α) / (α * d)) ^ α) * Real.exp α
-  have hK_pos : 0 < K_r := by dsimp [K_r]; positivity
-  have hH_pos : 0 < H_r := by dsimp [H_r]; positivity
-  refine ⟨K_r, H_r, hK_pos, hH_pos, ?_⟩
-  intro n p hn hp u hu
   have hnpos : (0 : ℝ) < n := by exact_mod_cast hn
   have hnp_pos : 0 < (n : ℝ) ^ (α * (p : ℝ)) := Real.rpow_pos_of_pos hnpos _
   let k : ℕ := Nat.ceil (α * (p : ℝ))
@@ -548,7 +546,7 @@ theorem polynomial_fractional_gevrey_expansion
   let a : ℕ → ℝ := fun j => (n : ℝ) ^ (α * (p : ℝ)) *
     |(P (j + 1)).eval ((n : ℝ) ^ (-α)) -
       ∑ s ∈ Finset.range p, (P (j + 1)).coeff s * ((n : ℝ) ^ (-α)) ^ s| * r ^ (j + 1)
-  let S : ℕ → ℝ := fun j => (C * (8 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) *
+  let S : ℕ → ℝ := fun j => (C * (4 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) *
     (((j + 1 : ℕ) : ℝ) ^ (k + 2 * p) * σ ^ (j + 1))
   let T : ℕ → ℝ := fun j => C * ((L : ℝ) ^ α) ^ p *
     (((j + 1 : ℕ) : ℝ) ^ k * σ ^ (j + 1))
@@ -609,15 +607,15 @@ theorem polynomial_fractional_gevrey_expansion
           calc
             (|((Polynomial.derivative^[p]) (P m)).eval y| / (p.factorial : ℝ)) * r ^ m
                 ≤ ((Real.exp (2 * (m : ℝ) * Real.sqrt (2 * α / (L : ℝ))) * (C * (1 / R) ^ m)) *
-                    (((8 * (L : ℝ) ^ α) ^ p * ((m : ℝ) ^ (2 * p) * (m : ℝ) ^ (α * (p : ℝ)))) /
+                    (((4 * (L : ℝ) ^ α) ^ p * ((m : ℝ) ^ (2 * p) * (m : ℝ) ^ (α * (p : ℝ)))) /
                       ((2 * p).factorial : ℝ))) * r ^ m :=
               mul_le_mul_of_nonneg_right hderiv (pow_nonneg hr m)
-            _ = (C * (8 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) *
+            _ = (C * (4 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) *
                   (((m : ℝ) ^ (2 * p) * (m : ℝ) ^ (α * (p : ℝ))) *
                     (Real.exp (2 * (m : ℝ) * Real.sqrt (2 * α / (L : ℝ))) * (1 / R) ^ m * r ^ m)) := by ring
-            _ = (C * (8 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) *
+            _ = (C * (4 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) *
                   (((m : ℝ) ^ (2 * p) * (m : ℝ) ^ (α * (p : ℝ))) * σ ^ m) := by rw [hw]
-            _ ≤ (C * (8 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) *
+            _ ≤ (C * (4 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) *
                   ((m : ℝ) ^ (k + 2 * p) * σ ^ m) := by gcongr
         · rw [reciprocal_taylor_remainder_zero (P m) m p (hdegree m hm) (by omega) (by positivity),
             abs_zero, mul_zero, zero_mul]
@@ -727,24 +725,24 @@ theorem polynomial_fractional_gevrey_expansion
             dsimp [m]
             gcongr
       linarith
-  -- Sum S, T, U and compare with `H_k`.
-  let H_k : ℝ := (C / d) * (2 * (2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p *
+  -- Sum S, T, U and compare with sharp `H_k` (matching `B_prof`, no factor of 2!).
+  let H_k : ℝ := (C / d) * ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p *
     ((2 + α) / (α * d)) ^ k * (k.factorial : ℝ)
   have hH_k_nn : 0 ≤ H_k := by dsimp [H_k]; positivity
-  -- Bound on `∑ S`:
+  -- Bound on `∑ S`: `≤ H_k`
   obtain ⟨hgmS, bgmS⟩ := geometric_power_moment (k + 2 * p) hσ0 hσ
   have hS_sum : Summable S := hgmS.mul_left _
   have bS : (∑' j, S j) ≤ H_k := by
-    change (∑' j, (C * (8 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) * _) ≤ _
+    change (∑' j, (C * (4 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) * _) ≤ _
     rw [tsum_mul_left]
     calc
-      _ ≤ (C * (8 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) *
+      _ ≤ (C * (4 * (L : ℝ) ^ α) ^ p / ((2 * p).factorial : ℝ)) *
             (((k + 2 * p).factorial : ℝ) / d ^ (k + 2 * p + 1)) :=
         mul_le_mul_of_nonneg_left bgmS (by positivity)
-      _ = (C / d) * ((8 * (L : ℝ) ^ α) ^ p / d ^ (k + 2 * p)) *
+      _ = (C / d) * ((4 * (L : ℝ) ^ α) ^ p / d ^ (k + 2 * p)) *
             (((k + 2 * p).factorial : ℝ) / ((2 * p).factorial : ℝ)) := by
         rw [pow_succ]; field_simp [hd.ne']
-      _ ≤ (C / d) * ((8 * (L : ℝ) ^ α) ^ p / d ^ (k + 2 * p)) *
+      _ ≤ (C / d) * ((4 * (L : ℝ) ^ α) ^ p / d ^ (k + 2 * p)) *
             (((2 + α) / α) ^ k * ((2 + α) / 2) ^ (2 * p) * (k.factorial : ℝ)) :=
         mul_le_mul_of_nonneg_left (factorial_add_two_mul_div_le_fractional k p hα) (by positivity)
       _ = H_k := by
@@ -753,25 +751,27 @@ theorem polynomial_fractional_gevrey_expansion
         simp only [mul_pow, div_pow]
         field_simp [hd.ne', hα.ne']
         rw [pow_mul (2 + α) 2 p, pow_mul (2 : ℝ) 2 p]
-        have h82 : (8 : ℝ) ^ p = (2 : ℝ) ^ p * (4 : ℝ) ^ p := by
-          rw [← mul_pow]; norm_num
-        have h22 : ((2 : ℝ) ^ 2) = 4 := by norm_num
-        rw [h82, h22]; ring
-  -- Bound on `∑ T`:
+        norm_num
+  -- Bound on `∑ T`: `≤ (1 / 4) * H_k`
   obtain ⟨hgmT, bgmT⟩ := geometric_power_moment k hσ0 hσ
   have hT_sum : Summable T := hgmT.mul_left _
-  have bT : (∑' j, T j) ≤ H_k := by
+  have bT : (∑' j, T j) ≤ (1 / 4 : ℝ) * H_k := by
     change (∑' j, C * ((L : ℝ) ^ α) ^ p * _) ≤ _
     rw [tsum_mul_left]
-    have hbase1 : (L : ℝ) ^ α ≤ 2 * (2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2 := by
-      have hfac : (1 : ℝ) ≤ 2 * (2 + α) ^ 2 / d ^ 2 := by
-        rw [one_le_div (sq_pos_of_pos hd)]
+    have hbase1 : (L : ℝ) ^ α ≤ (1 / 4 : ℝ) * ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) := by
+      have hfac : (4 : ℝ) ≤ (2 + α) ^ 2 / d ^ 2 := by
+        rw [le_div_iff₀ (sq_pos_of_pos hd)]
         have : d ^ 2 ≤ 1 := hd2
-        nlinarith [sq_nonneg α, this]
+        nlinarith [sq_nonneg α, hα, this]
       calc
-        (L : ℝ) ^ α = 1 * (L : ℝ) ^ α := (one_mul _).symm
-        _ ≤ (2 * (2 + α) ^ 2 / d ^ 2) * (L : ℝ) ^ α := mul_le_mul_of_nonneg_right hfac (by positivity)
-        _ = 2 * (2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2 := by ring
+        (L : ℝ) ^ α = ((1 / 4 : ℝ) * 4) * (L : ℝ) ^ α := by ring
+        _ ≤ ((1 / 4 : ℝ) * ((2 + α) ^ 2 / d ^ 2)) * (L : ℝ) ^ α :=
+          mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_left hfac (by norm_num)) (by positivity)
+        _ = (1 / 4 : ℝ) * ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) := by ring
+    have hpow4 : ((1 / 4 : ℝ) ^ p) ≤ 1 / 4 := by
+      obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp.ne'
+      rw [pow_succ']
+      exact mul_le_of_le_one_right (by norm_num) (pow_le_one₀ (by norm_num) (by norm_num))
     have hbase2 : 1 / d ≤ (2 + α) / (α * d) := by
       rw [div_le_div_iff₀ hd (mul_pos hα hd)]
       nlinarith [hd, hα]
@@ -780,12 +780,14 @@ theorem polynomial_fractional_gevrey_expansion
         mul_le_mul_of_nonneg_left bgmT (by positivity)
       _ = (C / d) * ((L : ℝ) ^ α) ^ p * (1 / d) ^ k * (k.factorial : ℝ) := by
         rw [div_pow, one_pow, pow_succ]; field_simp [hd.ne']
-      _ ≤ H_k := by
-        dsimp [H_k]
+      _ ≤ (C / d) * ((1 / 4 : ℝ) * ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2)) ^ p *
+            ((2 + α) / (α * d)) ^ k * (k.factorial : ℝ) := by
         refine mul_le_mul_of_nonneg_right ?_ (by positivity)
         refine mul_le_mul ?_ (pow_le_pow_left₀ (by positivity) hbase2 k) (by positivity) (by positivity)
         exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity) hbase1 p) (by positivity)
-  -- Bound on `∑ U`:
+      _ = (1 / 4 : ℝ) ^ p * H_k := by dsimp [H_k]; rw [mul_pow]; ring
+      _ ≤ (1 / 4 : ℝ) * H_k := mul_le_mul_of_nonneg_right hpow4 hH_k_nn
+  -- Bound on `∑ U`: `≤ (1 / 3) * H_k`
   have hU_term (s : ℕ) (_hs : s ∈ Finset.range p) :
       Summable (fun j : ℕ => (4 : ℝ) ^ s *
         ((((j + 1 : ℕ) : ℝ) ^ (k + 2 * s) * σ ^ (j + 1)) / ((2 * s).factorial : ℝ))) :=
@@ -841,8 +843,8 @@ theorem polynomial_fractional_gevrey_expansion
           ≤ C * ((L : ℝ) ^ α) ^ p *
               ((1 / (3 * d)) * ((2 + α) ^ 2 / d ^ 2) ^ p * ((2 + α) / (α * d)) ^ k * (k.factorial : ℝ)) :=
         mul_le_mul_of_nonneg_left hinner_le (by positivity)
-      _ = (1 / 3 : ℝ) * ((C / d) * ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p *
-            ((2 + α) / (α * d)) ^ k * (k.factorial : ℝ)) := by
+      _ = (1 / 3 : ℝ) * H_k := by
+        dsimp [H_k]
         have hp_eq : ((L : ℝ) ^ α) ^ p * ((2 + α) ^ 2 / d ^ 2) ^ p =
             ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p := by
           rw [← mul_pow]; congr 1; ring
@@ -850,24 +852,14 @@ theorem polynomial_fractional_gevrey_expansion
           _ = (1 / 3 : ℝ) * ((C / d) * (((L : ℝ) ^ α) ^ p * ((2 + α) ^ 2 / d ^ 2) ^ p) *
                 ((2 + α) / (α * d)) ^ k * (k.factorial : ℝ)) := by field_simp [hd.ne']
           _ = _ := by rw [hp_eq]
-      _ ≤ (1 / 3 : ℝ) * H_k := by
-        dsimp [H_k]
-        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-        refine mul_le_mul_of_nonneg_right ?_ (by positivity)
-        refine mul_le_mul_of_nonneg_left ?_ (by positivity)
-        refine pow_le_pow_left₀ (by positivity) ?_ p
-        refine div_le_div_of_nonneg_right ?_ (sq_nonneg d)
-        have hnn : 0 ≤ (2 + α) ^ 2 * (L : ℝ) ^ α := by positivity
-        linarith
-  -- Combine into the complex remainder estimate.
+  -- Combine into the complex remainder estimate (`1 + 1/4 + 1/3 = 19/12`).
   have hmaj_sum : Summable (fun j => S j + T j + U j) := (hS_sum.add hT_sum).add hU_sum
   have ha_sum : Summable a := Summable.of_nonneg_of_le (fun _ => by dsimp [a]; positivity) hpoint hmaj_sum
-  have ha_le : (∑' j, a j) ≤ (7 / 3 : ℝ) * H_k := by
+  have ha_le : (∑' j, a j) ≤ (19 / 12 : ℝ) * H_k := by
     have h1 := ha_sum.tsum_le_tsum hpoint hmaj_sum
     rw [(hS_sum.add hT_sum).tsum_add hU_sum, hS_sum.tsum_add hT_sum] at h1
     linarith
-  have hHk_to_gamma : (7 / 3 : ℝ) * H_k ≤ K_r * H_r ^ p * Real.Gamma (α * (p : ℝ) + 1) := by
+  have hHk_to_gamma : (19 / 12 : ℝ) * H_k ≤ K_r * H_r ^ p * Real.Gamma (α * (p : ℝ) + 1) := by
     have hbase_ge1 : (1 : ℝ) ≤ (2 + α) / (α * d) := by
       rw [one_le_div (mul_pos hα hd)]
       have hαd : α * d ≤ α := mul_le_of_le_one_right hα.le hd1
@@ -891,27 +883,27 @@ theorem polynomial_fractional_gevrey_expansion
       mul_le_mul hk_pow hk_gamma (by positivity) (by positivity)
     dsimp only [H_k, K_r, H_r]
     have hstep1 :
-        (7 / 3 : ℝ) * ((C / d) * (2 * (2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p *
+        (19 / 12 : ℝ) * ((C / d) * ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p *
             ((2 + α) / (α * d)) ^ k * (k.factorial : ℝ)) ≤
-        ((7 / 3 : ℝ) * ((C / d) * (2 * (2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p)) *
+        ((19 / 12 : ℝ) * ((C / d) * ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p)) *
             ((((2 + α) / (α * d)) * (((2 + α) / (α * d)) ^ α) ^ p) *
               ((Real.exp α) ^ p * Real.Gamma (α * (p : ℝ) + 1))) := by
-      rw [show (7 / 3 : ℝ) * ((C / d) * (2 * (2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p *
+      rw [show (19 / 12 : ℝ) * ((C / d) * ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p *
             ((2 + α) / (α * d)) ^ k * (k.factorial : ℝ)) =
-          ((7 / 3 : ℝ) * ((C / d) * (2 * (2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p)) *
+          ((19 / 12 : ℝ) * ((C / d) * ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p)) *
             (((2 + α) / (α * d)) ^ k * (k.factorial : ℝ)) by ring]
       exact mul_le_mul_of_nonneg_left hprod_le (by positivity)
     refine hstep1.trans_eq ?_
     rw [mul_pow, mul_pow]
-    have h73 : (7 / 3 : ℝ) * (C / d) = 7 * C / (3 * d) := by field_simp [hd.ne']
+    have h1912 : (19 / 12 : ℝ) * (C / d) = 19 * C / (12 * d) := by field_simp [hd.ne']
     calc
-      ((7 / 3 : ℝ) * ((C / d) * (2 * (2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p)) *
+      ((19 / 12 : ℝ) * ((C / d) * ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p)) *
           ((((2 + α) / (α * d)) * (((2 + α) / (α * d)) ^ α) ^ p) *
             ((Real.exp α) ^ p * Real.Gamma (α * (p : ℝ) + 1)))
-          = ((7 / 3 : ℝ) * (C / d)) * ((2 + α) / (α * d)) *
-              ((2 * (2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p * (((2 + α) / (α * d)) ^ α) ^ p *
+          = ((19 / 12 : ℝ) * (C / d)) * ((2 + α) / (α * d)) *
+              (((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) ^ p * (((2 + α) / (α * d)) ^ α) ^ p *
                 (Real.exp α) ^ p) * Real.Gamma (α * (p : ℝ) + 1) := by ring
-      _ = _ := by rw [h73]
+      _ = _ := by rw [h1912]
   -- Apply the complex remainder identity.
   have hs := fractional_sampled_summable α P n hR hn (hu.trans_lt hrR) hsample
   have hprof_sum (s : ℕ) : Summable (fun j => fractionalProfileTerm P s j u) := by
@@ -943,10 +935,45 @@ theorem polynomial_fractional_gevrey_expansion
     _ ≤ ∑' j : ℕ, a j / (n : ℝ) ^ (α * (p : ℝ)) :=
       hnorm_sum.tsum_le_tsum hnorm_le hdiv_sum
     _ = (∑' j : ℕ, a j) / (n : ℝ) ^ (α * (p : ℝ)) := tsum_div_const
-    _ ≤ ((7 / 3 : ℝ) * H_k) / (n : ℝ) ^ (α * (p : ℝ)) :=
+    _ ≤ ((19 / 12 : ℝ) * H_k) / (n : ℝ) ^ (α * (p : ℝ)) :=
       div_le_div_of_nonneg_right ha_le hnp_pos.le
     _ ≤ (K_r * H_r ^ p * Real.Gamma (α * (p : ℝ) + 1)) / (n : ℝ) ^ (α * (p : ℝ)) :=
       div_le_div_of_nonneg_right hHk_to_gamma hnp_pos.le
+
+/-- **Main Theorem (Closure of Open Question 6.1 — Full Gevrey-`α` Expansion for ALL `α > 0`):**
+for any `α > 0`, `C > 0`, `R > 0`, and polynomial family `P : ℕ → Polynomial ℝ` satisfying
+`(P m).natDegree ≤ m` and `|(P m).eval (k^(-α))| ≤ C * (1 / R)^m` (`m, k ≥ 1`):
+1. Every coefficient profile `A_s` (`fractionalCoefficientProfile P s`) is holomorphic on the
+   full open disk `{u : ℂ | ‖u‖ < R}`;
+2. For every subradius `0 ≤ r < R`, there exist explicit `K_r, H_r > 0` (matching `B_prof`
+   identically with prefactor `19 / 12` via V. A. Markov's 1892 sharp interior bound) such that
+   for all `n, p ≥ 1` and all `u : ℂ` with `‖u‖ ≤ r`,
+   `‖q_n(u) - ∑_{s < p} A_s(u) * n^(-α * s)‖ ≤ K_r * H_r^p * Real.Gamma (α * p + 1) / n^(α * p)`. -/
+theorem polynomial_fractional_gevrey_expansion
+    (P : ℕ → Polynomial ℝ) {α C R : ℝ}
+    (hα : 0 < α) (hC : 0 < C) (hR : 0 < R)
+    (hdegree : ∀ m, 0 < m → (P m).natDegree ≤ m)
+    (hsample : ∀ m, 0 < m → ∀ k : ℕ, 0 < k →
+      |(P m).eval ((k : ℝ) ^ (-α))| ≤ C * (1 / R) ^ m) :
+    (∀ s : ℕ, DifferentiableOn ℂ (fractionalCoefficientProfile P s) {u : ℂ | ‖u‖ < R}) ∧
+    ∀ r : ℝ, 0 ≤ r → r < R → ∃ K_r H_r : ℝ, 0 < K_r ∧ 0 < H_r ∧
+      ∀ n p : ℕ, 0 < n → 0 < p → ∀ u : ℂ, ‖u‖ ≤ r →
+        ‖fractionalSampledFunction α P n u - fractionalProfileExpansion α P n p u‖ ≤
+          K_r * H_r ^ p * Real.Gamma (α * (p : ℝ) + 1) / (n : ℝ) ^ (α * (p : ℝ)) := by
+  refine ⟨polynomial_fractional_profiles_holomorphic P hα hC hR hdegree hsample, ?_⟩
+  intro r hr hrR
+  obtain ⟨L, hL, hαL, hσ⟩ := exists_fractional_gevrey_parameter hα hR hr hrR
+  let σ : ℝ := (r / R) * Real.exp (2 * Real.sqrt (2 * α / (L : ℝ)))
+  let d : ℝ := 1 - σ
+  have hd : 0 < d := sub_pos.mpr hσ
+  have hLpos : (0 : ℝ) < L := by exact_mod_cast hL
+  let K_r : ℝ := (19 * C / (12 * d)) * ((2 + α) / (α * d))
+  let H_r : ℝ := ((2 + α) ^ 2 * (L : ℝ) ^ α / d ^ 2) *
+    (((2 + α) / (α * d)) ^ α) * Real.exp α
+  refine ⟨K_r, H_r, by dsimp [K_r]; positivity, by dsimp [H_r]; positivity, ?_⟩
+  intro n p hn hp u hu
+  exact polynomial_fractional_gevrey_expansion_of_param P L hα hC hR hr hrR hL hαL
+    hdegree hsample hσ hn hp hu
 
 end FractionalRemainderTheorem
 

@@ -1,4 +1,4 @@
-import Mathematics212.MarkovChebyshevGeneral
+import Mathematics212.Markov.AffineTransport
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv

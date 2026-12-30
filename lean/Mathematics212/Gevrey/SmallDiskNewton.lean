@@ -1,4 +1,4 @@
-import Mathematics212.GradedNewtonAlgebra
+import Mathematics212.NewtonBasis.GradedAlgebra
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.Normed.Group.InfiniteSum
 import Mathlib.Analysis.SpecificLimits.Normed
@@ -15,8 +15,9 @@ for `C, R > 0`, `0 ≤ r`, `v = r / R`, `θ = 12 * v`, `y = θ * exp (1/2) < 1`,
 `M = 3 * C / (1 - 2 * v)`, and polynomials `P_m` with `deg P_m ≤ m`, `P_m(1) = 0`,
 and `|P_m(1/j)| ≤ C * R⁻¹ ^ m` for all `j ≥ 1`,
 `‖(1 + ∑' m, P_{m+1}(1/n) u^{m+1}) - (1 + ∑_{s<p} (∑' m, [X^s] P_{m+1} u^{m+1}) n^{-s})‖`
-`≤ (3 * M * y / (1 - y)) * (4 / n)^p * p!`,
-together with the explicit numerical corollary `(C, R, r) = (9/20, 53/100, 1/40) ⟹ 75 * (4/n)^p * p!`.
+`≤ (2 * M * y / (1 - y)) * (4 / n)^p * p!`,
+together with the explicit numerical corollary `(C, R, r) = (9/20, 53/100, 1/40) ⟹ 50 * (4/n)^p * p!`
+and the unconstrained extension `smallDisk_gevrey_expansion_unconstrained` dropping `P_m(1) = 0`.
 -/
 
 noncomputable section
@@ -205,37 +206,6 @@ private lemma pow_succ_div_factorial_le_three_pow (k : ℕ) :
         ≤ Real.exp ((k + 1 : ℕ) : ℝ) := h1
     _ ≤ (3 : ℝ) ^ (k + 1) := h2
     _ = 3 * (3 : ℝ) ^ k := by rw [pow_succ]; ring
-
-private lemma tail_split_large_le {x : ℝ} (hx : 1 / 2 < x) {p : ℕ} (_hp : 1 ≤ p) :
-    1 + ∑ s ∈ Finset.range p, x ^ s ≤ 3 * (2 * x) ^ p := by
-  have h2x : (1 : ℝ) ≤ 2 * x := by linarith
-  have h1 : (1 : ℝ) ≤ (2 * x) ^ p := one_le_pow₀ h2x
-  have hsum : ∑ s ∈ Finset.range p, x ^ s ≤ 2 * (2 * x) ^ p := by
-    have hterm : ∀ s ∈ Finset.range p, x ^ s ≤ (1 / 2 : ℝ) ^ s * (2 * x) ^ p := by
-      intro s hs
-      have hsp : s ≤ p := le_of_lt (Finset.mem_range.1 hs)
-      have hpow : (2 * x) ^ s ≤ (2 * x) ^ p := pow_le_pow_right₀ h2x hsp
-      calc
-        x ^ s = (1 / 2 : ℝ) ^ s * (2 * x) ^ s := by
-          rw [← mul_pow]
-          ring_nf
-        _ ≤ (1 / 2 : ℝ) ^ s * (2 * x) ^ p :=
-          mul_le_mul_of_nonneg_left hpow (by positivity)
-    calc
-      ∑ s ∈ Finset.range p, x ^ s
-          ≤ ∑ s ∈ Finset.range p, (1 / 2 : ℝ) ^ s * (2 * x) ^ p :=
-            Finset.sum_le_sum hterm
-      _ = (∑ s ∈ Finset.range p, (1 / 2 : ℝ) ^ s) * (2 * x) ^ p := by
-            rw [← Finset.sum_mul]
-      _ ≤ 2 * (2 * x) ^ p := by
-            have hgeom : ∑ s ∈ Finset.range p, (1 / 2 : ℝ) ^ s ≤ 2 := by
-              rw [geom_sum_eq (by norm_num : (1 / 2 : ℝ) ≠ 1)]
-              have hrew : ((1 / 2 : ℝ) ^ p - 1) / (1 / 2 - 1) = 2 * (1 - (1 / 2 : ℝ) ^ p) := by ring
-              rw [hrew]
-              have : (0 : ℝ) ≤ (1 / 2 : ℝ) ^ p := by positivity
-              linarith
-            exact mul_le_mul_of_nonneg_right hgeom (by positivity)
-  linarith
 
 private lemma nat_pow_le_two_pow_factorial_exp_half (k p : ℕ) :
     (k : ℝ) ^ p ≤ (2 : ℝ) ^ p * (p.factorial : ℝ) * (Real.exp (1 / 2)) ^ k := by
@@ -792,17 +762,161 @@ lemma smallDiskCoordSample_eq_tsum_coeff
           apply tsum_congr
           exact hcol_sum
 
-/-- Coordinate-wise `p`-term truncation bound valid for every `k ≥ 1` (both `k/n ≤ 1/2` and `k/n > 1/2`). -/
+/-- Full `ℓ¹` majorant on the Taylor coefficients of `G_k`:
+`∑' s, ‖c_{k,s}(u)‖ * (1/k)^s ≤ (3 * C / (1 - 2 * (r / R))) * (12 * (r / R)) ^ k`. -/
+lemma smallDiskCoordCoeff_l1_summable_and_bound
+    (P : ℕ → Polynomial ℝ) {C R r : ℝ} {u : ℂ}
+    (hC : 0 < C) (hR : 0 < R) (hr : 0 ≤ r) (hu : ‖u‖ ≤ r)
+    (hv2 : 2 * (r / R) < 1)
+    (hsample : ∀ m, 1 ≤ m → ∀ j : ℕ, 1 ≤ j →
+      |(P m).eval (1 / (j : ℝ))| ≤ C * R⁻¹ ^ m)
+    {k : ℕ} (hk : 1 ≤ k) :
+    Summable (fun s : ℕ => ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s) ∧
+    (∑' s : ℕ, ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s) ≤
+      (3 * C / (1 - 2 * (r / R))) * (12 * (r / R)) ^ k := by
+  set v : ℝ := r / R
+  set M : ℝ := 3 * C / (1 - 2 * v)
+  set θ : ℝ := 12 * v
+  have hv_nonneg : 0 ≤ v := div_nonneg hr hR.le
+  let a : ℕ → ℝ := fun d =>
+    |newtonFwdCoeff (d + k) k (P (d + k))| * ‖u‖ ^ (d + k) * (1 / (k : ℝ)) ^ d
+  let b : ℕ → ℝ := fun j =>
+    |(reciprocalAnnihilator k).coeff j| * (1 / (k : ℝ)) ^ j
+  have ha_nonneg : ∀ d, 0 ≤ a d := fun d => by dsimp only [a]; positivity
+  have hb_nonneg : ∀ j, 0 ≤ b j := fun j => by dsimp only [b]; positivity
+  have hterm_le : ∀ s : ℕ,
+      ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s ≤
+        ∑ d ∈ Finset.range (s + 1), a d * b (s - d) := by
+    intro s
+    have hnorm : ‖smallDiskCoordCoeff P k s u‖ ≤
+        ∑ m ∈ Finset.Icc k (s + k),
+          ‖(((newtonFwdCoeff m k (P m) * (reciprocalNewtonBasis m k).coeff s : ℝ)) : ℂ) * u ^ m‖ :=
+      norm_sum_le _ _
+    calc
+      ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s
+          ≤ (∑ m ∈ Finset.Icc k (s + k),
+              ‖(((newtonFwdCoeff m k (P m) * (reciprocalNewtonBasis m k).coeff s : ℝ)) : ℂ) *
+                u ^ m‖) * (1 / (k : ℝ)) ^ s :=
+            mul_le_mul_of_nonneg_right hnorm (by positivity)
+      _ = ∑ m ∈ Finset.Icc k (s + k),
+            ‖(((newtonFwdCoeff m k (P m) * (reciprocalNewtonBasis m k).coeff s : ℝ)) : ℂ) *
+              u ^ m‖ * (1 / (k : ℝ)) ^ s := by
+            rw [Finset.sum_mul]
+      _ = ∑ d ∈ Finset.range (s + 1), a d * b (s - d) := by
+            symm
+            apply Finset.sum_nbij (fun d => d + k)
+            · intro d hd
+              rw [Finset.mem_range] at hd
+              exact Finset.mem_Icc.2 (by omega)
+            · intro d₁ _ d₂ _ h
+              dsimp only at h
+              omega
+            · intro m hm
+              rw [Finset.mem_coe, Finset.mem_Icc] at hm
+              refine ⟨m - k, Finset.mem_coe.2 (Finset.mem_range.2 (by omega)), ?_⟩
+              dsimp only
+              omega
+            · intro d hd
+              have hds : d ≤ s := Nat.lt_succ_iff.1 (Finset.mem_range.1 hd)
+              have hc : (reciprocalNewtonBasis (d + k) k).coeff s =
+                  (reciprocalAnnihilator k).coeff (s - d) := by
+                unfold reciprocalNewtonBasis
+                rw [Nat.add_sub_cancel, Polynomial.coeff_X_pow_mul']
+                simp [hds]
+              have hpow : (1 / (k : ℝ)) ^ s = (1 / (k : ℝ)) ^ d * (1 / (k : ℝ)) ^ (s - d) := by
+                rw [← pow_add, Nat.add_sub_cancel' hds]
+              simp only [a, b, hc, norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs, hpow]
+              ring
+  have hpart_le : ∀ N : ℕ,
+      ∑ s ∈ Finset.range N, ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s ≤ M * θ ^ k := by
+    intro N
+    have hsum_b : ∑ j ∈ Finset.range N, b j ≤ (2 : ℝ) ^ k := by
+      have hcut : ∑ j ∈ Finset.range N, b j ≤ ∑ j ∈ Finset.range (k + 1), b j := by
+        by_cases hNk : N ≤ k + 1
+        · exact Finset.sum_le_sum_of_subset_of_nonneg (Finset.range_mono hNk)
+            (fun j _ _ => hb_nonneg j)
+        · have hkN : k + 1 ≤ N := by omega
+          have heq : ∑ j ∈ Finset.range N, b j = ∑ j ∈ Finset.range (k + 1), b j := by
+            symm
+            apply Finset.sum_subset (Finset.range_mono hkN)
+            intro j _ hjnot
+            have hgt : (reciprocalAnnihilator k).natDegree < j := by
+              have := reciprocalAnnihilator_natDegree_le k
+              rw [Finset.mem_range] at hjnot
+              omega
+            simp [b, Polynomial.coeff_eq_zero_of_natDegree_lt hgt]
+          exact heq.le
+      have hl1 := reciprocalAnnihilator_l1_bound hk
+      exact hcut.trans (hl1.1.trans_le hl1.2)
+    have hsum_a : ∑ d ∈ Finset.range N, a d ≤ M * (6 * v) ^ k := by
+      have hgeom : Summable (fun d : ℕ => (3 * C * (6 * v) ^ k) * (2 * v) ^ d) :=
+        (summable_geometric_of_lt_one (by positivity) hv2).mul_left _
+      calc
+        ∑ d ∈ Finset.range N, a d
+            ≤ ∑ d ∈ Finset.range N, (3 * C * (6 * v) ^ k) * (2 * v) ^ d :=
+              Finset.sum_le_sum fun d _ =>
+                abs_newtonFwdCoeff_mul_pow_le_geom P hC hR hr hu hsample hk d
+        _ ≤ ∑' d : ℕ, (3 * C * (6 * v) ^ k) * (2 * v) ^ d :=
+              hgeom.sum_le_tsum (Finset.range N) (fun _ _ => by positivity)
+        _ = (3 * C * (6 * v) ^ k) * (1 - 2 * v)⁻¹ := by
+              rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hv2]
+        _ = M * (6 * v) ^ k := by dsimp only [M]; ring
+    let S := (Finset.range N).sigma (fun s => Finset.range (s + 1))
+    let φ : (s : ℕ) × ℕ → ℕ × ℕ := fun x => (x.2, x.1 - x.2)
+    have hφ_inj : Set.InjOn φ S := by
+      intro x hx y hy hxy
+      simp only [Finset.mem_coe, S, Finset.mem_sigma, Finset.mem_range] at hx hy
+      simp only [φ, Prod.mk.injEq] at hxy
+      rcases x with ⟨x1, x2⟩
+      rcases y with ⟨y1, y2⟩
+      dsimp only at hx hy hxy
+      have h1 : x1 = y1 := by omega
+      have h2 : x2 = y2 := hxy.1
+      subst h1; subst h2
+      rfl
+    have hφ_sub : S.image φ ⊆ Finset.range N ×ˢ Finset.range N := by
+      intro p hp
+      rcases Finset.mem_image.1 hp with ⟨x, hx, rfl⟩
+      simp only [S, Finset.mem_sigma, Finset.mem_range] at hx
+      simp only [φ, Finset.mem_product, Finset.mem_range]
+      omega
+    calc
+      ∑ s ∈ Finset.range N, ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s
+          ≤ ∑ s ∈ Finset.range N, ∑ d ∈ Finset.range (s + 1), a d * b (s - d) :=
+            Finset.sum_le_sum fun s _ => hterm_le s
+      _ = ∑ x ∈ S, a (φ x).1 * b (φ x).2 := by
+            rw [Finset.sum_sigma']
+      _ = ∑ p ∈ S.image φ, a p.1 * b p.2 :=
+            (Finset.sum_image (f := fun p : ℕ × ℕ => a p.1 * b p.2) hφ_inj).symm
+      _ ≤ ∑ p ∈ Finset.range N ×ˢ Finset.range N, a p.1 * b p.2 :=
+            Finset.sum_le_sum_of_subset_of_nonneg hφ_sub
+              (fun p _ _ => mul_nonneg (ha_nonneg p.1) (hb_nonneg p.2))
+      _ = (∑ d ∈ Finset.range N, a d) * (∑ j ∈ Finset.range N, b j) := by
+            rw [Finset.sum_product]
+            simp only [← Finset.mul_sum, ← Finset.sum_mul]
+      _ ≤ (M * (6 * v) ^ k) * (2 : ℝ) ^ k :=
+            mul_le_mul hsum_a hsum_b (Finset.sum_nonneg fun _ _ => hb_nonneg _)
+              (by dsimp only [M]; positivity)
+      _ = M * θ ^ k := by
+            have h12 : θ ^ k = (6 * v) ^ k * (2 : ℝ) ^ k := by
+              dsimp only [θ]; rw [← mul_pow]; congr 1; ring
+            rw [h12]; ring
+  have hsumm : Summable (fun s : ℕ => ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s) :=
+    summable_of_sum_range_le (fun _ => by positivity) hpart_le
+  exact ⟨hsumm, hsumm.tsum_le_of_sum_range_le hpart_le⟩
+
+/-- Coordinate-wise `p`-term truncation bound valid for every `k ≥ 1` (both `k/n ≤ 1/2` and `k/n > 1/2`),
+with the exact paper prefactor `2`. -/
 lemma norm_smallDiskCoord_tail_le
     (P : ℕ → Polynomial ℝ) {C R r : ℝ} {u : ℂ}
     (hC : 0 < C) (hR : 0 < R) (hr : 0 ≤ r) (hu : ‖u‖ ≤ r)
     (hv2 : 2 * (r / R) < 1)
     (hsample : ∀ m, 1 ≤ m → ∀ j : ℕ, 1 ≤ j →
       |(P m).eval (1 / (j : ℝ))| ≤ C * R⁻¹ ^ m)
-    {k n p : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n) (hp : 1 ≤ p) :
+    {k n p : ℕ} (hk : 1 ≤ k) (hn : 1 ≤ n) (_hp : 1 ≤ p) :
     ‖smallDiskCoordSample P k n u -
       ∑ s ∈ Finset.range p, smallDiskCoordCoeff P k s u * ((n : ℂ)⁻¹) ^ s‖ ≤
-    3 * (3 * C / (1 - 2 * (r / R))) * (12 * (r / R)) ^ k *
+    2 * (3 * C / (1 - 2 * (r / R))) * (12 * (r / R)) ^ k *
       (2 * (k : ℝ) / (n : ℝ)) ^ p := by
   set v : ℝ := r / R
   set M : ℝ := 3 * C / (1 - 2 * v)
@@ -810,18 +924,19 @@ lemma norm_smallDiskCoord_tail_le
   have hv_nonneg : 0 ≤ v := div_nonneg hr hR.le
   have hM_nonneg : 0 ≤ M := div_nonneg (by positivity) (by linarith)
   have hθ_nonneg : 0 ≤ θ := by positivity
-  have hcoeff_bound : ∀ s : ℕ,
-      ‖smallDiskCoordCoeff P k s u * ((n : ℂ)⁻¹) ^ s‖ ≤ M * θ ^ k * ((k : ℝ) / (n : ℝ)) ^ s := by
+  have hkpos : (0 : ℝ) < (k : ℝ) := by positivity
+  obtain ⟨hl1_summ, hl1_le⟩ :=
+    smallDiskCoordCoeff_l1_summable_and_bound P hC hR hr hu hv2 hsample hk
+  have hterm_rewrite : ∀ s : ℕ,
+      ‖smallDiskCoordCoeff P k s u * ((n : ℂ)⁻¹) ^ s‖ =
+        (‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s) * ((k : ℝ) / (n : ℝ)) ^ s := by
     intro s
     rw [norm_mul, norm_pow, norm_inv, Complex.norm_natCast]
-    have hc := norm_smallDiskCoordCoeff_le P hC hR hr hu hv2 hsample hk s
-    calc
-      ‖smallDiskCoordCoeff P k s u‖ * ((n : ℝ)⁻¹) ^ s
-          ≤ (M * θ ^ k * (k : ℝ) ^ s) * ((n : ℝ)⁻¹) ^ s :=
-            mul_le_mul_of_nonneg_right hc (by positivity)
-      _ = M * θ ^ k * ((k : ℝ) / (n : ℝ)) ^ s := by
-            rw [div_eq_mul_inv, mul_pow]
-            ring
+    have hk_cancel : (1 / (k : ℝ)) ^ s * ((k : ℝ) / (n : ℝ)) ^ s = ((n : ℝ)⁻¹) ^ s := by
+      rw [← mul_pow]
+      congr 1
+      field_simp [hkpos.ne']
+    rw [mul_assoc, hk_cancel]
   by_cases hhalf : (k : ℝ) / (n : ℝ) ≤ 1 / 2
   · have hkn : k < n := by
       have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
@@ -830,11 +945,11 @@ lemma norm_smallDiskCoord_tail_le
         linarith
       have h2k_nat : 2 * k ≤ n := by exact_mod_cast h2k
       omega
-    have hx_lt : (k : ℝ) / (n : ℝ) < 1 := lt_of_le_of_lt hhalf (by norm_num)
-    have hgeom : Summable (fun s : ℕ => M * θ ^ k * ((k : ℝ) / (n : ℝ)) ^ s) :=
-      (summable_geometric_of_lt_one (by positivity) hx_lt).mul_left _
-    have hnorm_summ : Summable (fun s : ℕ => ‖smallDiskCoordCoeff P k s u * ((n : ℂ)⁻¹) ^ s‖) :=
-      Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hcoeff_bound hgeom
+    have hx_le1 : (k : ℝ) / (n : ℝ) ≤ 1 := hhalf.trans (by norm_num)
+    have hnorm_summ : Summable (fun s : ℕ => ‖smallDiskCoordCoeff P k s u * ((n : ℂ)⁻¹) ^ s‖) := by
+      refine Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun s => ?_) hl1_summ
+      rw [hterm_rewrite s]
+      exact mul_le_of_le_one_right (by positivity) (pow_le_one₀ (by positivity) hx_le1)
     have hsumm : Summable (fun s : ℕ => smallDiskCoordCoeff P k s u * ((n : ℂ)⁻¹) ^ s) :=
       Summable.of_norm hnorm_summ
     rw [smallDiskCoordSample_eq_tsum_coeff P hC hR hr hu hv2 hsample hk hkn]
@@ -846,10 +961,14 @@ lemma norm_smallDiskCoord_tail_le
     rw [htail_eq]
     have hshift_norm : Summable (fun s : ℕ => ‖smallDiskCoordCoeff P k (s + p) u * ((n : ℂ)⁻¹) ^ (s + p)‖) :=
       hnorm_summ.comp_injective (add_left_injective p)
-    have hshift_geom : Summable (fun s : ℕ => (M * θ ^ k * ((k : ℝ) / (n : ℝ)) ^ p) * ((k : ℝ) / (n : ℝ)) ^ s) :=
-      (summable_geometric_of_lt_one (by positivity) hx_lt).mul_left _
-    have hinv_le : (1 - (k : ℝ) / (n : ℝ))⁻¹ ≤ 2 := by
-      rw [inv_le_iff_one_le_mul₀ (by linarith)]
+    have hshift_l1 : Summable (fun s : ℕ => ‖smallDiskCoordCoeff P k (s + p) u‖ * (1 / (k : ℝ)) ^ (s + p)) :=
+      hl1_summ.comp_injective (add_left_injective p)
+    have hshift_le_all :
+        (∑' s : ℕ, ‖smallDiskCoordCoeff P k (s + p) u‖ * (1 / (k : ℝ)) ^ (s + p)) ≤
+          ∑' s : ℕ, ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s := by
+      have hsplit := hl1_summ.sum_add_tsum_nat_add p
+      have hpref_nn : 0 ≤ ∑ s ∈ Finset.range p, ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s :=
+        Finset.sum_nonneg fun _ _ => by positivity
       linarith
     have hpow_le : ((k : ℝ) / (n : ℝ)) ^ p ≤ (2 * (k : ℝ) / (n : ℝ)) ^ p := by
       gcongr
@@ -858,57 +977,76 @@ lemma norm_smallDiskCoord_tail_le
       ‖∑' s : ℕ, smallDiskCoordCoeff P k (s + p) u * ((n : ℂ)⁻¹) ^ (s + p)‖
           ≤ ∑' s : ℕ, ‖smallDiskCoordCoeff P k (s + p) u * ((n : ℂ)⁻¹) ^ (s + p)‖ :=
             norm_tsum_le_tsum_norm hshift_norm
-      _ ≤ ∑' s : ℕ, (M * θ ^ k * ((k : ℝ) / (n : ℝ)) ^ p) * ((k : ℝ) / (n : ℝ)) ^ s := by
-            apply hshift_norm.tsum_le_tsum _ hshift_geom
-            intro s
-            calc
-              ‖smallDiskCoordCoeff P k (s + p) u * ((n : ℂ)⁻¹) ^ (s + p)‖
-                  ≤ M * θ ^ k * ((k : ℝ) / (n : ℝ)) ^ (s + p) := hcoeff_bound (s + p)
-              _ = M * θ ^ k * ((k : ℝ) / (n : ℝ)) ^ p * ((k : ℝ) / (n : ℝ)) ^ s := by
-                  rw [pow_add]; ring
-      _ = M * θ ^ k * ((k : ℝ) / (n : ℝ)) ^ p * (1 - (k : ℝ) / (n : ℝ))⁻¹ := by
-            rw [tsum_mul_left, tsum_geometric_of_lt_one (by positivity) hx_lt]
-      _ ≤ M * θ ^ k * ((k : ℝ) / (n : ℝ)) ^ p * 2 := by gcongr
-      _ ≤ M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p * 3 := by
-            have h1 : M * θ ^ k * ((k : ℝ) / (n : ℝ)) ^ p * 2 ≤
-                M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p * 2 := by gcongr
-            have h2 : (0 : ℝ) ≤ M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p := by positivity
+      _ ≤ ∑' s : ℕ, (‖smallDiskCoordCoeff P k (s + p) u‖ * (1 / (k : ℝ)) ^ (s + p)) *
+            ((k : ℝ) / (n : ℝ)) ^ p := by
+            refine hshift_norm.tsum_le_tsum (fun s => ?_) (hshift_l1.mul_right _)
+            rw [hterm_rewrite (s + p)]
+            have h1 : ((k : ℝ) / (n : ℝ)) ^ (s + p) ≤ ((k : ℝ) / (n : ℝ)) ^ p := by
+              rw [pow_add]
+              exact mul_le_of_le_one_left (by positivity) (pow_le_one₀ (by positivity) hx_le1)
+            exact mul_le_mul_of_nonneg_left h1 (by positivity)
+      _ = (∑' s : ℕ, ‖smallDiskCoordCoeff P k (s + p) u‖ * (1 / (k : ℝ)) ^ (s + p)) *
+            ((k : ℝ) / (n : ℝ)) ^ p := tsum_mul_right
+      _ ≤ (∑' s : ℕ, ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s) *
+            ((k : ℝ) / (n : ℝ)) ^ p :=
+            mul_le_mul_of_nonneg_right hshift_le_all (by positivity)
+      _ ≤ (M * θ ^ k) * ((k : ℝ) / (n : ℝ)) ^ p :=
+            mul_le_mul_of_nonneg_right hl1_le (by positivity)
+      _ ≤ (M * θ ^ k) * (2 * (k : ℝ) / (n : ℝ)) ^ p :=
+            mul_le_mul_of_nonneg_left hpow_le (by positivity)
+      _ ≤ 2 * M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p := by
+            have hnn : 0 ≤ M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p := by positivity
             linarith
-      _ = 3 * M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p := by ring
   · have hgt : 1 / 2 < (k : ℝ) / (n : ℝ) := lt_of_not_ge hhalf
-    have hG_bound : ‖smallDiskCoordSample P k n u‖ ≤ M * θ ^ k := by
-      by_cases hkn : k < n
-      · exact (smallDiskCoordSample_summable_and_bound P hC hR hr hu hv2 hsample hk hkn).2
-      · unfold smallDiskCoordSample
-        simp only [hkn, ↓reduceIte, norm_zero]
-        positivity
+    have h2kn_ge1 : (1 : ℝ) ≤ 2 * (k : ℝ) / (n : ℝ) := by
+      have : 1 < 2 * ((k : ℝ) / (n : ℝ)) := by linarith
+      have hrew : 2 * ((k : ℝ) / (n : ℝ)) = 2 * (k : ℝ) / (n : ℝ) := by ring
+      linarith
+    have h1_le_pow : (1 : ℝ) ≤ (2 * (k : ℝ) / (n : ℝ)) ^ p := one_le_pow₀ h2kn_ge1
+    have hG_bound : ‖smallDiskCoordSample P k n u‖ ≤ M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p := by
+      have hG0 : ‖smallDiskCoordSample P k n u‖ ≤ M * θ ^ k := by
+        by_cases hkn : k < n
+        · exact (smallDiskCoordSample_summable_and_bound P hC hR hr hu hv2 hsample hk hkn).2
+        · unfold smallDiskCoordSample
+          simp only [hkn, ↓reduceIte, norm_zero]
+          positivity
+      exact hG0.trans (le_mul_of_one_le_right (by positivity) h1_le_pow)
     have hsum_bound :
         ‖∑ s ∈ Finset.range p, smallDiskCoordCoeff P k s u * ((n : ℂ)⁻¹) ^ s‖ ≤
-          M * θ ^ k * ∑ s ∈ Finset.range p, ((k : ℝ) / (n : ℝ)) ^ s := by
+          M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p := by
       calc
         ‖∑ s ∈ Finset.range p, smallDiskCoordCoeff P k s u * ((n : ℂ)⁻¹) ^ s‖
             ≤ ∑ s ∈ Finset.range p, ‖smallDiskCoordCoeff P k s u * ((n : ℂ)⁻¹) ^ s‖ :=
               norm_sum_le _ _
-        _ ≤ ∑ s ∈ Finset.range p, M * θ ^ k * ((k : ℝ) / (n : ℝ)) ^ s :=
-              Finset.sum_le_sum (fun s _ => hcoeff_bound s)
-        _ = M * θ ^ k * ∑ s ∈ Finset.range p, ((k : ℝ) / (n : ℝ)) ^ s := by
-              rw [← Finset.mul_sum]
-    have hlarge := tail_split_large_le hgt hp
+        _ ≤ ∑ s ∈ Finset.range p,
+              (‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s) *
+                (2 * (k : ℝ) / (n : ℝ)) ^ p := by
+              refine Finset.sum_le_sum fun s hs => ?_
+              rw [hterm_rewrite s]
+              have hsp : s ≤ p := le_of_lt (Finset.mem_range.1 hs)
+              have hpow : ((k : ℝ) / (n : ℝ)) ^ s ≤ (2 * (k : ℝ) / (n : ℝ)) ^ p := by
+                calc
+                  ((k : ℝ) / (n : ℝ)) ^ s ≤ (2 * (k : ℝ) / (n : ℝ)) ^ s := by
+                    gcongr; linarith
+                  _ ≤ (2 * (k : ℝ) / (n : ℝ)) ^ p := pow_le_pow_right₀ h2kn_ge1 hsp
+              exact mul_le_mul_of_nonneg_left hpow (by positivity)
+        _ = (∑ s ∈ Finset.range p, ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s) *
+              (2 * (k : ℝ) / (n : ℝ)) ^ p := by rw [← Finset.sum_mul]
+        _ ≤ (∑' s : ℕ, ‖smallDiskCoordCoeff P k s u‖ * (1 / (k : ℝ)) ^ s) *
+              (2 * (k : ℝ) / (n : ℝ)) ^ p :=
+              mul_le_mul_of_nonneg_right
+                (hl1_summ.sum_le_tsum (Finset.range p) (fun _ _ => by positivity)) (by positivity)
+        _ ≤ M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p :=
+              mul_le_mul_of_nonneg_right hl1_le (by positivity)
     calc
       ‖smallDiskCoordSample P k n u -
           ∑ s ∈ Finset.range p, smallDiskCoordCoeff P k s u * ((n : ℂ)⁻¹) ^ s‖
           ≤ ‖smallDiskCoordSample P k n u‖ +
               ‖∑ s ∈ Finset.range p, smallDiskCoordCoeff P k s u * ((n : ℂ)⁻¹) ^ s‖ :=
             norm_sub_le _ _
-      _ ≤ M * θ ^ k + M * θ ^ k * ∑ s ∈ Finset.range p, ((k : ℝ) / (n : ℝ)) ^ s :=
+      _ ≤ M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p + M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p :=
             add_le_add hG_bound hsum_bound
-      _ = M * θ ^ k * (1 + ∑ s ∈ Finset.range p, ((k : ℝ) / (n : ℝ)) ^ s) := by ring
-      _ ≤ M * θ ^ k * (3 * (2 * ((k : ℝ) / (n : ℝ))) ^ p) :=
-            mul_le_mul_of_nonneg_left hlarge (by positivity)
-      _ = 3 * M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p := by
-            have : 2 * ((k : ℝ) / (n : ℝ)) = 2 * (k : ℝ) / (n : ℝ) := by ring
-            rw [this]
-            ring
+      _ = 2 * M * θ ^ k * (2 * (k : ℝ) / (n : ℝ)) ^ p := by ring
 
 /-! ### Series interchanges (`q_n` and `F_s`) -/
 
@@ -1228,6 +1366,117 @@ lemma smallDisk_profile_eq_tsum_coord
           apply tsum_congr
           exact hcol_sum
 
+/-- Summability of the `s`-th coefficient profile series under the small-disk hypotheses. -/
+lemma smallDisk_profile_summable
+    (P : ℕ → Polynomial ℝ) {C R r : ℝ} {u : ℂ}
+    (hC : 0 < C) (hR : 0 < R) (hr : 0 ≤ r) (hu : ‖u‖ ≤ r)
+    (hy : 12 * (r / R) * Real.exp (1 / 2) < 1)
+    (hdeg : ∀ m, 1 ≤ m → (P m).natDegree ≤ m)
+    (h1 : ∀ m, 1 ≤ m → (P m).eval 1 = 0)
+    (hsample : ∀ m, 1 ≤ m → ∀ j : ℕ, 1 ≤ j →
+      |(P m).eval (1 / (j : ℝ))| ≤ C * R⁻¹ ^ m)
+    (s : ℕ) :
+    Summable (fun m : ℕ => (((P (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) := by
+  set v : ℝ := r / R
+  set θ : ℝ := 12 * v
+  set y : ℝ := θ * Real.exp (1 / 2)
+  set M : ℝ := 3 * C / (1 - 2 * v)
+  have hv_nonneg : 0 ≤ v := div_nonneg hr hR.le
+  have hv2 : 2 * v < 1 := two_v_lt_one_of_y_lt_one hv_nonneg hy
+  have hy_nonneg : 0 ≤ y := by positivity
+  let T : ℕ → ℕ → ℂ := fun k m =>
+    if k ≤ m then
+      (((newtonFwdCoeff (m + 1) (k + 1) (P (m + 1)) *
+        (reciprocalNewtonBasis (m + 1) (k + 1)).coeff s : ℝ)) : ℂ) * u ^ (m + 1)
+    else 0
+  have hcol_fin : ∀ k m : ℕ, m ∉ Finset.Icc k (s + k) → T k m = 0 := by
+    intro k m hm
+    rw [Finset.mem_Icc] at hm
+    by_cases hkm : k ≤ m
+    · have hgt : s + k < m := by omega
+      have hc0 : (reciprocalNewtonBasis (m + 1) (k + 1)).coeff s = 0 := by
+        unfold reciprocalNewtonBasis
+        rw [Polynomial.coeff_X_pow_mul']
+        have hnot : ¬(m + 1 - (k + 1) ≤ s) := by omega
+        simp only [hnot, ↓reduceIte]
+      simp [T, hkm, hc0]
+    · simp [T, hkm]
+  have hcol_norm_summ : ∀ k : ℕ, Summable (fun m : ℕ => ‖T k m‖) := fun k =>
+    summable_of_ne_finset_zero (s := Finset.Icc k (s + k)) fun m hm => by
+      rw [hcol_fin k m hm, norm_zero]
+  have hcol_norm_bound : ∀ k : ℕ,
+      ∑' m : ℕ, ‖T k m‖ ≤ (M * (2 : ℝ) ^ s * (s.factorial : ℝ)) * y ^ (k + 1) := by
+    intro k
+    rw [tsum_eq_sum (s := Finset.Icc k (s + k)) (fun m hm => by rw [hcol_fin k m hm, norm_zero])]
+    have hshift :
+        ∑ m ∈ Finset.Icc k (s + k), ‖T k m‖ =
+          ∑ m ∈ Finset.Icc (k + 1) (s + (k + 1)),
+            ‖(((newtonFwdCoeff m (k + 1) (P m) *
+              (reciprocalNewtonBasis m (k + 1)).coeff s : ℝ)) : ℂ) * u ^ m‖ := by
+      apply Finset.sum_nbij (fun m => m + 1)
+      · intro m hm; rw [Finset.mem_Icc] at hm; exact Finset.mem_Icc.2 (by omega)
+      · intro m₁ _ m₂ _ h; dsimp only at h; omega
+      · intro m hm
+        rw [Finset.mem_coe, Finset.mem_Icc] at hm
+        exact ⟨m - 1, Finset.mem_coe.2 (Finset.mem_Icc.2 (by omega)), by dsimp only; omega⟩
+      · intro m hm; simp only [T, (Finset.mem_Icc.1 hm).1, ↓reduceIte]
+    rw [hshift]
+    have hb1 := sum_norm_smallDiskCoordCoeff_le P hC hR hr hu hv2 hsample (Nat.succ_pos k) s
+    have hpow := nat_pow_le_two_pow_factorial_exp_half (k + 1) s
+    calc
+      ∑ m ∈ Finset.Icc (k + 1) (s + (k + 1)),
+          ‖(((newtonFwdCoeff m (k + 1) (P m) *
+            (reciprocalNewtonBasis m (k + 1)).coeff s : ℝ)) : ℂ) * u ^ m‖
+          ≤ M * θ ^ (k + 1) * ((k + 1 : ℕ) : ℝ) ^ s := hb1
+      _ ≤ M * θ ^ (k + 1) * ((2 : ℝ) ^ s * (s.factorial : ℝ) * (Real.exp (1 / 2)) ^ (k + 1)) := by
+            gcongr
+      _ = (M * (2 : ℝ) ^ s * (s.factorial : ℝ)) * y ^ (k + 1) := by
+            have hy_pow : y ^ (k + 1) = θ ^ (k + 1) * (Real.exp (1 / 2)) ^ (k + 1) := by
+              simp only [y, mul_pow]
+            rw [hy_pow]; ring
+  have hgeom_y : Summable (fun k : ℕ => (M * (2 : ℝ) ^ s * (s.factorial : ℝ)) * y ^ (k + 1)) := by
+    have h1 : Summable (fun k : ℕ => y ^ k) := summable_geometric_of_lt_one hy_nonneg hy
+    have h2 : Summable (fun k : ℕ => y ^ (k + 1)) := by simpa [pow_succ] using h1.mul_right y
+    exact h2.mul_left _
+  have hprod_norm : Summable (fun p : ℕ × ℕ => ‖T p.1 p.2‖) :=
+    (summable_prod_of_nonneg (f := fun p : ℕ × ℕ => ‖T p.1 p.2‖) (fun _ => norm_nonneg _)).2
+      ⟨hcol_norm_summ, Summable.of_nonneg_of_le (fun _ => tsum_nonneg fun _ => norm_nonneg _)
+        hcol_norm_bound hgeom_y⟩
+  have hrow_norm_summ : Summable (fun m : ℕ => ∑' k : ℕ, ‖T k m‖) :=
+    ((summable_prod_of_nonneg (f := fun p : ℕ × ℕ => ‖T p.2 p.1‖) (fun _ => norm_nonneg _)).1
+      hprod_norm.prod_symm).2
+  refine Summable.of_norm (Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun m => ?_) hrow_norm_summ)
+  have hexp := eq_sum_newtonFwdCoeff (hdeg (m + 1) (Nat.succ_pos m)) (h1 (m + 1) (Nat.succ_pos m))
+  have hrow : ∑' k : ℕ, T k m = (((P (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1) := by
+    rw [tsum_eq_sum (s := Finset.range (m + 1))]
+    · have hcoeff :
+          (P (m + 1)).coeff s =
+            ∑ k ∈ Finset.Icc 1 (m + 1),
+              newtonFwdCoeff (m + 1) k (P (m + 1)) * (reciprocalNewtonBasis (m + 1) k).coeff s := by
+        conv_lhs => rw [hexp]
+        rw [Polynomial.finsetSum_coeff]
+        exact Finset.sum_congr rfl fun k _ => Polynomial.coeff_C_mul _
+      rw [hcoeff]; push_cast; rw [Finset.sum_mul]
+      apply Finset.sum_nbij (fun k => k + 1)
+      · intro k hk; rw [Finset.mem_range] at hk; exact Finset.mem_Icc.2 (by omega)
+      · intro k₁ _ k₂ _ h; dsimp only at h; omega
+      · intro k hk
+        rw [Finset.mem_coe, Finset.mem_Icc] at hk
+        exact ⟨k - 1, Finset.mem_coe.2 (Finset.mem_range.2 (by omega)), by dsimp only; omega⟩
+      · intro k hk
+        have hkm : k ≤ m := Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)
+        simp only [T, hkm, ↓reduceIte]; push_cast; ring
+    · intro k hk; rw [Finset.mem_range] at hk
+      have hnot : ¬(k ≤ m) := by omega
+      simp [T, hnot]
+  rw [← hrow]
+  have hrm : Summable (fun k : ℕ => ‖T k m‖) :=
+    summable_of_ne_finset_zero (s := Finset.range (m + 1)) fun k hk => by
+      rw [Finset.mem_range] at hk
+      have hnot : ¬(k ≤ m) := by omega
+      simp [T, hnot]
+  exact norm_tsum_le_tsum_norm hrm
+
 /-! ### Main Small-Disk All-Coordinate Gevrey-1 Theorem and Numerical Corollary -/
 
 /-- **General small-disk all-coordinate Gevrey-1 theorem.**
@@ -1236,7 +1485,7 @@ For `C, R > 0`, `0 ≤ r`, `v = r / R`, `θ = 12 * v`, `y = θ * exp (1/2) < 1`,
 `P_m(1) = 0`, and `|P_m(1/j)| ≤ C * R⁻¹^m` for all `j ≥ 1`, every `n, p ≥ 1` and `‖u‖ ≤ r`
 satisfy
 `‖(1 + ∑' m, P_{m+1}(1/n) u^{m+1}) - (1 + ∑_{s < p} (∑' m, [X^s] P_{m+1} u^{m+1}) n^{-s})‖`
-`≤ (3 * M * y / (1 - y)) * (4 / n)^p * p!`. -/
+`≤ (2 * M * y / (1 - y)) * (4 / n)^p * p!`. -/
 theorem smallDisk_gevrey_expansion
     (P : ℕ → Polynomial ℝ) {C R r : ℝ}
     (hC : 0 < C) (hR : 0 < R) (hr : 0 ≤ r)
@@ -1249,7 +1498,7 @@ theorem smallDisk_gevrey_expansion
     ‖(1 + ∑' m : ℕ, (((P (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) -
       (1 + ∑ s ∈ Finset.range p,
         (∑' m : ℕ, (((P (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s)‖ ≤
-    (3 * (3 * C / (1 - 2 * (r / R))) * (12 * (r / R) * Real.exp (1 / 2)) /
+    (2 * (3 * C / (1 - 2 * (r / R))) * (12 * (r / R) * Real.exp (1 / 2)) /
       (1 - 12 * (r / R) * Real.exp (1 / 2))) *
       (4 / (n : ℝ)) ^ p * (p.factorial : ℝ) := by
   set v : ℝ := r / R
@@ -1296,7 +1545,7 @@ theorem smallDisk_gevrey_expansion
   have hterm_le : ∀ k : ℕ,
       ‖smallDiskCoordSample P (k + 1) n u -
         ∑ s ∈ Finset.range p, smallDiskCoordCoeff P (k + 1) s u * ((n : ℂ)⁻¹) ^ s‖ ≤
-      (3 * M * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ)) * y ^ (k + 1) := by
+      (2 * M * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ)) * y ^ (k + 1) := by
     intro k
     have htail := norm_smallDiskCoord_tail_le P hC hR hr hu hv2 hsample (Nat.succ_pos k) hn hp
     have hpow := nat_pow_le_two_pow_factorial_exp_half (k + 1) p
@@ -1314,17 +1563,17 @@ theorem smallDisk_gevrey_expansion
     calc
       ‖smallDiskCoordSample P (k + 1) n u -
           ∑ s ∈ Finset.range p, smallDiskCoordCoeff P (k + 1) s u * ((n : ℂ)⁻¹) ^ s‖
-          ≤ 3 * M * θ ^ (k + 1) * (2 * ((k + 1 : ℕ) : ℝ) / (n : ℝ)) ^ p := htail
-      _ = 3 * M * θ ^ (k + 1) * ((2 / (n : ℝ)) ^ p * ((k + 1 : ℕ) : ℝ) ^ p) := by
+          ≤ 2 * M * θ ^ (k + 1) * (2 * ((k + 1 : ℕ) : ℝ) / (n : ℝ)) ^ p := htail
+      _ = 2 * M * θ ^ (k + 1) * ((2 / (n : ℝ)) ^ p * ((k + 1 : ℕ) : ℝ) ^ p) := by
             rw [hdiv_pow]
-      _ ≤ 3 * M * θ ^ (k + 1) *
+      _ ≤ 2 * M * θ ^ (k + 1) *
             ((2 / (n : ℝ)) ^ p * ((2 : ℝ) ^ p * (p.factorial : ℝ) * (Real.exp (1 / 2)) ^ (k + 1))) := by
             gcongr
-      _ = (3 * M * ((2 / (n : ℝ)) ^ p * (2 : ℝ) ^ p) * (p.factorial : ℝ)) *
+      _ = (2 * M * ((2 / (n : ℝ)) ^ p * (2 : ℝ) ^ p) * (p.factorial : ℝ)) *
             (θ ^ (k + 1) * (Real.exp (1 / 2)) ^ (k + 1)) := by ring
-      _ = (3 * M * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ)) * y ^ (k + 1) := by
+      _ = (2 * M * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ)) * y ^ (k + 1) := by
             rw [h4_pow, ← hy_pow]
-  have hgeom_y : Summable (fun k : ℕ => (3 * M * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ)) * y ^ (k + 1)) := by
+  have hgeom_y : Summable (fun k : ℕ => (2 * M * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ)) * y ^ (k + 1)) := by
     have h1 : Summable (fun k : ℕ => y ^ k) := summable_geometric_of_lt_one hy_nonneg hy
     have h2 : Summable (fun k : ℕ => y ^ (k + 1)) := by
       simpa [pow_succ] using h1.mul_right y
@@ -1344,11 +1593,11 @@ theorem smallDisk_gevrey_expansion
         ≤ ∑' k : ℕ, ‖smallDiskCoordSample P (k + 1) n u -
             ∑ s ∈ Finset.range p, smallDiskCoordCoeff P (k + 1) s u * ((n : ℂ)⁻¹) ^ s‖ :=
           norm_tsum_le_tsum_norm hnorm_summ
-    _ ≤ ∑' k : ℕ, (3 * M * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ)) * y ^ (k + 1) :=
+    _ ≤ ∑' k : ℕ, (2 * M * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ)) * y ^ (k + 1) :=
           hnorm_summ.tsum_le_tsum hterm_le hgeom_y
-    _ = (3 * M * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ)) * (y / (1 - y)) := by
+    _ = (2 * M * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ)) * (y / (1 - y)) := by
           rw [tsum_mul_left, htsum_y]
-    _ = (3 * M * y / (1 - y)) * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ) := by ring
+    _ = (2 * M * y / (1 - y)) * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ) := by ring
 
 /-- Numerical bound `exp (1/2) ≤ 33 / 20`, derived from `Real.exp_one_lt_d9`. -/
 lemma exp_half_le_33_div_20 : Real.exp (1 / 2) ≤ 33 / 20 := by
@@ -1360,7 +1609,7 @@ lemma exp_half_le_33_div_20 : Real.exp (1 / 2) ≤ 33 / 20 := by
   nlinarith
 
 /-- **Explicit numerical corollary** for `(C, R, r) = (9/20, 53/100, 1/40)`:
-`‖q_n(u) - 1 - ∑_{s < p} F_s(u) n^{-s}‖ ≤ 75 * (4 / n)^p * p!`. -/
+`‖q_n(u) - 1 - ∑_{s < p} F_s(u) n^{-s}‖ ≤ 50 * (4 / n)^p * p!`. -/
 theorem smallDisk_gevrey_expansion_explicit
     (P : ℕ → Polynomial ℝ)
     (hdeg : ∀ m, 1 ≤ m → (P m).natDegree ≤ m)
@@ -1371,7 +1620,7 @@ theorem smallDisk_gevrey_expansion_explicit
     ‖(1 + ∑' m : ℕ, (((P (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) -
       (1 + ∑ s ∈ Finset.range p,
         (∑' m : ℕ, (((P (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s)‖ ≤
-    75 * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ) := by
+    50 * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ) := by
   have hexp : Real.exp (1 / 2) ≤ 33 / 20 := exp_half_le_33_div_20
   have hexp_pos : 0 < Real.exp (1 / 2) := Real.exp_pos _
   have hv : ((1 / 40 : ℝ) / (53 / 100 : ℝ)) = 5 / 106 := by norm_num
@@ -1381,9 +1630,9 @@ theorem smallDisk_gevrey_expansion_explicit
   have hgen := smallDisk_gevrey_expansion P (C := 9 / 20) (R := 53 / 100) (r := 1 / 40)
     (by norm_num) (by norm_num) (by norm_num) hy hdeg h1 hsample hn hp hu
   have hconst :
-      3 * (3 * (9 / 20 : ℝ) / (1 - 2 * ((1 / 40 : ℝ) / (53 / 100 : ℝ)))) *
+      2 * (3 * (9 / 20 : ℝ) / (1 - 2 * ((1 / 40 : ℝ) / (53 / 100 : ℝ)))) *
         (12 * ((1 / 40 : ℝ) / (53 / 100 : ℝ)) * Real.exp (1 / 2)) /
-        (1 - 12 * ((1 / 40 : ℝ) / (53 / 100 : ℝ)) * Real.exp (1 / 2)) ≤ 75 := by
+        (1 - 12 * ((1 / 40 : ℝ) / (53 / 100 : ℝ)) * Real.exp (1 / 2)) ≤ 50 := by
     rw [hv]
     set y := 12 * (5 / 106 : ℝ) * Real.exp (1 / 2)
     have hy_le : y ≤ 99 / 106 := by
@@ -1400,10 +1649,255 @@ theorem smallDisk_gevrey_expansion_explicit
     ‖(1 + ∑' m : ℕ, (((P (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) -
         (1 + ∑ s ∈ Finset.range p,
           (∑' m : ℕ, (((P (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s)‖
-        ≤ (3 * (3 * (9 / 20 : ℝ) / (1 - 2 * ((1 / 40 : ℝ) / (53 / 100 : ℝ)))) *
+        ≤ (2 * (3 * (9 / 20 : ℝ) / (1 - 2 * ((1 / 40 : ℝ) / (53 / 100 : ℝ)))) *
             (12 * ((1 / 40 : ℝ) / (53 / 100 : ℝ)) * Real.exp (1 / 2)) /
             (1 - 12 * ((1 / 40 : ℝ) / (53 / 100 : ℝ)) * Real.exp (1 / 2))) *
             (4 / (n : ℝ)) ^ p * (p.factorial : ℝ) := hgen
-    _ ≤ 75 * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ) := by gcongr
+    _ ≤ 50 * (4 / (n : ℝ)) ^ p * (p.factorial : ℝ) := by gcongr
+
+/-! ### Unconstrained small-disk theorem (dropping `P_m(1) = 0`) -/
+
+/-- **Unconstrained small-disk Gevrey-1 theorem (no `P_m(1) = 0` hypothesis):**
+decomposing `P_m(t) = P_m(1) * t^m + (P_m(t) - P_m(1) * t^m)` splits the remainder into
+the shifted `P̃_m(1) = 0` family (with doubled sample constant `2 * C`) plus the exact
+analytic tail `∑_{m ≥ p} P_m(1) * (u / n)^m`, bounded by `C * (r / (R * n))^p / (1 - r / (R * n))`. -/
+theorem smallDisk_gevrey_expansion_unconstrained
+    (P : ℕ → Polynomial ℝ) {C R r : ℝ}
+    (hC : 0 < C) (hR : 0 < R) (hr : 0 ≤ r)
+    (hy : 12 * (r / R) * Real.exp (1 / 2) < 1)
+    (hdeg : ∀ m, 1 ≤ m → (P m).natDegree ≤ m)
+    (hsample : ∀ m, 1 ≤ m → ∀ j : ℕ, 1 ≤ j →
+      |(P m).eval (1 / (j : ℝ))| ≤ C * R⁻¹ ^ m)
+    {n p : ℕ} (hn : 1 ≤ n) (hp : 1 ≤ p) {u : ℂ} (hu : ‖u‖ ≤ r) :
+    ‖(1 + ∑' m : ℕ, (((P (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) -
+      (1 + ∑ s ∈ Finset.range p,
+        (∑' m : ℕ, (((P (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s)‖ ≤
+    (4 * (3 * C / (1 - 2 * (r / R))) * (12 * (r / R) * Real.exp (1 / 2)) /
+      (1 - 12 * (r / R) * Real.exp (1 / 2))) *
+      (4 / (n : ℝ)) ^ p * (p.factorial : ℝ) +
+    C * (r / (R * (n : ℝ))) ^ p / (1 - r / (R * (n : ℝ))) := by
+  set v : ℝ := r / R
+  have hv_nonneg : 0 ≤ v := div_nonneg hr hR.le
+  have hv2 : 2 * v < 1 := two_v_lt_one_of_y_lt_one hv_nonneg hy
+  have hv_lt1 : v < 1 := by linarith
+  have hn_pos : (0 : ℝ) < (n : ℝ) := by positivity
+  have hn_ge1 : (1 : ℝ) ≤ (n : ℝ) := by exact_mod_cast hn
+  set ρ : ℝ := r / (R * (n : ℝ))
+  have hρ_eq : ρ = v / (n : ℝ) := by dsimp only [ρ, v]; ring
+  have hρ_nonneg : 0 ≤ ρ := by dsimp only [ρ]; positivity
+  have hρ_le_v : ρ ≤ v := by
+    rw [hρ_eq]
+    exact div_le_self hv_nonneg hn_ge1
+  have hρ_lt1 : ρ < 1 := lt_of_le_of_lt hρ_le_v hv_lt1
+  let Q : ℕ → Polynomial ℝ := fun m => Polynomial.C ((P m).eval 1) * Polynomial.X ^ m
+  let Pt : ℕ → Polynomial ℝ := fun m => P m - Q m
+  have hP_eval1 : ∀ m, 1 ≤ m → |(P m).eval 1| ≤ C * R⁻¹ ^ m := by
+    intro m hm
+    simpa using hsample m hm 1 le_rfl
+  have hPt_deg : ∀ m, 1 ≤ m → (Pt m).natDegree ≤ m := by
+    intro m hm
+    dsimp only [Pt, Q]
+    refine (Polynomial.natDegree_sub_le _ _).trans (max_le (hdeg m hm) ?_)
+    exact (Polynomial.natDegree_C_mul_le _ _).trans (Polynomial.natDegree_X_pow_le m)
+  have hPt_one : ∀ m, 1 ≤ m → (Pt m).eval 1 = 0 := by
+    intro m _
+    simp [Pt, Q]
+  have hPt_sample : ∀ m, 1 ≤ m → ∀ j : ℕ, 1 ≤ j →
+      |(Pt m).eval (1 / (j : ℝ))| ≤ (2 * C) * R⁻¹ ^ m := by
+    intro m hm j hj
+    dsimp only [Pt, Q]
+    rw [Polynomial.eval_sub, Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow,
+      Polynomial.eval_X]
+    have hj_ge1 : (1 : ℝ) ≤ (j : ℝ) := by exact_mod_cast hj
+    have hdiv_le1 : (1 / (j : ℝ)) ≤ 1 := by
+      rw [div_le_one (by positivity)]; exact hj_ge1
+    have hpow_le1 : |(1 / (j : ℝ)) ^ m| ≤ 1 := by
+      rw [abs_of_nonneg (by positivity)]
+      exact pow_le_one₀ (by positivity) hdiv_le1
+    calc
+      |(P m).eval (1 / (j : ℝ)) - (P m).eval 1 * (1 / (j : ℝ)) ^ m|
+          ≤ |(P m).eval (1 / (j : ℝ))| + |(P m).eval 1 * (1 / (j : ℝ)) ^ m| := abs_sub _ _
+      _ = |(P m).eval (1 / (j : ℝ))| + |(P m).eval 1| * |(1 / (j : ℝ)) ^ m| := by rw [abs_mul]
+      _ ≤ C * R⁻¹ ^ m + (C * R⁻¹ ^ m) * 1 :=
+            add_le_add (hsample m hm j hj)
+              (mul_le_mul (hP_eval1 m hm) hpow_le1 (abs_nonneg _) (by positivity))
+      _ = (2 * C) * R⁻¹ ^ m := by ring
+  have hPt_bound := smallDisk_gevrey_expansion Pt (C := 2 * C) (R := R) (r := r)
+    (by positivity) hR hr hy hPt_deg hPt_one hPt_sample hn hp hu
+  -- Summability of sampled series for `Pt` and `Q`
+  have hPt_eval_summ : Summable (fun m : ℕ =>
+      (((Pt (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) := by
+    refine Summable.of_norm (Summable.of_nonneg_of_le (fun _ => norm_nonneg _) (fun m => ?_)
+      ((summable_geometric_of_lt_one hv_nonneg hv_lt1).mul_right v |>.mul_left (2 * C)))
+    simp only [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs]
+    have hs := hPt_sample (m + 1) (Nat.succ_pos m) n hn
+    have hu_pow : ‖u‖ ^ (m + 1) ≤ r ^ (m + 1) := pow_le_pow_left₀ (norm_nonneg u) hu _
+    calc
+      |(Pt (m + 1)).eval (1 / (n : ℝ))| * ‖u‖ ^ (m + 1)
+          ≤ ((2 * C) * R⁻¹ ^ (m + 1)) * r ^ (m + 1) :=
+            mul_le_mul hs hu_pow (by positivity) (by positivity)
+      _ = (2 * C) * (v ^ m * v) := by
+            rw [mul_assoc, ← mul_pow]
+            have hvr : R⁻¹ * r = v := by dsimp only [v]; ring
+            rw [hvr, pow_succ]
+  have hQ_eval_norm : ∀ m : ℕ,
+      ‖(((Q (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)‖ ≤ C * ρ ^ (m + 1) := by
+    intro m
+    dsimp only [Q]
+    rw [Polynomial.eval_mul, Polynomial.eval_C, Polynomial.eval_pow, Polynomial.eval_X]
+    simp only [norm_mul, norm_pow, Complex.norm_real, Real.norm_eq_abs,
+      abs_of_nonneg (by positivity : (0 : ℝ) ≤ 1 / (n : ℝ))]
+    have hs := hP_eval1 (m + 1) (Nat.succ_pos m)
+    have hu_pow : ‖u‖ ^ (m + 1) ≤ r ^ (m + 1) := pow_le_pow_left₀ (norm_nonneg u) hu _
+    calc
+      |(P (m + 1)).eval 1| * (1 / (n : ℝ)) ^ (m + 1) * ‖u‖ ^ (m + 1)
+          ≤ (C * R⁻¹ ^ (m + 1)) * (1 / (n : ℝ)) ^ (m + 1) * r ^ (m + 1) := by gcongr
+      _ = C * ρ ^ (m + 1) := by
+            have hρ3 : R⁻¹ ^ (m + 1) * (1 / (n : ℝ)) ^ (m + 1) * r ^ (m + 1) = ρ ^ (m + 1) := by
+              rw [← mul_pow, ← mul_pow]
+              congr 1; dsimp only [ρ]; ring
+            rw [mul_assoc, mul_assoc, ← mul_assoc (R⁻¹ ^ (m + 1)), hρ3]
+  have hQ_geom : Summable (fun m : ℕ => C * ρ ^ (m + 1)) := by
+    have h1 : Summable (fun m : ℕ => ρ ^ (m + 1)) := by
+      simpa [pow_succ] using (summable_geometric_of_lt_one hρ_nonneg hρ_lt1).mul_right ρ
+    exact h1.mul_left C
+  have hQ_eval_summ : Summable (fun m : ℕ =>
+      (((Q (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) :=
+    Summable.of_norm (Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hQ_eval_norm hQ_geom)
+  -- Profile summability for `Pt` and `Q`
+  have hPt_prof_summ : ∀ s : ℕ,
+      Summable (fun m : ℕ => (((Pt (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) :=
+    fun s => smallDisk_profile_summable Pt (C := 2 * C) (R := R) (r := r)
+      (by positivity) hR hr hu hy hPt_deg hPt_one hPt_sample s
+  have hQ_prof_summ : ∀ s : ℕ,
+      Summable (fun m : ℕ => (((Q (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) := by
+    intro s
+    apply summable_of_ne_finset_zero (s := Finset.range s)
+    intro m hm
+    rw [Finset.mem_range] at hm
+    have hne : s ≠ m + 1 := by omega
+    simp [Q, hne]
+  -- Exact decomposition of the difference
+  have hsplit_eval :
+      (∑' m : ℕ, (((P (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) =
+        (∑' m : ℕ, (((Pt (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) +
+        (∑' m : ℕ, (((Q (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) := by
+    rw [← hPt_eval_summ.tsum_add hQ_eval_summ]
+    refine tsum_congr fun m => ?_
+    have hpe : (P (m + 1)).eval (1 / (n : ℝ)) =
+        (Pt (m + 1)).eval (1 / (n : ℝ)) + (Q (m + 1)).eval (1 / (n : ℝ)) := by
+      simp [Pt]
+    rw [hpe]; push_cast; ring
+  have hsplit_prof : ∀ s : ℕ,
+      (∑' m : ℕ, (((P (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) =
+        (∑' m : ℕ, (((Pt (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) +
+        (∑' m : ℕ, (((Q (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) := by
+    intro s
+    rw [← (hPt_prof_summ s).tsum_add (hQ_prof_summ s)]
+    refine tsum_congr fun m => ?_
+    have hpc : (P (m + 1)).coeff s = (Pt (m + 1)).coeff s + (Q (m + 1)).coeff s := by
+      simp [Pt]
+    rw [hpc]; push_cast; ring
+  -- Evaluate the `Q` partial sum: it equals the first `p - 1` terms of `∑' m, Q_{m+1}(1/n) u^{m+1}`
+  have hQ_prof_val : ∀ s : ℕ,
+      (∑' m : ℕ, (((Q (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s =
+        if 1 ≤ s then (((Q s).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ s else 0 := by
+    intro s
+    by_cases hs : 1 ≤ s
+    · simp only [hs, ↓reduceIte]
+      rw [tsum_eq_single (s - 1)]
+      · have hs1 : s - 1 + 1 = s := by omega
+        rw [hs1]
+        dsimp only [Q]
+        simp only [Polynomial.coeff_C_mul_X_pow, ↓reduceIte, Polynomial.eval_mul, Polynomial.eval_C,
+          Polynomial.eval_pow, Polynomial.eval_X, one_div]
+        push_cast
+        ring
+      · intro m hm
+        have hne : s ≠ m + 1 := by omega
+        simp [Q, hne]
+    · have hs0 : s = 0 := by omega
+      subst hs0
+      have h0 : ¬(1 ≤ 0) := by omega
+      simp only [h0, ↓reduceIte]
+      have hz : (∑' m : ℕ, (((Q (m + 1)).coeff 0 : ℝ) : ℂ) * u ^ (m + 1)) = 0 := by
+        calc
+          (∑' m : ℕ, (((Q (m + 1)).coeff 0 : ℝ) : ℂ) * u ^ (m + 1)) = ∑' _ : ℕ, (0 : ℂ) := by
+            refine tsum_congr fun m => ?_
+            simp [Q]
+          _ = 0 := tsum_zero
+      rw [hz, zero_mul]
+  have hQ_fin_eq :
+      ∑ s ∈ Finset.range p,
+          (∑' m : ℕ, (((Q (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s =
+        ∑ m ∈ Finset.range (p - 1),
+          (((Q (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1) := by
+    obtain ⟨q, rfl⟩ := Nat.exists_eq_succ_of_ne_zero (by omega : p ≠ 0)
+    rw [Finset.sum_range_succ', hQ_prof_val 0]
+    have h0 : ¬(1 ≤ 0) := by omega
+    simp only [h0, ↓reduceIte, add_zero]
+    refine Finset.sum_congr rfl fun m _ => ?_
+    rw [hQ_prof_val (m + 1)]
+    have hm1 : 1 ≤ m + 1 := Nat.succ_le_succ (Nat.zero_le m)
+    simp only [hm1, ↓reduceIte]
+  have hQ_tail_bound :
+      ‖(∑' m : ℕ, (((Q (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) -
+        ∑ s ∈ Finset.range p,
+          (∑' m : ℕ, (((Q (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s‖ ≤
+      C * ρ ^ p / (1 - ρ) := by
+    rw [hQ_fin_eq]
+    have hsub := (eq_sub_of_add_eq' (hQ_eval_summ.sum_add_tsum_nat_add (p - 1))).symm
+    rw [hsub]
+    have hshift_norm : Summable (fun k : ℕ =>
+        ‖(((Q (k + (p - 1) + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (k + (p - 1) + 1)‖) :=
+      (Summable.of_nonneg_of_le (fun _ => norm_nonneg _) hQ_eval_norm hQ_geom).comp_injective
+        (add_left_injective (p - 1))
+    have hshift_geom : Summable (fun k : ℕ => (C * ρ ^ p) * ρ ^ k) :=
+      (summable_geometric_of_lt_one hρ_nonneg hρ_lt1).mul_left _
+    calc
+      ‖∑' k : ℕ, (((Q (k + (p - 1) + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (k + (p - 1) + 1)‖
+          ≤ ∑' k : ℕ, ‖(((Q (k + (p - 1) + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (k + (p - 1) + 1)‖ :=
+            norm_tsum_le_tsum_norm hshift_norm
+      _ ≤ ∑' k : ℕ, (C * ρ ^ p) * ρ ^ k := by
+            refine hshift_norm.tsum_le_tsum (fun k => ?_) hshift_geom
+            refine (hQ_eval_norm (k + (p - 1))).trans_eq ?_
+            have hexp : k + (p - 1) + 1 = p + k := by omega
+            rw [hexp, pow_add]; ring
+      _ = (C * ρ ^ p) * (1 - ρ)⁻¹ := by
+            rw [tsum_mul_left, tsum_geometric_of_lt_one hρ_nonneg hρ_lt1]
+      _ = C * ρ ^ p / (1 - ρ) := by rw [div_eq_mul_inv]
+  have hdiff_split :
+      (1 + ∑' m : ℕ, (((P (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) -
+        (1 + ∑ s ∈ Finset.range p,
+          (∑' m : ℕ, (((P (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s) =
+      ((1 + ∑' m : ℕ, (((Pt (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) -
+        (1 + ∑ s ∈ Finset.range p,
+          (∑' m : ℕ, (((Pt (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s)) +
+      ((∑' m : ℕ, (((Q (m + 1)).eval (1 / (n : ℝ)) : ℝ) : ℂ) * u ^ (m + 1)) -
+        ∑ s ∈ Finset.range p,
+          (∑' m : ℕ, (((Q (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s) := by
+    have hsum_add :
+        ∑ s ∈ Finset.range p,
+            (∑' m : ℕ, (((P (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s =
+          (∑ s ∈ Finset.range p,
+            (∑' m : ℕ, (((Pt (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s) +
+          (∑ s ∈ Finset.range p,
+            (∑' m : ℕ, (((Q (m + 1)).coeff s : ℝ) : ℂ) * u ^ (m + 1)) * ((n : ℂ)⁻¹) ^ s) := by
+      rw [← Finset.sum_add_distrib]
+      refine Finset.sum_congr rfl fun s _ => ?_
+      rw [hsplit_prof s, add_mul]
+    rw [hsplit_eval, hsum_add]
+    ring
+  rw [hdiff_split]
+  refine (norm_add_le _ _).trans ?_
+  have hPt_rew :
+      (2 * (3 * (2 * C) / (1 - 2 * (r / R))) * (12 * (r / R) * Real.exp (1 / 2)) /
+        (1 - 12 * (r / R) * Real.exp (1 / 2))) *
+        (4 / (n : ℝ)) ^ p * (p.factorial : ℝ) =
+      (4 * (3 * C / (1 - 2 * (r / R))) * (12 * (r / R) * Real.exp (1 / 2)) /
+        (1 - 12 * (r / R) * Real.exp (1 / 2))) *
+        (4 / (n : ℝ)) ^ p * (p.factorial : ℝ) := by ring
+  rw [hPt_rew] at hPt_bound
+  exact add_le_add hPt_bound hQ_tail_bound
 
 end Mathematics212

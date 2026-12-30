@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Executable mathematical probes for the reciprocal Taylor remainder regimes and tightened bounds."""
+"""Executable mathematical probes for the reciprocal Taylor remainder regimes and sharp 27L bounds."""
 from decimal import Decimal, localcontext
 from fractions import Fraction as Q
-from math import comb, factorial
+from math import ceil, comb, exp, factorial, gamma
 import unittest
 
 
@@ -33,7 +33,8 @@ def dec(x):
 
 
 class ReciprocalTaylorRemainderProbes(unittest.TestCase):
-    def test_boundary_and_beyond_with_signed_polynomials(self):
+    def test_boundary_and_beyond_with_signed_polynomials_sharp_4L(self):
+        # Sharp V. A. Markov 1892 interior bound yields (4L)^p across the entire window [0, 1/(Lm)].
         count = 0
         with localcontext() as ctx:
             ctx.prec = 70
@@ -49,7 +50,7 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
                             self.assertEqual(r, integral_remainder(coeffs, p, x))
                             rhs = (
                                 (Decimal(2 * m) / Decimal(L).sqrt()).exp()
-                                * dec(B) * Decimal((8 * L) ** p * m ** (3 * p))
+                                * dec(B) * Decimal((4 * L) ** p * m ** (3 * p))
                                 / Decimal(factorial(2 * p) * n**p)
                             )
                             self.assertLessEqual(dec(abs(r)), rhs)
@@ -70,7 +71,7 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
         self.assertEqual(Q(1, L * m), Q(1, 6))
 
     def test_large_degree_scaled_bound_exact_with_4L_endpoint(self):
-        # Tightened large-degree bound using the 4L endpoint Markov factor at t = 0.
+        # Large-degree bound using the 4L endpoint Markov factor at t = 0.
         count = 0
         for m in range(1, 9):
             coeffs = [Q((-1) ** s * (s + 1), m + 1) for s in range(m + 1)]
@@ -89,7 +90,7 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
                         count += 1
         self.assertGreater(count, 500)
 
-    def test_tight_mixed_factorials_and_54L_three_regime_collapse(self):
+    def test_tight_mixed_factorials_and_27L_three_regime_collapse(self):
         # Tightened binomial bounds: comb(p + 2s, p) <= 3^p * (9/4)^s and comb(3s, s) <= (27/4)^s.
         for p in range(1, 18):
             self.assertLessEqual(comb(3 * p, p), Q(27, 4) ** p)
@@ -101,21 +102,29 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
                 )
             for sigma in (Q(0), Q(1, 2), Q(9, 10)):
                 d = 1 - sigma
-                # Three regime coefficients relative to Phi = (1/d) * (54/d^3)^p * p!:
-                # small-degree: (8 * 27/4)^p = 54^p -> weight 1
-                # sample term: (1 / d^(p+1)) * p! <= (1/54)^p * Phi <= (1/54) * Phi
-                # truncation sum: (3/d)^p * sum_{s<p} (9/d^2)^s / d * p! < (1/8) * (27/d^3)^p / d * p! <= (1/16) * Phi
+                # Three regime coefficients relative to Phi = (1/d) * (27/d^3)^p * p!:
+                # small-degree: (4 * 27/4)^p = 27^p -> weight 1
+                # sample term: (1 / d^(p+1)) * p! <= (1/27)^p * Phi <= (1/27) * Phi
+                # truncation sum: (3/d)^p * sum_{s<p} (9/d^2)^s / d * p! < (1/8) * (27/d^3)^p / d * p! = (1/8) * Phi
                 b = Q(9, 1) / d**2
                 self.assertGreaterEqual(b, 9)
                 trunc_sum = sum((b**s for s in range(p)), Q(0))
                 self.assertLess(trunc_sum, b**p / 8)
-                total_prefactor = Q(1) + Q(1, 54) + Q(1, 16)
-                self.assertEqual(total_prefactor, Q(467, 432))
+                total_prefactor = Q(1) + Q(1, 27) + Q(1, 8)
+                self.assertEqual(total_prefactor, Q(251, 216))
                 self.assertLess(total_prefactor, Q(7, 6))
 
-    def test_infinite_nonzero_weighted_family_and_tightened_54L_majorant(self):
+        # General alpha > 0 three-regime collapse: 1 + 1/4 + 1/3 = 19/12,
+        # and ceiling-Gamma bound ceil(x)! <= (x + 1) Gamma(x + 1) <= e^x Gamma(x + 1).
+        self.assertEqual(Q(1) + Q(1, 4) + Q(1, 3), Q(19, 12))
+        for x in (0.0, 0.25, 0.5, 1.0, 1.7, 3.3, 6.8):
+            k = ceil(x)
+            self.assertLessEqual(factorial(k), (x + 1.0) * gamma(x + 1.0) + 1e-12)
+            self.assertLessEqual((x + 1.0) * gamma(x + 1.0), exp(x) * gamma(x + 1.0) + 1e-12)
+
+    def test_infinite_nonzero_weighted_family_and_sharp_27L_majorant(self):
         # P_m = 2^(-m) X^m satisfies the hypotheses with C = 1, R = 2.
-        # Verify exact infinite geometric tail against the tightened (7C/6d)*(54L/d^3)^p * p!/n^p bound.
+        # Verify exact infinite geometric tail against the sharp (7C/6d)*(27L/d^3)^p * p!/n^p bound.
         L, R, radius = 16, Q(2), Q(1, 2)
         with localcontext() as ctx:
             ctx.prec = 70
@@ -131,7 +140,7 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
                     self.assertEqual(exact - partial, q**41 / (1 - q))
                     bound = (
                         (Decimal(7) / (Decimal(6) * d))
-                        * (Decimal(54 * L) / d**3) ** p
+                        * (Decimal(27 * L) / d**3) ** p
                         * Decimal(factorial(p))
                         / Decimal(n**p)
                     )
@@ -140,7 +149,7 @@ class ReciprocalTaylorRemainderProbes(unittest.TestCase):
                         coeffs = [Q(0)] * m + [R ** (-m)]
                         lhs = dec(n**p * abs(remainder(coeffs, p, Q(1, n))) * radius**m)
                         small = (
-                            Decimal((8 * L) ** p * m ** (3 * p))
+                            Decimal((4 * L) ** p * m ** (3 * p))
                             / Decimal(factorial(2 * p))
                             * sigma**m
                         )

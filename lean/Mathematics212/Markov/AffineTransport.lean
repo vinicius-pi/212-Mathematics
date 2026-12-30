@@ -1,23 +1,103 @@
-import Mathematics212.MarkovChebyshevEndpoint
-import Mathematics212.MarkovFactorialNormalization
-import Mathematics212.MarkovAffineTransport
+import Mathematics212.Markov.Endpoint
 import Mathlib.RingTheory.Polynomial.Chebyshev
+import Mathlib.Tactic
 
 /-!
-# Endpoint and Exterior Chebyshev–Markov Inequalities and Reciprocal Transport
+# Affine Derivative Transport and General Endpoint / Exterior Markov Bounds
 
-Generalizes the pinned-Mathlib Chebyshev extremal theorem from normalized
-polynomials on `[-1, 1]` to:
-1. Arbitrary supremum bounds `B ≥ 0` on `[-1, 1]`;
-2. Both endpoints `±1` and the full exterior `|x| ≥ 1`;
-3. Closed-form `(∏_{j < s} (m^2 - j^2)) / (2s - 1)!!` endpoint derivative bounds;
-4. Unconditional `(2*s)!`-normalized Taylor-coefficient bounds at `t = 0` for any
-   polynomial bounded on `[0, 1 / (L * m)]`.
+Combines exact affine transport of iterated polynomial derivatives with the
+scaled Chebyshev–Markov endpoint and exterior inequalities:
+1. `(P ∘ (a * X + b))^(s) = a^s * (P^(s) ∘ (a * X + b))` and interval transport.
+2. Closed-form `(∏_{j < s} (m^2 - j^2)) / (2s - 1)!!` endpoint formula for `T_m^(s)(1)`.
+3. Scaled exterior Chebyshev growth `|P(x)| ≤ B * T_m(|x|)` (`|x| ≥ 1`) and
+   two-sided endpoint Markov bounds at `±1`.
+4. Unconditional `(2s)!`-normalized Taylor-coefficient bounds at `t = 0` and on
+   `[0, Δ]` / `[0, 1 / (L * m)]`.
 -/
 
 namespace Mathematics212
 
 open Polynomial
+
+section AffineChainRule
+
+/-- Iterated polynomial chain rule for any polynomial with constant derivative. -/
+theorem iterate_derivative_comp_const_slope
+    (P q : Polynomial ℝ) (a : ℝ)
+    (hq : Polynomial.derivative q = Polynomial.C a) (s : ℕ) :
+    (Polynomial.derivative^[s]) (P.comp q) =
+      Polynomial.C (a ^ s) * ((Polynomial.derivative^[s]) P).comp q := by
+  induction s with
+  | zero =>
+      simp
+  | succ s ih =>
+      rw [Function.iterate_succ_apply']
+      rw [ih]
+      rw [Polynomial.derivative_C_mul]
+      rw [Polynomial.derivative_comp]
+      rw [hq]
+      rw [Function.iterate_succ_apply']
+      rw [pow_succ]
+      rw [← mul_assoc, ← Polynomial.C_mul]
+
+/-- Explicit affine transport of the `s`-th formal polynomial derivative. -/
+theorem iterate_derivative_affine_comp
+    (P : Polynomial ℝ) (a b : ℝ) (s : ℕ) :
+    (Polynomial.derivative^[s])
+        (P.comp (Polynomial.C a * Polynomial.X + Polynomial.C b)) =
+      Polynomial.C (a ^ s) *
+        ((Polynomial.derivative^[s]) P).comp
+          (Polynomial.C a * Polynomial.X + Polynomial.C b) := by
+  apply iterate_derivative_comp_const_slope P
+    (Polynomial.C a * Polynomial.X + Polynomial.C b) a
+  simp [Polynomial.derivative_add]
+
+/-- Evaluated affine derivative identity. -/
+theorem iterate_derivative_affine_eval
+    (P : Polynomial ℝ) (a b x : ℝ) (s : ℕ) :
+    ((Polynomial.derivative^[s])
+        (P.comp (Polynomial.C a * Polynomial.X + Polynomial.C b))).eval x =
+      a ^ s * ((Polynomial.derivative^[s]) P).eval (a * x + b) := by
+  rw [iterate_derivative_affine_comp]
+  simp [Polynomial.eval_mul, Polynomial.eval_comp]
+
+/-- The affine map `t ↦ 2 * k * t - 1` sends `[0, 1 / k]` into `[-1, 1]` for `k > 0`. -/
+theorem markov_affine_interval_image
+    (k t : ℝ) (hk : 0 < k) (ht : t ∈ Set.Icc (0 : ℝ) (1 / k)) :
+    2 * k * t - 1 ∈ Set.Icc (-1 : ℝ) 1 := by
+  rcases Set.mem_Icc.mp ht with ⟨h0, h1⟩
+  have hcancel : k * (1 / k) = 1 := by
+    field_simp [ne_of_gt hk]
+  have hkt : k * t ≤ 1 := by
+    have hmul := mul_le_mul_of_nonneg_left h1 (le_of_lt hk)
+    simpa only [hcancel] using hmul
+  change -1 ≤ 2 * k * t - 1 ∧ 2 * k * t - 1 ≤ 1
+  constructor
+  · nlinarith [mul_nonneg (le_of_lt hk) h0]
+  · nlinarith
+
+/-- Transports an `s`-th derivative bound for `Q` on `[-1, 1]` to a `(2 * k)^s * M`
+bound for `Q ∘ (2 * k * X - 1)` on `[0, 1 / k]`. -/
+theorem markov_affine_interval_bound_transfer
+    (Q : Polynomial ℝ) (k M : ℝ) (s : ℕ)
+    (hk : 0 < k)
+    (hbound : ∀ y ∈ Set.Icc (-1 : ℝ) 1,
+      |((Polynomial.derivative^[s]) Q).eval y| ≤ M)
+    (t : ℝ) (ht : t ∈ Set.Icc (0 : ℝ) (1 / k)) :
+    |((Polynomial.derivative^[s])
+        (Q.comp (Polynomial.C (2 * k) * Polynomial.X + Polynomial.C (-1)))).eval t|
+      ≤ (2 * k) ^ s * M := by
+  have hmem := markov_affine_interval_image k t hk ht
+  have hmem' : (2 * k) * t + -1 ∈ Set.Icc (-1 : ℝ) 1 := by
+    simpa only [sub_eq_add_neg] using hmem
+  have hscale : 0 ≤ (2 * k) ^ s := pow_nonneg (by positivity) _
+  have hEval := iterate_derivative_affine_eval Q (2 * k) (-1) t s
+  rw [hEval, abs_mul, abs_of_nonneg hscale]
+  exact mul_le_mul_of_nonneg_left (hbound _ hmem') hscale
+
+end AffineChainRule
+
+section GeneralEndpointAndExterior
 
 private lemma degree_comp_linear_le (P : Polynomial ℝ) (m : ℕ) (a b : ℝ)
     (hdeg : P.degree ≤ m) :
@@ -269,10 +349,10 @@ theorem markov_reciprocal_endpoint_factorial_bound
     ring
   rw [hscale]
 
-/-- Uniform Taylor-coefficient bound on the reciprocal interval. At each point,
-translate or reflect a half-length segment to start at zero and apply the endpoint
-bound with parameter `2 * L`. This loses `2^s`, but retains `(2*s)!`; it does not
-assert the sharp higher-order interior Markov inequality. -/
+/-- Uniform Taylor-coefficient bound on the reciprocal interval via half-interval
+reflection (`8 * L` scale). For the sharp `4 * L` interior bound on all of
+`[0, 1 / (L * m)]`, see `markov_zero_interval_sharp_factorial_bound` in
+`Mathematics212.Markov.HigherInterior`. -/
 theorem markov_reciprocal_interval_factorial_bound
     (P : Polynomial ℝ) (m s : ℕ) {L M x : ℝ}
     (hm : 0 < m) (hs : s ≤ m) (hL : 0 < L) (hM : 0 ≤ M)
@@ -291,5 +371,7 @@ theorem markov_reciprocal_interval_factorial_bound
       show 3 * s = s + 2 * s by omega, pow_add]
     ring
   rw [hscale]
+
+end GeneralEndpointAndExterior
 
 end Mathematics212
