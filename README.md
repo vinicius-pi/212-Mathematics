@@ -12,10 +12,9 @@ with matching Gevrey-$\alpha$ sharpness witnessed by $P_m(t) = R^{-m}\prod_{j=1}
 
 ## Contents
 
-- **Paper:** [`paper/main.tex`](paper/main.tex) ([PDF](paper/main.pdf) · superseded v1: [`aiXiv:2611.01893`](https://aixiv.online/abs/2611.01893)).
+- **Paper:** [`paper/main.tex`](paper/main.tex) ([`paper/main.pdf`](paper/main.pdf)).
 - **Lean 4 library:** [`lean/`](lean/) (Lean 4.34 / Mathlib4, verified with `leanchecker`) and [interactive blueprint](https://vinicius-pi.github.io/212-Mathematics/blueprint/).
-- **Applied companion:** V. M. Pimenta, *Reciprocal Gevrey-1 Asymptotics, Hybrid Majorants, and Newton Shift Structure for a Second-Difference Logarithmic Recurrence* ([`aiXiv:2611.02366`](https://aixiv.online/abs/2611.02366)).
-- **Legacy archive:** [`legacy/`](legacy/) preserves the `v1.0.x` analytic-number-theory companions and Rocq envelope (excluded from the default build; coprime Möbius modules are superseded by [`vinicius-pi/moebius-energy-lean`](https://github.com/vinicius-pi/moebius-energy-lean)).
+- **Legacy archive:** [`legacy/`](legacy/) preserves the `v1.0.x` monolithic draft, analytic-number-theory companions, and Rocq envelope (excluded from the default build; coprime Möbius modules are superseded by [`vinicius-pi/moebius-energy-lean`](https://github.com/vinicius-pi/moebius-energy-lean)).
 
 ## Verification
 

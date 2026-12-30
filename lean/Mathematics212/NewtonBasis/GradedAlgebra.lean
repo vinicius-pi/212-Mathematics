@@ -15,6 +15,10 @@ and the forward-difference coordinate expansion on `V_m`, and show that the weig
 `‖P‖_m = ∑_{a=1}^m |b_a| * (a! * (a+1)!) / (m! * (m+1)!)`
 is submultiplicative with universal constant `exp (1/4)`:
 `‖P * Q‖_{i+j} ≤ exp (1/4) * ‖P‖_i * ‖Q‖_j`.
+
+This graded algebra structure accompanies the forward-difference expansion in
+`Mathematics212.Gevrey.SmallDiskNewton` and supports bilinear recurrence
+applications beyond the core manuscript.
 -/
 
 noncomputable section

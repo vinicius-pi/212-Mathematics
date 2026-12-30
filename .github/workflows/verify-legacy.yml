@@ -37,7 +37,11 @@ jobs:
           axiom-audit: "true"
           axiom-audit-root: "Mathematics212Legacy"
           axiom-audit-allow: "propext,Classical.choice,Quot.sound"
-          leanchecker: "true"
+          leanchecker: "false"
+
+      - name: Run leanchecker on Mathematics212Legacy
+        working-directory: legacy/companions
+        run: lake env leanchecker Mathematics212Legacy
 
   verify-legacy-rocq:
     runs-on: ubuntu-latest

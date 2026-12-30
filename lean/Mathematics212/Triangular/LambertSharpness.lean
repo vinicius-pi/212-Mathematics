@@ -10,7 +10,7 @@ import Mathlib.Tactic
 # Sharp Lambert-W Radius Loss Under Triangular Finite Reciprocal Sampling
 
 This module formalizes the sharp asymptotic growth of the worst-case shrinking-disk
-norm `triangularMaxNorm m d` from `Mathematics212.TriangularLagrange`:
+norm `triangularMaxNorm m d` from `Mathematics212.Triangular.LagrangeExtremizer`:
 
 1. Defines `triangularLossConst : ℝ` as the unique `w > 0` solving `w * exp w = exp (-1)`,
    and establishes `0.27 < w < 0.29`.

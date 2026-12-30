@@ -1608,8 +1608,9 @@ lemma exp_half_le_33_div_20 : Real.exp (1 / 2) ≤ 33 / 20 := by
   have hpos : 0 < Real.exp (1 / 2) := Real.exp_pos _
   nlinarith
 
-/-- **Explicit numerical corollary** for `(C, R, r) = (9/20, 53/100, 1/40)`:
-`‖q_n(u) - 1 - ∑_{s < p} F_s(u) n^{-s}‖ ≤ 50 * (4 / n)^p * p!`. -/
+/-- Numerical specialization of `smallDisk_gevrey_expansion` at the parameter triple
+`(C, R, r) = (9/20, 53/100, 1/40)` arising in the companion logarithmic-recurrence
+application: `‖q_n(u) - 1 - ∑_{s < p} F_s(u) n^{-s}‖ ≤ 50 * (4 / n)^p * p!`. -/
 theorem smallDisk_gevrey_expansion_explicit
     (P : ℕ → Polynomial ℝ)
     (hdeg : ∀ m, 1 ≤ m → (P m).natDegree ≤ m)

@@ -50,7 +50,7 @@ Let $\alpha > 0$ and $C, R > 0$, and suppose $(P_m)_{m \ge 0}$ is a sequence of 
 \section{Introduction}
 \label{sec:intro}
 
-Recovering analytic data or high-order derivatives of polynomials from discrete samples is notoriously unstable on equispaced grids: Runge's phenomenon and the impossibility theorem of Platte, Trefethen, and Kuijlaars~\cite{platte2011} (refined by Adcock, Platte, and Shadrin~\cite{adcock2019}) show that linear oversampling cannot avert exponential amplification. On reciprocal grids $\{k^{-\alpha} : k \ge 1\}$ ($\alpha > 0$), a sharper dichotomy emerges.
+Recovering analytic data or high-order derivatives of polynomials from discrete samples is notoriously unstable on equispaced grids: Runge's phenomenon and the impossibility theorem of Platte, Trefethen, and Kuijlaars~\cite{platte2011} (refined by Adcock, Platte, and Shadrin~\cite{adcock2019}) show that linear oversampling cannot avert exponential amplification. On reciprocal grids $\{k^{-\alpha} : k \ge 1\}$ ($\alpha > 0$), the behavior splits sharply between finite triangular arrays and full sequences.
 
 Suppose $(P_m)_{m \ge 0}$ is a sequence of real polynomials with $\deg P_m \le m$ obeying a geometric sample envelope $|P_m(k^{-\alpha})| \le C R^{-m}$ ($C, R > 0$), and form the sampled generating series
 \[
@@ -93,17 +93,13 @@ Then:
 
 The expansion~\eqref{eq:main-gevrey-alpha} is genuinely asymptotic in $n^{-\alpha}$: at fixed $n$, the remainder bound grows like $\Gamma(\alpha p + 1)$ as $p \to \infty$, with optimal truncation near $p \asymp n / H_r^{1/\alpha}$ achieving exponentially small error in $n$. By phase rotation ($t \mapsto \RePart(e^{i\theta} P_m(t))$) and the integral form of Taylor's remainder, all bounds in Theorem~\ref{thm:main} extend verbatim to complex polynomials $P_m \in \C[X]$ without losing a single constant (Corollary~\ref{cor:explicit-rate-complex}). Optimizing the window scale $L$ as a function of $\delta := 1 - r/R$ yields the explicit boundary rate $H_r = O_\alpha(\delta^{-(2+3\alpha)})$; for $\alpha = 1$, taking $L = \lceil 25/\delta^2 \rceil$ gives $H_r \le 3250/\delta^5$.
 
-\medskip
-\noindent\textbf{Why Gevrey-$\alpha$?}
-The origin of the factorial growth $\Gamma(\alpha p + 1)$ can be seen in a single line of scaling. Fix $L \ge 1$ and zoom in to the shrinking window $[0, (Lm)^{-\alpha}]$. Because $P_m'$ has at most $m - 1$ real roots, Rolle's theorem forbids $|P_m|$ from exceeding $B_m = C R^{-m}$ on more than $m - 1$ open grid gaps $((j+1)^{-\alpha}, j^{-\alpha})$ inside $[0, (Lm)^{-\alpha}]$. Even if the polynomial violates its bound on the $m$ widest gaps nearest the right endpoint, the good set $E = \{t \in [0, (Lm)^{-\alpha}] : |P_m(t)| \le B_m\}$ retains measure at least $((L+1)m)^{-\alpha}$, a fraction $(1 + 1/L)^{-\alpha}$ of the window. Remez's inequality therefore controls $|P_m|$ uniformly on $[0, (Lm)^{-\alpha}]$ up to a small exponential factor $e^{c_\alpha m/\sqrt{L}}$. Next, V.~A. Markov's inequality~\cite{markov1889,markov1892,duffinschaeffer1941} bounds the $s$-th derivative of a degree-$m$ polynomial on $[-1, 1]$ by $O(m^{2s}/(2s - 1)!!)$; rescaling to $[0, (Lm)^{-\alpha}]$ multiplies each derivative by $O((Lm)^\alpha)$, lifting the Taylor estimate to $O((4L^\alpha)^s m^{(2+\alpha)s}/(2s)!)$ uniformly across the window. Summing $m^{(2+\alpha)s} \sigma^m$ over degree $m$ generates $\Gamma((2+\alpha)s + 1)$, and the ratio
+The origin of the Gevrey-$\alpha$ scaling $\Gamma(\alpha p + 1)$ can be read off in one line. Fix $L \ge 1$ and zoom in to the shrinking window $[0, (Lm)^{-\alpha}]$. Because $P_m'$ has at most $m - 1$ real roots, Rolle's theorem forbids $|P_m|$ from exceeding $B_m = C R^{-m}$ on more than $m - 1$ open grid gaps $((j+1)^{-\alpha}, j^{-\alpha})$ inside $[0, (Lm)^{-\alpha}]$. Even if the polynomial violates its bound on the $m$ widest gaps nearest the right endpoint, the good set $E = \{t \in [0, (Lm)^{-\alpha}] : |P_m(t)| \le B_m\}$ retains measure at least $((L+1)m)^{-\alpha}$, a fraction $(1 + 1/L)^{-\alpha}$ of the window. Remez's inequality therefore controls $|P_m|$ uniformly on $[0, (Lm)^{-\alpha}]$ up to a small exponential factor $e^{c_\alpha m/\sqrt{L}}$. Next, V.~A. Markov's inequality~\cite{markov1889,markov1892,duffinschaeffer1941} bounds the $s$-th derivative of a degree-$m$ polynomial on $[-1, 1]$ by $O(m^{2s}/(2s - 1)!!)$; rescaling to $[0, (Lm)^{-\alpha}]$ multiplies each derivative by $O((Lm)^\alpha)$, lifting the Taylor estimate to $O((4L^\alpha)^s m^{(2+\alpha)s}/(2s)!)$ uniformly across the window. Summing $m^{(2+\alpha)s} \sigma^m$ over degree $m$ generates $\Gamma((2+\alpha)s + 1)$, and the ratio
 \[
   \frac{\Gamma((2+\alpha)s + 1)}{(2s)!} \asymp c_\alpha^s\, \Gamma(\alpha s + 1)
 \]
 is precisely Gevrey-$\alpha$ growth (for $\alpha = 1$, $(3s)!/(2s)! = \binom{3s}{s} s! \le (27/4)^s s!$). To pass from coefficient bounds to the remainder~\eqref{eq:main-gevrey-alpha}, we split the sum over $m$ at the threshold $Lm = n$: when $Lm \le n$, the sample point $n^{-\alpha}$ sits inside our Remez--Markov window $[0, (Lm)^{-\alpha}]$ and Taylor's remainder formula applies directly; when $n < Lm$, trading powers of $n^\alpha$ for powers of $(Lm)^\alpha$ controls the sample value and the truncated Taylor polynomial separately.
 
-\medskip
-\noindent\textbf{Formal verification.}
-The main theorems of this paper, together with the supporting Remez, Bernstein, and Markov inequalities (including Duffin and Schaeffer's proof of V.~A. Markov's sharp higher-order interior inequality), have been formally verified in Lean~4 (joining recent formalizations of Remez-type bounds such as~\cite{greilhuber2026}). The formal library and its dependency blueprint are archived alongside the source repository.
+All main theorems of this paper, together with the supporting Remez, Bernstein--van der Corput--Schaake~\cite{bernstein1912,vandercorput1935,vandercorput1936}, and A.~A. and V.~A. Markov inequalities, have been formally verified in Lean~4; the formal library and dependency blueprint are archived alongside the source repository. See also~\cite{greilhuber2026} for a recent Lean~4 formalization of multivariate Remez-type inequalities.
 
 
 
@@ -455,7 +451,7 @@ Evaluating at $x = 1$ yields $(2j + 1) T_m^{(j+1)}(1) = (m^2 - j^2) T_m^{(j)}(1)
 \label{eq:cheb-deriv-one}
   T_m^{(s)}(1) = \frac{\prod_{j=0}^{s-1}(m^2 - j^2)}{(2s - 1)!!}.
 \end{equation}
-Extending the endpoint bound $|P^{(s)}(\pm 1)| \le B\,T_m^{(s)}(1)$ to every interior point $x \in [-1, 1]$ is V.~A. Markov's theorem~\cite{markov1892}, proved concisely via Chebyshev-node majorization by Duffin and Schaeffer~\cite{duffinschaeffer1941} (and formally verified in full in our companion Lean~4 library, together with A.~A. Markov's $s = 1$ bound~\cite{markov1889} and the van der Corput--Schaake form of Bernstein's inequality~\cite{bernstein1912,vandercorput1935,vandercorput1936}). This establishes~\eqref{eq:markov-interior}.
+Extending the endpoint bound $|P^{(s)}(\pm 1)| \le B\,T_m^{(s)}(1)$ to every interior point $x \in [-1, 1]$ is V.~A. Markov's theorem~\cite{markov1892}, proved via Chebyshev-node majorization by Duffin and Schaeffer~\cite{duffinschaeffer1941}; this establishes~\eqref{eq:markov-interior}.
 
 \emph{Part (2).} Let $h > 0$, let $x \in [0, h]$, and suppose $|P(t)| \le M$ on $[0, h]$. If $s > m$, then $P^{(s)} \equiv 0$ and~\eqref{eq:markov-window} is trivial; assume $0 \le s \le m$. Set $Q(y) := P\bigl(\frac{h}{2}(y + 1)\bigr)$ and $y_0 := \frac{2x}{h} - 1 \in [-1, 1]$. Then $\deg Q \le m$, $|Q(y)| \le M$ on $[-1, 1]$, and $Q^{(s)}(y_0) = (h/2)^s P^{(s)}(x)$. Applying~\eqref{eq:markov-interior} at $y_0$ and using $\prod_{j=0}^{s-1}(m^2 - j^2) \le m^{2s}$ together with $2^s s!\, (2s - 1)!! = (2s)!$ yields
 \begin{equation}
@@ -978,7 +974,7 @@ For each $k \ge 1$ and $|u| \le r$, define the coordinate power series
 \[
   G_k(t, u) := e_k(t) \sum_{m=k}^\infty a_{m,k}\, u^m t^{m-k} = \sum_{s=0}^\infty c_{k,s}(u)\, t^s.
 \]
-We bound the $\ell^1$-majorant of $G_k(\cdot, u)$ on $|t| \le 1/k$ directly without Cauchy's integral formula. First, because $e_k(t) = \prod_{h=1}^k (1 - ht)$ has coefficients of alternating sign $(-1)^j$,
+We bound the $\ell^1$-norm of the coefficients of $G_k(\cdot, u)$ on $|t| \le 1/k$ directly. First, because $e_k(t) = \prod_{h=1}^k (1 - ht)$ has coefficients of alternating sign $(-1)^j$,
 \[
   \sum_{j=0}^k |[X^j]e_k|\, k^{-j} = e_k(-1/k) = \prod_{h=1}^k \left(1 + \frac{h}{k}\right) \le 2^k.
 \]
