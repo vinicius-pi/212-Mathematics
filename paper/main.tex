@@ -46,7 +46,7 @@
 \begin{document}
 
 \begin{abstract}
-Let $\alpha,C,R>0$ and let $P_m$ be real polynomials of degree at most $m$ satisfying $|P_m(k^{-\alpha})|\le C R^{-m}$ for every $m\ge0$ and $k\ge1$. We prove that $q_n(u)=\sum_{m\ge0}P_m(n^{-\alpha})u^m$ has a uniform Gevrey-$\alpha$ expansion in $n^{-\alpha}$ on each closed subdisk of $|u|<R$. Its coefficients $A_s(u)=\sum_{m\ge0}([X^s]P_m)u^m$ are holomorphic there. The product $R^{-m}\prod_{j=1}^m(1-j^\alpha t)$ shows that no smaller Gevrey order suffices. For $\alpha=1$ and $d=1-(r/R)e^{2/\sqrt L}>0$, the error after $p$ terms on $|u|\le r$ is at most $(7C/6d)(27L/d^3)^p p!/n^p$. If only the first $m+1$ reciprocal samples are bounded, the sharp guaranteed radius for $A_0$ falls to $Rw$, where $we^w=e^{-1}$. The accompanying Lean~4 library proves the real-family remainder and holomorphy results, the reciprocal estimates for complex families, the coefficient lower bounds and the triangular growth limits.
+Let $\alpha,C,R>0$ and let $P_m$ be real polynomials of degree at most $m$ satisfying $|P_m(k^{-\alpha})|\le C R^{-m}$ for every $m\ge0$ and $k\ge1$. We prove that $q_n(u)=\sum_{m\ge0}P_m(n^{-\alpha})u^m$ has a uniform Gevrey-$\alpha$ expansion in $n^{-\alpha}$ on each closed subdisk of $|u|<R$. Its coefficients $A_s(u)=\sum_{m\ge0}([X^s]P_m)u^m$ are holomorphic there. The product $R^{-m}\prod_{j=1}^m(1-j^\alpha t)$ shows that no smaller Gevrey order suffices. For $\delta=1-r/R$, the smallest possible uniform Gevrey base has order $\delta^{-(2+\alpha)}$ as $r\uparrow R$, even with an unrestricted radius-dependent prefactor. At $\alpha=1$ the error after $p$ terms is at most $(\sqrt3\,C/\delta)(27/(2\delta^3))^p p!/n^p$. If only the first $m+1$ reciprocal samples are bounded, the sharp guaranteed radius for $A_0$ falls to $Rw$, where $we^w=e^{-1}$. Lean~4 verifies the expansion with weaker constants and the triangular growth limits. The sharp boundary exponent is proved here analytically.
 \end{abstract}
 
 \maketitle
@@ -95,7 +95,7 @@ Then:
 \end{enumerate}
 \end{theorem}
 
-By Stirling's formula, taking $p\sim n/(\alpha H_r^{1/\alpha})$ in~\eqref{eq:main-gevrey-alpha} gives exponentially small error as $n\to\infty$. By phase rotation ($t \mapsto \RePart(e^{i\theta} P_m(t))$) and the integral form of Taylor's remainder, all bounds in Theorem~\ref{thm:main} extend verbatim to complex polynomials $P_m \in \C[X]$ with the same constants (Corollary~\ref{cor:explicit-rate-complex}). Choosing the window scale $L$ as a function of $\delta := 1 - r/R$ yields the explicit boundary rate $H_r = O_\alpha(\delta^{-(2+3\alpha)})$; for $\alpha = 1$, taking $L = \lceil 25/\delta^2 \rceil$ gives $H_r \le 3250/\delta^5$.
+By Stirling's formula, taking $p\sim n/(\alpha H_r^{1/\alpha})$ in~\eqref{eq:main-gevrey-alpha} gives exponentially small error as $n\to\infty$. By phase rotation ($t \mapsto \RePart(e^{i\theta} P_m(t))$) and the integral form of Taylor's remainder, all bounds in Theorem~\ref{thm:main} extend verbatim to complex polynomials $P_m \in \C[X]$ with the same constants (Corollary~\ref{cor:explicit-rate-complex}). The window argument gives a base of order $\delta^{-(2+3\alpha)}$ for $\delta=1-r/R$. Theorem~\ref{thm:boundary} reduces the power to $2+\alpha$ and proves its optimality for real and complex families. For the upper bound we select ranks recursively to preserve the relative separation of Chebyshev extrema. For the lower bound we average products of grid factors and Chebyshev polynomials over all degree splits. This allows one family to test every radius and every Taylor order.
 
 To see where the Gevrey order comes from, fix an integer $L\ge\max(1,\alpha)$ and a degree bound $m\ge1$. A constant polynomial satisfies the sample bound throughout the window $[0,(Lm)^{-\alpha}]$. For nonconstant $P_m$, each gap where $|P_m|$ exceeds $B_m=C R^{-m}$ contains a distinct root of $P_m'$. There are at most $m-1$ such gaps. Discarding the lengths of the $m$ widest gaps leaves a good set of measure at least $((L+1)m)^{-\alpha}$. Remez's inequality gives a uniform bound on the window with penalty $e^{b_\alpha m/\sqrt L}$. Rescaling the Markov inequality~\cite{markov1890,markov1892,duffinschaeffer1941} gives a bound on the $s$-th Taylor coefficient with factor $(4L^\alpha)^s m^{(2+\alpha)s}/(2s)!$. The geometric moments in Section~\ref{sec:proof-main} lead to a factorial ratio whose scale is explained by Stirling's formula. For fixed $\alpha>0$ and $s\to\infty$,
 \[
@@ -106,7 +106,7 @@ To see where the Gevrey order comes from, fix an integer $L\ge\max(1,\alpha)$ an
 For $\alpha=1$ the elementary bound $\binom{3s}{s}\le(27/4)^s$ suffices. To estimate the remainder we split at $Lm=n$. When $Lm\le n$, Taylor's formula applies inside the window. When $Lm>n$, we bound the sample and the truncated polynomial separately.
 
 \noindent\textit{Scope of the formalization.}
-Lean~4 proves the Remez and Markov estimates, the real-family expansion for every $\alpha>0$ and the reciprocal estimates for real and complex families. The library also includes the Bernstein--van der Corput--Schaake inequality~\cite{bernstein1912,vandercorput1935,vandercorput1936}. The fractional series in Lean start at $m=1$. Restoring the constant $P_0$ adds the same term to $q_n$ and $A_0$, so it cancels for $p\ge1$. The paper deduces optimal Gevrey order from the checked coefficient lower bound and the sharp radius from the checked root limits. The general complex extension and boundary-rate argument are given here, with the case $\alpha=1$ also formalized. The companion blueprint lists the declarations. For related multivariate formalization see~\cite{greilhuber2026}.
+Lean~4 proves the Remez and Markov estimates, the real-family expansion for every $\alpha>0$ and the reciprocal estimates for real and complex families. The library also includes the Bernstein--van der Corput--Schaake inequality~\cite{bernstein1912,vandercorput1935,vandercorput1936}. The fractional series in Lean start at $m=1$. Restoring the constant $P_0$ adds the same term to $q_n$ and $A_0$, so it cancels for $p\ge1$. The paper deduces optimal Gevrey order from the checked coefficient lower bound and the sharp radius from the checked root limits. For $\alpha=1$, Lean covers complex coefficients and the base $3250/\delta^5$ in Corollary~\ref{cor:explicit-rate-complex}. The general complex extension and the sharp boundary theorem in Section~\ref{sec:boundary} are paper proofs. The companion blueprint lists the declarations. For related multivariate formalization see~\cite{greilhuber2026}.
 
 
 
@@ -743,10 +743,162 @@ along with $C/d \le 5C/(3\delta)$ and $7C/(6d) \le 35C/(18\delta)$.
 \end{proof}
 
 
+\subsection{The sharp boundary exponent}
+\label{sec:boundary}
+
+The factor $L^\alpha$ in Corollary~\ref{cor:explicit-rate-complex} costs two extra powers of $\delta^{-1}$ when $\alpha=1$. We can avoid this loss by controlling Taylor coefficients directly at zero. Only the value of the polynomial at the sample is needed to handle a large argument.
+
+Fix $\alpha>0$, put $\rho=r/R$ and $\delta=1-\rho$, and let $\mathcal H_\alpha(\rho)$ be the infimum of all $H>0$ for which some finite $K>0$ makes~\eqref{eq:main-gevrey-alpha} valid with $(K_r,H_r)=(K,H)$ for the entire class in Theorem~\ref{thm:main}. Thus $K$ may grow arbitrarily with $\rho$ but is independent of the family, $p,n$ and $u$. Replacing $P_m$ by $R^mP_m/C$ and $u$ by $u/R$ reduces the problem to $C=R=1$.
+
+The infimum is unchanged for complex coefficients. Indeed, for a given family and $u=|u|e^{i\phi}$, choose a phase $e^{i\theta}$ making the rotated remainder real and nonnegative. Apply the real estimate at $|u|$ to the polynomials obtained by taking the real parts of the coefficients of $e^{i(\theta+m\phi)}P_m$. They satisfy the same sample bounds and their remainder equals the original modulus. Absolute convergence justifies the operation.
+
+\begin{theorem}[Sharp growth of the uniform base]
+\label{thm:boundary}
+Write
+\[
+ q=2+\alpha,\qquad I_\alpha=\int_0^1\sin^{2/\alpha}(\pi t/2)\dd t,\qquad
+ U_\alpha=I_\alpha^\alpha\,q^q/\alpha^\alpha .
+\]
+For $0<\rho<1$ and $\lambda=-\log\rho$,
+\begin{equation}\label{eq:boundary-bracket}
+ \frac{4\rho}{\delta^2\lambda^\alpha}
+ \le \mathcal H_\alpha(\rho)\le \frac{U_\alpha}{\lambda^q}.
+\end{equation}
+In particular,
+\[
+ 4\le\liminf_{\rho\uparrow1}\delta^q\mathcal H_\alpha(\rho)
+ \le\limsup_{\rho\uparrow1}\delta^q\mathcal H_\alpha(\rho)\le U_\alpha .
+\]
+For every $0\le\rho<1$, the following pair works in~\eqref{eq:main-gevrey-alpha} when $\alpha=1$:
+\begin{equation}\label{eq:cubic-base}
+ K_r=\frac{\sqrt3\,C}{\delta},\qquad H_r=\frac{27}{2\delta^3}.
+\end{equation}
+\end{theorem}
+
+At $r=0.9R$, the sufficient base in Corollary~\ref{cor:explicit-rate-complex} is $325{,}000{,}000$, while~\eqref{eq:cubic-base} gives $13{,}500$. At the same radius, using $\lambda$ in~\eqref{eq:boundary-bracket} gives
+\[
+ 3{,}416 < \frac{360}{\log(10/9)} \le \mathcal H_1(0.9)
+ \le \frac{27}{2\log^3(10/9)} < 11{,}543 .
+\]
+The smaller upper base uses a larger prefactor. The optimal leading constant remains undetermined.
+
+\begin{lemma}[Selection of ranks]\label{lem:select-ranks}
+Let $m\ge1$, $\deg P\le m$ and $|P(k^{-\alpha})|\le B$ for all positive integers $k$. Set
+\[
+ c_j=\sin^2\frac{\pi j}{2m}\quad(0\le j\le m),\qquad
+ S_m=\sum_{j=1}^m c_j^{1/\alpha},\qquad D_m=m^2 S_m^\alpha .
+\]
+Write $\mathcal A_P(t)=\sum_s |[X^s]P|t^s$ and use $\preccurlyeq$ for coefficientwise inequality. Then
+\[
+ \mathcal A_P(t)\preccurlyeq B T_m(1+2 S_m^\alpha t),\qquad
+ \mathcal A_P(t)\le B\cosh(2\sqrt{D_m t})\quad(t\ge0).
+\]
+\end{lemma}
+
+\begin{proof}
+Choose $k_m=1$ and work backwards by
+\[
+ k_j=\left\lceil k_{j+1}(c_{j+1}/c_j)^{1/\alpha}\right\rceil
+ \qquad(j=m-1,\ldots,1).
+\]
+Then $k_j>k_{j+1}$ and $w_j=k_j c_j^{1/\alpha}$ satisfies
+$w_{j+1}\le w_j\le w_{j+1}+c_j^{1/\alpha}$. Hence $w_j\le S_m$.
+Put $y_0=z_0=0$, $y_j=k_j^{-\alpha}$ and $z_j=c_j/S_m^\alpha$ for $j\ge1$. The ratios $y_j/z_j=(S_m/w_j)^\alpha$ are nondecreasing and bounded below by $1$. For example, $m=3$ and $\alpha=1$ give ranks $(6,2,1)$ and ratios $(4/3,4/3,2)$.
+
+For nodes $0=v_0<v_1<\cdots<v_m$ let $L_j^v$ be the cardinal polynomials. Their roots are nonnegative, so
+\[
+ \mathcal A_{L_0^v}(t)=\prod_{i=1}^m(1+t/v_i),\qquad
+ \mathcal A_{L_j^v}(t)=\frac{t}{v_j}
+ \prod_{\substack{1\le i\le m\\i\ne j}}\frac{1+t/v_i}{|1-v_j/v_i|}
+ \quad(j>0).
+\]
+Passing from $z$ to $y$ decreases the numerator coefficients weakly. If $i<j$, then $y_j/y_i\ge z_j/z_i>1$, and if $i>j$, then $y_j/y_i\le z_j/z_i<1$. Thus no denominator decreases. Continuity gives $|P(0)|\le B$, so interpolation yields
+\[
+ \mathcal A_P(t)\preccurlyeq B\sum_{j=0}^m\mathcal A_{L_j^y}(t)
+ \preccurlyeq B\sum_{j=0}^m(-1)^j L_j^z(-t)
+ =B T_m(1+2 S_m^\alpha t).
+\]
+Here $(-1)^j L_j^z(-t)$ has nonnegative coefficients and
+$T_m(1-2 S_m^\alpha z_j)=(-1)^j$. For $v\ge0$, monotonicity on $[1,\infty)$ gives
+$T_m(1+2v)\le T_m(\cosh(2\sqrt v))=\cosh(2m\sqrt v)$.
+\end{proof}
+
+Moving the nodes to the right alone would not suffice. For data $(1,-1,1)$ at $(0,1/4,1/2)$ the interpolant has linear coefficient $-16$. Moving the middle node to $1/3$ gives $-18$. The positive-node ratios are then $4/3$ and $1$, in the wrong order.
+
+\begin{proof}[Proof of Theorem~\ref{thm:boundary}]
+\emph{Upper bound.}
+For a row as in Lemma~\ref{lem:select-ranks} set $x=n^{-\alpha}$ and $t_*=p^2/D_m$.
+When $x\le t_*$ use $x^s\le(x/t_*)^p t_*^s$ for the omitted terms $s\ge p$. When $x\ge t_*$ the same inequality holds for the retained terms $s<p$, and $|P(x)|\le B$. In either case
+\[
+ \left|P(x)-\sum_{s<p}([X^s]P)x^s\right|
+ \le (x/t_*)^p(B+\mathcal A_P(t_*))
+ \le B\left(\frac{e^2 D_m x}{p^2}\right)^p ,
+\]
+since $1+\cosh(2p)\le e^{2p}$ for $p\ge1$. The constant row cancels. Taking $B=CR^{-m}$ bounds the absolute sum of row errors on $|u|\le r$ by
+\begin{equation}\label{eq:boundary-sum}
+ C\left(\frac{e^2x}{p^2}\right)^p\sum_{m\ge1}\rho^m D_m^p .
+\end{equation}
+For $0<\rho<1$, put $I=I_\alpha$ and $a=1/I$. The right Riemann sum of the increasing integrand gives $S_m\le Im+1$, so $D_m\le I^\alpha(m+a)^q$. On $[m+a,m+a+1]$ one has $t^{qp}\ge(m+a)^{qp}$ and $e^{-\lambda t}\ge\rho^m e^{-\lambda(a+1)}$. Integrating and summing gives
+\[
+ \sum_{m\ge1}\rho^m D_m^p
+ \le I^{\alpha p} e^{\lambda(a+1)}\frac{\Gamma(qp+1)}{\lambda^{qp+1}} .
+\]
+Since $qp-\alpha p=2p$, the logarithm of the Gamma ratio is a sum. The trapezoidal rule for the concave logarithm gives
+\[
+ \sum_{j=1}^{2p}\log(\alpha p+j)
+ \le \int_{\alpha p}^{qp}\log t\dd t+\tfrac12\log(q/\alpha).
+\]
+Evaluating the integral yields
+\begin{equation}\label{eq:boundary-gamma}
+ \left(\frac{e^2}{p^2}\right)^p\frac{\Gamma(qp+1)}{\Gamma(\alpha p+1)}
+ \le\sqrt{q/\alpha}\left(\frac{q^q}{\alpha^\alpha}\right)^p .
+\end{equation}
+This proves the upper bound with $K=C e^{\lambda(a+1)}\sqrt{q/\alpha}/\lambda$. One may also replace $\lambda$ throughout this estimate by $\delta$, since $\rho^m\le e^{-\delta m}$, including at $\rho=0$ for $m\ge1$.
+
+For $\alpha=1$, pairing $c_j+c_{m-j}=1$ gives $S_m=(m+1)/2$. In each block of three consecutive factors starting at or above $m$, the product is at least $m^2(m+1)$. Thus
+\[
+ \sum_{m\ge1}\rho^m D_m^p
+ \le 2^{-p}\sum_{m\ge1}\rho^m\prod_{j=0}^{3p-1}(m+j)
+ =\frac{\rho(3p)!}{2^p\delta^{3p+1}}
+\]
+by the binomial series. Equations~\eqref{eq:boundary-sum} and~\eqref{eq:boundary-gamma} give~\eqref{eq:cubic-base}.
+
+\emph{Lower bound.}
+A first derivative alone cannot force a lower bound on $H$ when $K$ is free. We use all Taylor orders of a single family. The product construction in Erd\'elyi, Kro\'o and Szabados~\cite[Theorem~3 and Example~2]{erdelyi2000} and Proposition~\ref{prop:sharpness}(2) allows different degrees in the two factors. Average over all splits by setting
+\[
+ P_m(X)=\frac{CR^{-m}}{m+1}\sum_{h=0}^m
+ \left(\prod_{j=1}^h(1-j^\alpha X)\right)T_{m-h}(1-2h^\alpha X).
+\]
+Each summand has degree at most $m$. At $X=k^{-\alpha}$ the product vanishes for $k\le h$. For $k>h$ its factors are in $[0,1]$ and the Chebyshev argument is in $[-1,1]$. The term $h=0$ is constant. Thus the sample bound holds. All coefficients after substituting $X=-t$ are nonnegative by~\eqref{eq:cheb-deriv-one}, so there is no cancellation at $u=r$.
+
+Fix $0<z<\rho$. Since $\rho^m/(m+1)\ge c_z z^m$ for some $c_z>0$ independent of $m,p$, retaining just the constant term of each product and writing $d=m-h$ gives, for $p\ge1$,
+\[
+ |A_p(r)|\ge Cc_z
+ \left(\sum_{h\ge1} h^{\alpha p} z^h\right)
+ \left(\sum_{d\ge0} z^d [t^p]T_d(1+2t)\right).
+\]
+All terms are nonnegative. With $\mu=-\log z$, integration over $[h-1,h]$ gives
+$\sum_{h\ge1}h^{\alpha p}z^h\ge z\,\Gamma(\alpha p+1)/\mu^{\alpha p+1}$.
+For the second factor the Chebyshev recurrence gives
+\[
+ \sum_{d\ge0} z^d T_d(1+2t)
+ =\frac{1-z-2zt}{(1-z)^2-4zt}
+ =\frac12+\frac{1+z}{2(1-z)}
+       \frac{1}{1-4zt/(1-z)^2}.
+\]
+This identity holds as a formal series in $z$. For fixed $p$ its $t^p$ coefficient converges for $|z|<1$. Therefore
+\[
+ \frac{|A_p(r)|}{\Gamma(\alpha p+1)}
+ \ge \frac{Cc_z z(1+z)}{2\mu(1-z)}
+       \left(\frac{4z}{(1-z)^2\mu^\alpha}\right)^p .
+\]
+On the other hand, subtracting the expansions of orders $p$ and $p+1$ at $u=r$, multiplying by $n^{\alpha p}$ and letting $n\to\infty$ bounds the left side by $KH^p$. First take $p$th roots and let $p\to\infty$ at fixed $z,\rho$. Then let $z\uparrow\rho$. This proves the lower bound in~\eqref{eq:boundary-bracket}. Finally $\lambda/\delta\to1$ as $\rho\uparrow1$.
+\end{proof}
+
 \section{Triangular Sampling Loss, Small-Disk Comparison, and Open Questions}
 \label{sec:triangular}
 
-Figure~\ref{fig:disks} compares two changes to Theorem~\ref{thm:main}. Restricting the hypothesis to the first $m+1$ reciprocal samples changes the sharp guaranteed radius for $A_0$. Keeping all samples and using a forward-difference estimate gives a smaller Gevrey base near the origin on a sufficient subdisk.
+Figure~\ref{fig:disks} compares two changes to Theorem~\ref{thm:main}. Restricting the hypothesis to the first $m+1$ reciprocal samples changes the sharp guaranteed radius for $A_0$. Keeping all samples and using a forward-difference estimate gives a simple base of $4$ on a small subdisk.
 
 \begin{figure}[tb]
 \centering
@@ -1057,9 +1209,12 @@ Taking $\tau=1/4$ retains base $4$ up to $r/R<e^{-1/4}/12\approx0.0649$. This re
 
 \subsection{Open Questions}
 \begin{enumerate}
-  \item \emph{Boundary growth rate.} In Corollary~\ref{cor:explicit-rate-complex} we choose one $L\asymp_\alpha\delta^{-2}$ per disk, independently of degree. Then $d\asymp_\alpha\delta$ and $L^\alpha d^{-(2+\alpha)}$ has order $\delta^{-(2+3\alpha)}$. A fixed $L$ eventually gives $d<0$ as $\delta\downarrow0$. What is the smallest possible growth rate of $H_r$ for the class in Theorem~\ref{thm:main}?
+  \item \emph{Leading constant.} Does $\delta^{2+\alpha}\mathcal H_\alpha(\rho)$ have a limit as $\rho\uparrow1$? Theorem~\ref{thm:boundary} confines all limit points to $[4,U_\alpha]$, which is $[4,27/2]$ for $\alpha=1$. What is the exact constant if the limit exists?
   \item \emph{Product grids.} Suppose $\deg P_m\le m$ in $\nu$ variables and $|P_m(k_1^{-\alpha_1},\ldots,k_\nu^{-\alpha_\nu})|\le CR^{-m}$ for all positive ranks. Fixing the other coordinates and iterating Corollary~\ref{cor:remez-window} gives a box estimate with the product of the one-dimensional penalties. For rectangular truncation $0\le s_j<p_j$, what dependence on the orders $p_j$ and ranks $n_j$ is optimal for the joint remainder? Can multivariate estimates such as~\cite{brudnyiganzburg1973,ganzburg2001} improve the dependence on dimension?
 \end{enumerate}
+
+\subsection*{Acknowledgments}
+OpenAI Codex assisted in developing and checking the boundary argument, including the selection of ranks and the averaged lower-bound construction, and in preparing the manuscript and tests. AI tools also assisted with portions of the Lean formalization.
 
 \bibliographystyle{amsplain}
 \bibliography{references}

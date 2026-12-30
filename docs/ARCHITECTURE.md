@@ -34,10 +34,16 @@ lean/Mathematics212/
 
 - The proof of the higher-order node estimate follows [Shadrin’s interpolation argument](https://www.damtp.cam.ac.uk/user/na/people/Alexei/papers/markov.pdf#page=49). The Chebyshev product is sharp. Simplifying the product and composing inequalities can introduce slack.
 - The derivative examples realize the known orders of [Erdélyi, Kroó and Szabados, Example 2](https://people.tamu.edu/~terdelyi/papers-online/discrete_rev.pdf#page=6). Lean checks the cases $\alpha=1$ and $1/2$. The [paper](../paper/main.pdf) supplies the general derivative construction and the argument excluding every smaller Gevrey order.
-- The fractional expansion uses positive indices, real coefficients, complex $u$ and $\sigma=(r/R)\exp(2\sqrt{2\alpha/L})<1$. The $\alpha\le1$ window lemma permits a smaller exponent. The exported fractional theorem bounds the modulus of the sum. The paper proves the absolute error sum, complex extension and general boundary rate. The reciprocal library separately handles complex families and explicit rates.
+- The fractional expansion uses positive indices, real coefficients, complex $u$ and $\sigma=(r/R)\exp(2\sqrt{2\alpha/L})<1$. The $\alpha\le1$ window lemma permits a smaller exponent. The exported fractional theorem bounds the modulus of the sum. The paper proves the absolute error sum, complex extension and general boundary rate. The reciprocal library separately handles complex families and explicit rates. The sharp boundary power $2+\alpha$, rank selection lemma and averaged witness in the paper have no Lean declarations yet.
 - The triangular theorems give extremizers, root limits and eventual zeros. The paper applies Cauchy–Hadamard. For Newton coordinates the paper separately derives a wider sufficient disk by splitting at $k=n$. The graded multiplication estimate assumes degree bounds and vanishing at 1.
 
 The [v1 evaluation calculation](https://github.com/vinicius-pi/212-Mathematics/blob/v1.0.1/docs/SMALL_DISK_AND_GRADED_REMARK.md#L49) explains why multiplication control alone cannot give uniform sample bounds. At $1/2$ only $\Phi_{m,1}$ survives, with value $2^{-m}$. Dividing by its weight $2/(m!(m+1)!)$ gives evaluation norm $m!(m+1)!/2^{m+1}$ for $m\ge1$. This is a written deduction with rational regression tests. Lean verifies the multiplication bound.
+
+### Boundary growth in the manuscript
+
+The [original question](https://github.com/vinicius-pi/212-Mathematics/blob/4c36693/paper/main.tex#L807) proposed $2+\alpha$ as a possible power. [Theorem 4.4](../paper/main.pdf#page=13) proves it for the uniform Gevrey base. The [first derivative result](https://people.tamu.edu/~terdelyi/papers-online/discrete_rev.pdf#page=6) alone leaves the radius-dependent prefactor free to absorb any fixed-order bound. Averaging the product construction over degree splits gives a single family for which the Taylor order can tend to infinity at each fixed radius.
+
+The [exact tests](../tests/test_boundary_growth.py) include the failure of moving nodes outward without preserving their ratios, the Chebyshev generating function and the numerical bracket at $r=0.9R$. The leading constant remains undetermined. The reciprocal bound $3250/\delta^5$ below describes the formalized proof.
 
 ### Domain Breakdown
 
